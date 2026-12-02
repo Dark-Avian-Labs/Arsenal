@@ -33,6 +33,7 @@ apps/*/.env.keys
 
 # logs and OS
 *.log
+.security-scan/
 .cursor/coderabbit-*.log
 .DS_Store
 Thumbs.db
