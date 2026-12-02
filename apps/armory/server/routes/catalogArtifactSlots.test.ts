@@ -220,3 +220,70 @@ describe('PATCH /admin/catalog/artifact-slots', () => {
     expect(config.slots[0]?.mod?.unique_name).toBe('/Lotus/Upgrades/Mods/Pistol/TestMod0');
   });
 });
+
+describe('GET /search user results', () => {
+  beforeEach(() => {
+    authState.userId = null;
+    authState.isArmoryAdmin = false;
+    dbState.db?.close();
+    dbState.db = new SqliteDatabase(':memory:');
+    dbState.db.exec(`
+      CREATE TABLE warframes (
+        name TEXT NOT NULL,
+        unique_name TEXT PRIMARY KEY,
+        image_path TEXT,
+        product_category TEXT
+      );
+      CREATE TABLE weapons (
+        name TEXT NOT NULL,
+        unique_name TEXT PRIMARY KEY,
+        image_path TEXT,
+        product_category TEXT
+      );
+      CREATE TABLE companions (
+        name TEXT NOT NULL,
+        unique_name TEXT PRIMARY KEY,
+        image_path TEXT
+      );
+      CREATE TABLE armory_users (
+        clerk_user_id TEXT PRIMARY KEY,
+        username TEXT,
+        deleted_at TEXT
+      );
+    `);
+    dbState.db
+      .prepare('INSERT INTO warframes (name, unique_name, product_category) VALUES (?, ?, ?)')
+      .run('Braton Prime', '/Lotus/Weapons/Tenno/Rifle/BratonPrime', 'LongGuns');
+    dbState.db
+      .prepare('INSERT INTO armory_users (clerk_user_id, username, deleted_at) VALUES (?, ?, ?)')
+      .run('user_bravo', 'bravo', null);
+    dbState.db
+      .prepare('INSERT INTO armory_users (clerk_user_id, username, deleted_at) VALUES (?, ?, ?)')
+      .run('user_gone', 'bravo-gone', '2020-01-01');
+  });
+
+  afterEach(() => {
+    dbState.db?.close();
+    dbState.db = null;
+  });
+
+  it('returns catalog equipment and hides armory users until a session or admin is present', async () => {
+    const app = createTestApp();
+    const anon = await request(app).get('/api/search?q=br');
+    expect(anon.status).toBe(200);
+    expect(anon.body.equipment).toEqual([
+      expect.objectContaining({ name: 'Braton Prime', unique_name: '/Lotus/Weapons/Tenno/Rifle/BratonPrime' }),
+    ]);
+    expect(anon.body.users).toEqual([]);
+
+    authState.userId = 'user_reader';
+    const signedIn = await request(app).get('/api/search?q=br');
+    expect(signedIn.status).toBe(200);
+    expect(signedIn.body.users).toEqual([{ username: 'bravo', clerk_user_id: 'user_bravo', deleted: false }]);
+
+    authState.userId = null;
+    authState.isArmoryAdmin = true;
+    const admin = await request(app).get('/api/search?q=br');
+    expect(admin.body.users).toEqual([{ username: 'bravo', clerk_user_id: 'user_bravo', deleted: false }]);
+  });
+});

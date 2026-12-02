@@ -13,7 +13,7 @@ import {
 import { Router, type Request, type Response } from 'express';
 
 import { getClerkUserId } from '../auth/clerkUser.ts';
-import { requireArmoryAdmin } from '../auth/middleware.ts';
+import { getClerkAuthState, requireArmoryAdmin } from '../auth/middleware.ts';
 import { bustCatalogResponseCache, sendCachedCatalogJson } from '../cache/catalogResponseCache.ts';
 import { getCachedModList } from '../cache/modListCache.ts';
 import { getCatalogDb, getUserDb } from '../db/connection.ts';
@@ -221,20 +221,24 @@ catalogRouter.get('/search', (req: Request, res: Response) => {
       .sort((a, b) => a.name.localeCompare(b.name))
       .slice(0, limit);
 
-    const userRows = db
-      .prepare(
-        `SELECT clerk_user_id, username FROM armory_users
-         WHERE deleted_at IS NULL AND lower(username) LIKE ? ESCAPE '\\'
-         ORDER BY username ASC
-         LIMIT ?`,
-      )
-      .all(like, Math.min(limit, 10)) as Array<{ clerk_user_id: string; username: string }>;
-
-    const users = userRows.map((u) => ({
-      username: u.username,
-      clerk_user_id: u.clerk_user_id,
-      deleted: false,
-    }));
+    const sessionUserId = getClerkUserId(req);
+    const canListUsers = Boolean(sessionUserId) || getClerkAuthState(req).isArmoryAdmin;
+    const users = canListUsers
+      ? (
+          db
+            .prepare(
+              `SELECT clerk_user_id, username FROM armory_users
+               WHERE deleted_at IS NULL AND lower(username) LIKE ? ESCAPE '\\'
+               ORDER BY username ASC
+               LIMIT ?`,
+            )
+            .all(like, Math.min(limit, 10)) as Array<{ clerk_user_id: string; username: string }>
+        ).map((u) => ({
+          username: u.username,
+          clerk_user_id: u.clerk_user_id,
+          deleted: false,
+        }))
+      : [];
 
     res.json({ equipment, users });
   } catch (err) {

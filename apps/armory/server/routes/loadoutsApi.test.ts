@@ -207,4 +207,78 @@ describe('loadouts API routes', () => {
 
     expect((await request(app).delete(`/api/loadouts/${loadoutId}`)).status).toBe(200);
   });
+
+  it('returns 404 when copying a loadout the caller cannot read, and 403 when they can read it but do not own it', async () => {
+    const db = dbState.db!;
+    const privateId = insertTestLoadout(db, { visibility: 'private' });
+    const publicId = insertTestLoadout(db, { name: 'Public', visibility: 'public' });
+    authState.userId = 'user_other';
+    const app = createTestApp();
+
+    const hidden = await request(app).post(`/api/loadouts/${privateId}/copy`);
+    expect(hidden.status).toBe(404);
+    expect(hidden.body.error).toBe('Loadout not found');
+
+    const readable = await request(app).post(`/api/loadouts/${publicId}/copy`);
+    expect(readable.status).toBe(403);
+    expect(readable.body.error).toBe('Forbidden');
+    expect(db.prepare('SELECT COUNT(*) AS c FROM loadouts').get()).toEqual({ c: 2 });
+  });
+
+  it('refuses to copy a loadout that links a build the owner does not own', async () => {
+    const db = dbState.db!;
+    const loadoutId = insertTestLoadout(db, { visibility: 'private' });
+    const otherBuild = insertTestBuild(db, {
+      name: 'Secret',
+      visibility: 'private',
+      clerkUserId: 'user_other',
+    });
+    linkLoadoutBuild(db, loadoutId, otherBuild);
+    authState.userId = 'user_owner';
+
+    const res = await request(createTestApp()).post(`/api/loadouts/${loadoutId}/copy`);
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe(
+      'This loadout references a build you do not own; remove it or copy the build before copying this loadout.',
+    );
+    expect(db.prepare('SELECT COUNT(*) AS c FROM loadouts').get()).toEqual({ c: 1 });
+    expect(db.prepare("SELECT COUNT(*) AS c FROM builds WHERE clerk_user_id = 'user_owner'").get()).toEqual({
+      c: 0,
+    });
+  });
+
+  it('refuses to link a private build onto a public or unlisted loadout', async () => {
+    const db = dbState.db!;
+    const publicId = insertTestLoadout(db, { visibility: 'public' });
+    const unlistedId = insertTestLoadout(db, {
+      name: 'Unlisted',
+      visibility: 'unlisted',
+      shareToken: 'loadout-token',
+    });
+    const privateBuild = insertTestBuild(db, { visibility: 'private' });
+    const publicBuild = insertTestBuild(db, { name: 'Public', visibility: 'public' });
+    authState.userId = 'user_owner';
+    const app = createTestApp();
+
+    const blocked = await request(app)
+      .post(`/api/loadouts/${publicId}/builds`)
+      .send({ build_id: privateBuild, slot_type: 'warframe' });
+    expect(blocked.status).toBe(400);
+    expect(blocked.body.error).toBe(
+      'Every build in this loadout must be public or unlisted before the loadout can be public or unlisted.',
+    );
+
+    const blockedUnlisted = await request(app)
+      .post(`/api/loadouts/${unlistedId}/builds`)
+      .send({ build_id: privateBuild, slot_type: 'primary' });
+    expect(blockedUnlisted.status).toBe(400);
+
+    const allowed = await request(app)
+      .post(`/api/loadouts/${publicId}/builds`)
+      .send({ build_id: publicBuild, slot_type: 'warframe' });
+    expect(allowed.status).toBe(200);
+    expect(db.prepare('SELECT build_id FROM loadout_builds WHERE loadout_id = ?').all(publicId)).toEqual([
+      { build_id: publicBuild },
+    ]);
+  });
 });

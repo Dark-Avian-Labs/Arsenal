@@ -402,7 +402,28 @@ loadoutsRouter.post('/loadouts/:id/copy', (req: Request, res: Response) => {
       return;
     }
     const sourceUserId = sourceLoadout.clerk_user_id;
-    if (typeof sourceUserId !== 'string' || sourceUserId !== clerkUserId) {
+    const sourceVisibility =
+      typeof sourceLoadout.visibility === 'string' ? sourceLoadout.visibility : 'private';
+    const readContext = buildReadAccessContext(
+      req,
+      clerkUserId,
+      getClerkAuthState(req).isArmoryAdmin,
+    );
+    if (
+      !canReadLoadout(
+        {
+          clerk_user_id: typeof sourceUserId === 'string' ? sourceUserId : '',
+          visibility: sourceVisibility,
+          share_token:
+            typeof sourceLoadout.share_token === 'string' ? sourceLoadout.share_token : null,
+        },
+        readContext,
+      )
+    ) {
+      res.status(404).json({ error: 'Loadout not found' });
+      return;
+    }
+    if (sourceUserId !== clerkUserId) {
       res.status(403).json({ error: 'Forbidden' });
       return;
     }
@@ -437,41 +458,53 @@ loadoutsRouter.post('/loadouts/:id/copy', (req: Request, res: Response) => {
         ? requestedNameTruncated
         : `${COPY_PREFIX}${sourceName.slice(0, MAX_NAME_LENGTH - COPY_PREFIX.length)}`;
 
-    const newLoadoutId = db.transaction(() => {
-      const createdLoadout = db
-        .prepare('INSERT INTO loadouts (clerk_user_id, name, description) VALUES (?, ?, ?)')
-        .run(clerkUserId, copyName, normalizeUserDescription(sourceLoadout.description));
-      const newId = Number(createdLoadout.lastInsertRowid);
+    let newLoadoutId: number;
+    try {
+      newLoadoutId = db.transaction(() => {
+        const createdLoadout = db
+          .prepare('INSERT INTO loadouts (clerk_user_id, name, description) VALUES (?, ?, ?)')
+          .run(clerkUserId, copyName, normalizeUserDescription(sourceLoadout.description));
+        const newId = Number(createdLoadout.lastInsertRowid);
 
-      for (const link of sourceLinks) {
-        const slotParsed = LoadoutSlotTypeSchema.safeParse(link.slot_type);
-        if (!slotParsed.success) continue;
-        const sourceBuild = db
-          .prepare(`SELECT ${BUILD_SELECT_LIST} FROM builds WHERE id = ?`)
-          .get(link.build_id) as BuildRow | undefined;
-        if (!sourceBuild) {
-          continue;
-        }
-        const copiedBuild = db
-          .prepare(
-            `INSERT INTO builds (clerk_user_id, name, equipment_type, equipment_unique_name, mod_config, visibility, description, share_token, created_at, updated_at)
+        for (const link of sourceLinks) {
+          const slotParsed = LoadoutSlotTypeSchema.safeParse(link.slot_type);
+          if (!slotParsed.success) continue;
+          const sourceBuild = db
+            .prepare(`SELECT ${BUILD_SELECT_LIST} FROM builds WHERE id = ? AND clerk_user_id = ?`)
+            .get(link.build_id, clerkUserId) as BuildRow | undefined;
+          if (!sourceBuild) {
+            throw new Error('LOADOUT_BUILD_NOT_OWNED');
+          }
+          const copiedBuild = db
+            .prepare(
+              `INSERT INTO builds (clerk_user_id, name, equipment_type, equipment_unique_name, mod_config, visibility, description, share_token, created_at, updated_at)
              VALUES (?, ?, ?, ?, ?, 'private', ?, NULL, datetime('now'), datetime('now'))`,
-          )
-          .run(
-            clerkUserId,
-            `${COPY_PREFIX}${sourceBuild.name.slice(0, MAX_NAME_LENGTH - COPY_PREFIX.length)}`,
-            sourceBuild.equipment_type,
-            sourceBuild.equipment_unique_name,
-            sourceBuild.mod_config,
-            normalizeUserDescription(sourceBuild.description),
-          );
-        db.prepare(
-          'INSERT OR REPLACE INTO loadout_builds (loadout_id, build_id, slot_type) VALUES (?, ?, ?)',
-        ).run(newId, copiedBuild.lastInsertRowid, slotParsed.data);
-      }
+            )
+            .run(
+              clerkUserId,
+              `${COPY_PREFIX}${sourceBuild.name.slice(0, MAX_NAME_LENGTH - COPY_PREFIX.length)}`,
+              sourceBuild.equipment_type,
+              sourceBuild.equipment_unique_name,
+              sourceBuild.mod_config,
+              normalizeUserDescription(sourceBuild.description),
+            );
+          db.prepare(
+            'INSERT OR REPLACE INTO loadout_builds (loadout_id, build_id, slot_type) VALUES (?, ?, ?)',
+          ).run(newId, copiedBuild.lastInsertRowid, slotParsed.data);
+        }
 
-      return newId;
-    })();
+        return newId;
+      })();
+    } catch (e) {
+      if (e instanceof Error && e.message === 'LOADOUT_BUILD_NOT_OWNED') {
+        res.status(400).json({
+          error:
+            'This loadout references a build you do not own; remove it or copy the build before copying this loadout.',
+        });
+        return;
+      }
+      throw e;
+    }
 
     res.json({ success: true, id: newLoadoutId });
   } catch (err) {
@@ -499,17 +532,37 @@ loadoutsRouter.post('/loadouts/:id/builds', (req: Request, res: Response) => {
       res.status(400).json({ error: 'Invalid loadout build payload' });
       return;
     }
-    const result = db
+    const owned = db
       .prepare(
-        'INSERT OR REPLACE INTO loadout_builds (loadout_id, build_id, slot_type) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM loadouts WHERE id = ? AND clerk_user_id = ?) AND EXISTS (SELECT 1 FROM builds WHERE id = ? AND clerk_user_id = ?)',
+        `SELECT COALESCE(l.visibility, 'private') AS loadout_visibility,
+                COALESCE(b.visibility, 'private') AS build_visibility
+         FROM loadouts l
+         JOIN builds b ON b.id = ? AND b.clerk_user_id = ?
+         WHERE l.id = ? AND l.clerk_user_id = ?`,
       )
-      .run(loadoutId, buildId, slotParsed.data, loadoutId, clerkUserId, buildId, clerkUserId);
-    if (result.changes === 0) {
+      .get(buildId, clerkUserId, loadoutId, clerkUserId) as
+      | { loadout_visibility: string; build_visibility: string }
+      | undefined;
+    if (!owned) {
       res.status(404).json({
         error: 'Loadout or build not found, or you do not have permission to add it',
       });
       return;
     }
+    const loadoutIsShared =
+      owned.loadout_visibility === 'public' || owned.loadout_visibility === 'unlisted';
+    const buildIsShared =
+      owned.build_visibility === 'public' || owned.build_visibility === 'unlisted';
+    if (loadoutIsShared && !buildIsShared) {
+      res.status(400).json({
+        error:
+          'Every build in this loadout must be public or unlisted before the loadout can be public or unlisted.',
+      });
+      return;
+    }
+    db.prepare(
+      'INSERT OR REPLACE INTO loadout_builds (loadout_id, build_id, slot_type) VALUES (?, ?, ?)',
+    ).run(loadoutId, buildId, slotParsed.data);
     res.json({ success: true });
   } catch (err) {
     sendInternalError(res, 'loadouts.addBuild', err);
