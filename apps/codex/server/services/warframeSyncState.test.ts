@@ -20,6 +20,7 @@ vi.mock('../games/warframe/db/schema.ts', async () => {
 
 import { ensureWarframeSyncJobsSchema } from './warframeSyncJobs.ts';
 import {
+  forceReleaseWarframeSyncSlot,
   isWarframeSyncRunning,
   runWarframeSyncGuarded,
   SyncAlreadyRunningError,
@@ -57,6 +58,21 @@ describe('runWarframeSyncGuarded', () => {
     await expect(runWarframeSyncGuarded(async () => 2)).rejects.toBeInstanceOf(SyncAlreadyRunningError);
     release?.();
     await expect(first).resolves.toBe(1);
+    expect(isWarframeSyncRunning()).toBe(false);
+  });
+
+  it('refuses force-release while an in-process sync is running', async () => {
+    let release: (() => void) | undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const sync = runWarframeSyncGuarded(async () => {
+      await gate;
+    });
+    await Promise.resolve();
+    expect(forceReleaseWarframeSyncSlot()).toBe('busy');
+    release?.();
+    await sync;
     expect(isWarframeSyncRunning()).toBe(false);
   });
 });

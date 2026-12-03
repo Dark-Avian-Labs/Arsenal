@@ -32,7 +32,7 @@ This repo is not a public site. Nobody is meant to use an AppBase deployment as 
 
 ## Self-hosting
 
-Node 26 or newer, and pnpm 12. Copy `.env.example` to `.env.development`. `pnpm --filter dal-template dev` reads that file. Clerk keys can stay empty there. Production refuses to start without them, which the example already says.
+Node 26 or newer, and pnpm 12.10.1. Copy `.env.example` to `.env.development`. `pnpm --filter dal-template dev` reads that file. Clerk keys can stay empty there. Production refuses to start without them, which the example already says.
 
 ```
 pnpm install

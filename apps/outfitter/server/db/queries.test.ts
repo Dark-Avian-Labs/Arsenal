@@ -81,6 +81,32 @@ describe('gear queries & loadout atomicity', () => {
     expect(() => q.saveLoadout(db, 1, 'aira', [weapon, secondWeapon, bangle, amulet, ring])).toThrow();
     expect(q.getGear(db, 1, weapon)?.equipped_hero_slug).toBe('ezio');
   });
+
+  it("saveLoadout clears that hero's other pieces and leaves the artifact", () => {
+    const db = memoryDb();
+    const weapon = q.insertGear(db, 1, gearPiece('weapon'));
+    const armor = q.insertGear(db, 1, gearPiece('armor'));
+    const oldWeapon = q.insertGear(db, 1, gearPiece('weapon', 2));
+    q.equipGearSlot(db, 1, oldWeapon, 'ezio');
+    const artifact = q.insertArtifact(db, 1, {
+      catalog_slug: 'golden-scarab',
+      level: 25,
+      promotion: 5,
+      hp_base: 4650,
+      hp_bonus: 2520,
+      atk_base: 1497,
+      atk_bonus: 335,
+      secondary_stat: 'atkSpd',
+      secondary_value: 49,
+    });
+    q.equipArtifact(db, 1, 'ezio', artifact);
+
+    q.saveLoadout(db, 1, 'ezio', [weapon, armor]);
+
+    expect(q.getGear(db, 1, oldWeapon)?.equipped_hero_slug).toBeNull();
+    expect(q.getGear(db, 1, weapon)?.equipped_hero_slug).toBe('ezio');
+    expect(q.getEquippedArtifact(db, 1, 'ezio')?.id).toBe(artifact);
+  });
 });
 
 describe('artifact & account queries', () => {

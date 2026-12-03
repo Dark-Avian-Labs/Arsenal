@@ -8,6 +8,14 @@ if (preflight.status !== 0) {
   process.exit(preflight.status ?? 1);
 }
 
+const facts = spawnSync('node', ['scripts/ci/agent-facts.mjs'], {
+  stdio: 'inherit',
+  shell: false,
+});
+if (facts.status !== 0) {
+  process.exit(facts.status ?? 1);
+}
+
 const steps = [
   { name: 'Formatting', command: 'pnpm run check-format' },
   { name: 'Lint', command: 'pnpm run lint' },

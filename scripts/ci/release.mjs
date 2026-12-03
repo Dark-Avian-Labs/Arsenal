@@ -2,6 +2,12 @@ import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
+function assertAppReleaseTag(tag) {
+  if (tag === 'v1.0.0' || !/^[\w.-]+-v\d+\.\d+\.\d+$/.test(tag)) {
+    throw new Error(`refusing monorepo tag ${tag}`);
+  }
+}
+
 function releaseSummary(app, version, previous, release, notes) {
   if (!release) return `**${app}** \`${version}\` redeploy, no new commits.`;
   const heading = previous
@@ -38,6 +44,14 @@ if (process.argv.includes('--self-check')) {
   );
   if (!many.startsWith('**codex** `1.0.0`')) throw new Error(many);
   if (!many.includes('- 2 more commits')) throw new Error(many);
+  assertAppReleaseTag('armory-v1.2.3');
+  let refused = false;
+  try {
+    assertAppReleaseTag('v1.0.0');
+  } catch {
+    refused = true;
+  }
+  if (!refused) throw new Error('v1.0.0 was accepted');
   console.log('self-check ok');
   process.exit(0);
 }
@@ -117,11 +131,14 @@ const notesPath = path.join(process.env.RUNNER_TEMP ?? '.', `notes-${app}.md`);
 writeFileSync(notesPath, `${notes}\n`);
 writeStepSummary(releaseSummary(app, version, previous, release, notes));
 
+const tag = `${prefix}${version}`;
+assertAppReleaseTag(tag);
+
 const out = [
   `version=${version}`,
   `previous=${previous ?? ''}`,
   `release=${release}`,
-  `tag=${prefix}${version}`,
+  `tag=${tag}`,
   `notes_path=${notesPath}`,
 ];
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${out.join('\n')}\n`);
