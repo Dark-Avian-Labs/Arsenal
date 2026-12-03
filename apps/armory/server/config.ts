@@ -60,6 +60,10 @@ export const SHUTDOWN_TIMEOUT_MS = serverEnv.SHUTDOWN_TIMEOUT_MS;
 export const HOST = serverEnv.HOST;
 export const NODE_ENV = serverEnv.NODE_ENV;
 
+if (path.resolve(ARMORY_DB_PATH) === path.resolve(USER_DB_PATH)) {
+  throw new Error('[FATAL] ARMORY_DB_PATH and USER_DB_PATH must be different files.');
+}
+
 if (NODE_ENV === 'production' && !path.isAbsolute(USER_DB_PATH)) {
   throw new Error('[FATAL] USER_DB_PATH must be an absolute path in production.');
 }

@@ -138,6 +138,14 @@ describe('plan authorization and invites', () => {
     dbState.db = null;
   });
 
+  it('refuses to let the owner leave', async () => {
+    await withServer(async (base) => {
+      const left = await http(base, 'POST', `/api/plans/${planId}/leave`);
+      expect(left.status).toBe(400);
+      expect(left.data).toMatchObject({ code: 'owner_cannot_leave' });
+    });
+  });
+
   it('blocks viewers from mutating and outsiders from reading', async () => {
     await withServer(async (base) => {
       authState.user = viewer;

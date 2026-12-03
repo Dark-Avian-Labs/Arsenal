@@ -7,8 +7,10 @@ const DEPLOY_SERVICES = ['arsenal', 'sentinel'];
 const ARSENAL_MEMBERS = ['arsenal', 'armory', 'budget-planner', 'codex', 'outfitter'];
 
 /**
- * Package-level dependency map: editing a game-specific package only invalidates the apps
- * that actually import it, instead of forcing a full-monorepo redeploy/E2E sweep.
+ * Package-level dependency map. A game-specific package redeploys the apps that import it.
+ * Everything else under packages/ still redeploys the fleet.
+ * A lockfile change redeploys every app: devDependencies include Vite and Tailwind, which
+ * change the client bundle, and a lockfile-only diff can be a transitive production bump.
  */
 const PACKAGE_CONSUMERS = {
   'packages/wor-assets/': ['codex', 'outfitter'],
