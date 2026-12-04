@@ -25,9 +25,9 @@ update:
 
 catalog:
   '@clerk/express': ^2.1.100
-  '@clerk/react': ^6.19.7
-  '@clerk/testing': ^2.3.10
-  '@clerk/ui': ^1.46.0
+  '@clerk/react': ^6.19.8
+  '@clerk/testing': ^2.3.11
+  '@clerk/ui': ^1.47.0
   '@dotenvx/dotenvx': ^2.38.2
   '@fontsource-variable/cascadia-mono': ^5.3.0
   '@fontsource-variable/geist': ^5.3.0
@@ -38,7 +38,7 @@ catalog:
   '@types/node': ^26.6.11
   '@types/react': ^19.3.3
   '@types/react-dom': ^19.3.0
-  '@vitejs/plugin-react': ^6.3.0
+  '@vitejs/plugin-react': ^6.3.1
   '@vitest/coverage-v8': ^5.1.2
   express: ^5.3.0
   express-rate-limit: ^8.7.5
@@ -50,7 +50,7 @@ catalog:
   react-router: ^8.5.3
   tailwindcss: ^4.3.5
   typescript: ^7.0.2
-  vite: ^8.4.0
+  vite: ^8.4.1
   vitest: ^5.1.2
   zod: ^4.6.7
 
