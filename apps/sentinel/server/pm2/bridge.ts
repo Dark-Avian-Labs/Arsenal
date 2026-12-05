@@ -7,7 +7,12 @@ import { SENTINEL_PM2_BRIDGE_INTERVAL_MS } from '../config.ts';
 import { notifyExitAlert } from '../metrics/alerts.ts';
 import { getMetricsDb } from '../metrics/db.ts';
 import type { ExitKind } from '../metrics/ingestSchema.ts';
-import { writeExitEvent, writeHostSample, writeProcessSample } from '../metrics/writer.ts';
+import {
+  notePm2Roster,
+  writeExitEvent,
+  writeHostSample,
+  writeProcessSample,
+} from '../metrics/writer.ts';
 
 type Pm2Process = {
   name?: string;
@@ -102,6 +107,7 @@ async function pollOnce(): Promise<void> {
   const db = getMetricsDb();
   const now = Date.now();
   const crashAlerts: Array<{ appId: string; displayName: string; message: string }> = [];
+  const seenAppIds: string[] = [];
 
   db.transaction(() => {
     writeHostSnapshot(now);
@@ -110,6 +116,7 @@ async function pollOnce(): Promise<void> {
       const name = proc.name?.trim();
       if (!name) continue;
       const appId = slugifyAppId(name);
+      seenAppIds.push(appId);
       const status = proc.pm2_env?.status ?? 'unknown';
       const cpu = proc.monit?.cpu;
       const memory = proc.monit?.memory;
@@ -163,6 +170,8 @@ async function pollOnce(): Promise<void> {
       }
       lastRestartState.set(appId, { restarts: restartTime, unstable: unstableRestarts });
     }
+
+    notePm2Roster(db, seenAppIds, now);
   })();
 
   for (const alert of crashAlerts) {

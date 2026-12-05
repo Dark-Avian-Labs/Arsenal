@@ -33,6 +33,7 @@ const HOUR_MS = 3_600_000;
 
 const FLEET_SAMPLE_FRESH_MS = 60_000;
 const FLEET_APP_STALE_MS = 7 * 24 * HOUR_MS;
+export const PM2_ABSENT_GRACE_MS = 48 * HOUR_MS;
 
 type SampleFields = {
   cpu: number | null;
@@ -80,9 +81,12 @@ export function listFleet(db: SqliteDatabase, now = Date.now()): FleetAppRow[] {
   const apps = db
     .prepare(
       `SELECT id, display_name AS displayName, pm2_name AS pm2Name, pmx_module AS pmxModule, updated_at AS updatedAt
-       FROM apps WHERE updated_at >= ? ORDER BY pmx_module, display_name`,
+       FROM apps
+       WHERE updated_at >= ?
+         AND (pm2_absent_since IS NULL OR pm2_absent_since > ?)
+       ORDER BY pmx_module, display_name`,
     )
-    .all(now - FLEET_APP_STALE_MS) as Array<{
+    .all(now - FLEET_APP_STALE_MS, now - PM2_ABSENT_GRACE_MS) as Array<{
     id: string;
     displayName: string;
     pm2Name: string | null;
@@ -395,9 +399,17 @@ export function getLatestHost(db: SqliteDatabase): HostPoint | null {
 export function getAppMeta(
   db: SqliteDatabase,
   appId: string,
+  now = Date.now(),
 ): { id: string; displayName: string; pm2Name: string | null } | null {
   const row = db
-    .prepare(`SELECT id, display_name AS displayName, pm2_name AS pm2Name FROM apps WHERE id = ?`)
-    .get(appId) as { id: string; displayName: string; pm2Name: string | null } | undefined;
+    .prepare(
+      `SELECT id, display_name AS displayName, pm2_name AS pm2Name
+       FROM apps
+       WHERE id = ?
+         AND (pm2_absent_since IS NULL OR pm2_absent_since > ?)`,
+    )
+    .get(appId, now - PM2_ABSENT_GRACE_MS) as
+    | { id: string; displayName: string; pm2Name: string | null }
+    | undefined;
   return row ?? null;
 }

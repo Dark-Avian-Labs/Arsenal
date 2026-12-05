@@ -38,6 +38,30 @@ function upsertApp(
   ).run(appId, displayName || appId, pm2Name ?? null, flag, ts, flag);
 }
 
+/**
+ * Marks apps missing from a successful `pm2 jlist`. The row stays so a later HTTP
+ * sample cannot recreate the fleet card. A later sighting clears the clock.
+ * Call this only after jlist succeeds, including when the list is empty.
+ */
+export function notePm2Roster(
+  db: SqliteDatabase,
+  seenAppIds: readonly string[],
+  now = Date.now(),
+): void {
+  const seen = new Set(seenAppIds);
+  const ids = db.prepare('SELECT id FROM apps').all() as Array<{ id: string }>;
+  const clear = db.prepare(
+    'UPDATE apps SET pm2_absent_since = NULL WHERE id = ? AND pm2_absent_since IS NOT NULL',
+  );
+  const start = db.prepare(
+    'UPDATE apps SET pm2_absent_since = ? WHERE id = ? AND pm2_absent_since IS NULL',
+  );
+  for (const row of ids) {
+    if (seen.has(row.id)) clear.run(row.id);
+    else start.run(now, row.id);
+  }
+}
+
 export function writeProcessSample(db: SqliteDatabase, sample: ProcessSample): void {
   const ts = sample.ts && sample.ts > 0 ? Math.floor(sample.ts) : Date.now();
   upsertApp(db, sample.appId, sample.displayName, sample.pm2Name, ts, sample.pmxModule);
