@@ -113,6 +113,7 @@ export function migrateMetricsSchema(db: SqliteDatabase): void {
   `);
 
   ensureColumn(db, 'apps', 'pmx_module', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'apps', 'pm2_absent_since', 'INTEGER');
 
   ensureColumn(db, 'samples_raw', 'heap_total_mb', 'REAL');
   ensureColumn(db, 'samples_raw', 'heap_external_mb', 'REAL');

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { closeMetricsDb, getMetricsDb } from './db.ts';
-import { coalesceLatestSampleFields, listFleet, queryHttpSeries } from './query.ts';
-import { rollupAndPrune, writeHttpSample, writeProcessSample } from './writer.ts';
+import { coalesceLatestSampleFields, getAppMeta, listFleet, PM2_ABSENT_GRACE_MS, queryHttpSeries } from './query.ts';
+import { notePm2Roster, rollupAndPrune, writeHttpSample, writeProcessSample } from './writer.ts';
 
 describe('coalesceLatestSampleFields', () => {
   it('fills status and cpu from an older PM2 row when the newest is agent-only', () => {
@@ -161,6 +161,50 @@ describe('listFleet', () => {
 
     const [app] = listFleet(db, now);
     expect(app.hours.at(-1)).toMatchObject({ bad: false, errorRate: 0 });
+  });
+
+  it('hides an app missing from the PM2 roster after 48h, and HTTP traffic does not bring it back', () => {
+    const db = getMetricsDb();
+    const now = 1_700_000_000_000;
+    writeProcessSample(db, {
+      kind: 'process',
+      appId: 'armory',
+      displayName: 'Armory',
+      pm2Name: 'Armory',
+      ts: now,
+      status: 'online',
+    });
+    writeProcessSample(db, {
+      kind: 'process',
+      appId: 'arsenal',
+      displayName: 'Arsenal',
+      pm2Name: 'Arsenal',
+      ts: now,
+      status: 'online',
+    });
+
+    notePm2Roster(db, ['arsenal'], now);
+    notePm2Roster(db, ['arsenal'], now + 60_000);
+
+    expect(listFleet(db, now).map((app) => app.id)).toEqual(['armory', 'arsenal']);
+
+    const expired = now + PM2_ABSENT_GRACE_MS;
+    writeHttpSample(db, {
+      kind: 'http',
+      appId: 'armory',
+      displayName: 'Armory',
+      ts: expired,
+      method: 'GET',
+      routePattern: '/api/builds',
+      statusClass: '2xx',
+      count: 1,
+    });
+    expect(listFleet(db, expired).map((app) => app.id)).toEqual(['arsenal']);
+    expect(getAppMeta(db, 'armory', expired)).toBeNull();
+
+    notePm2Roster(db, ['arsenal', 'armory'], expired + 1_000);
+    expect(listFleet(db, expired + 1_000).map((app) => app.id)).toEqual(['armory', 'arsenal']);
+    expect(getAppMeta(db, 'armory', expired + 1_000)?.displayName).toBe('Armory');
   });
 });
 
