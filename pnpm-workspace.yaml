@@ -24,7 +24,7 @@ update:
   githubActions: true
 
 catalog:
-  '@clerk/express': ^2.1.100
+  '@clerk/express': ^2.1.103
   '@clerk/react': ^6.20.1
   '@clerk/testing': ^2.3.13
   '@clerk/ui': ^1.47.2
