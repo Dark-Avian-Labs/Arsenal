@@ -84,5 +84,32 @@ describe('parseIngestBody', () => {
     expect(parseIngestBody({ samples: [{ kind: 'process', appId: 'codex', authorization: 'Bearer x' }] }).ok).toBe(
       false,
     );
+    expect(parseIngestBody({ samples: [{ kind: 'process', appId: 'codex', UserId: 'u1' }] }).ok).toBe(false);
+  });
+
+  it('redacts URLs, query strings, emails, IPs, and Bearer tokens from exit messages and text fields', () => {
+    const parsed = parseIngestBody({
+      samples: [
+        {
+          kind: 'exit',
+          appId: 'codex',
+          exitKind: 'crash',
+          message:
+            'Failed fetching https://example.com/u?token=abc for alice@example.com from 10.0.0.42 with Bearer secret123',
+        },
+      ],
+    });
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      const exit = parsed.value.samples[0];
+      expect(exit?.kind).toBe('exit');
+      if (exit?.kind === 'exit') {
+        expect(exit.message).not.toContain('https://example.com');
+        expect(exit.message).not.toContain('token=abc');
+        expect(exit.message).not.toContain('alice@example.com');
+        expect(exit.message).not.toContain('10.0.0.42');
+        expect(exit.message).not.toContain('secret123');
+      }
+    }
   });
 });

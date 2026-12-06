@@ -85,6 +85,26 @@ describe('revokeSessionsOpenedBefore', () => {
     expect(revoked).toHaveLength(119);
     expect(active.map((s) => s.id)).toEqual(['sess_119']);
   });
+
+  it('throws after revoking collected sessions when the page cap is hit so Clerk retries', async () => {
+    const revoked: string[] = [];
+    const sessions: ClerkSessionPageClient = {
+      async getSessionList({ limit, offset }) {
+        return {
+          data: Array.from({ length: limit }, (_, i) => ({
+            id: `sess_${offset + i}`,
+            createdAt: 1_000,
+          })),
+        };
+      },
+      async revokeSession(id) {
+        revoked.push(id);
+      },
+    };
+
+    await expect(revokeSessionsOpenedBefore(sessions, 'user_1', 8_000)).rejects.toThrow(/incomplete/i);
+    expect(revoked).toHaveLength(2000);
+  });
 });
 
 describe('createClerkWebhookRouter', () => {
@@ -181,6 +201,41 @@ describe('createClerkWebhookRouter', () => {
       });
       expect(r3.status).toBe(200);
       expect(onUserDeleted).toHaveBeenCalledWith('user_1');
+    });
+  });
+
+  it('still revokes prior sessions on password change when onUserUpdated throws and returns 500 for retry', async () => {
+    const onUserUpdated = vi.fn(() => {
+      throw new Error('sqlite busy');
+    });
+    webhookMocks.getSessionList.mockResolvedValueOnce({
+      data: [{ id: 'sess_old', createdAt: 1_000 }],
+    });
+    webhookMocks.revokeSession.mockResolvedValueOnce(undefined);
+    webhookMocks.verifyWebhook.mockResolvedValueOnce({
+      type: 'user.updated',
+      data: {
+        id: 'user_2',
+        username: 'tenno',
+        password_last_updated_at: 10_000,
+        updated_at: 10_000,
+      },
+    });
+
+    const app = makeApp({
+      signingSecret: () => 'whsec_test',
+      onUserUpdated,
+    });
+
+    await withServer(app, async (baseUrl) => {
+      const res = await fetch(`${baseUrl}/webhook`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      expect(res.status).toBe(500);
+      expect(onUserUpdated).toHaveBeenCalledTimes(1);
+      expect(webhookMocks.revokeSession).toHaveBeenCalledWith('sess_old');
     });
   });
 });

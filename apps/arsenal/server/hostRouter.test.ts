@@ -151,6 +151,37 @@ describe('createArsenalHostApp', () => {
     });
   });
 
+  it('coalesces concurrent /readyz probes and caches results briefly', async () => {
+    const codexCheck = vi.fn(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 15));
+      return true;
+    });
+    const cachedApp = createArsenalHostApp({
+      appVersion: '2.0.0',
+      trustProxy: false,
+      readinessCacheTtlMs: 5_000,
+      apps: {
+        codex: stubApp('codex'),
+        armory: stubApp('armory'),
+        outfitter: stubApp('outfitter'),
+        'budget-planner': stubApp('budget-planner'),
+      },
+      readinessChecks: {
+        codex: codexCheck,
+        armory: () => true,
+        outfitter: () => true,
+        'budget-planner': () => true,
+      },
+    });
+
+    const [r1, r2] = await Promise.all([request(cachedApp).get('/readyz'), request(cachedApp).get('/readyz')]);
+    const r3 = await request(cachedApp).get('/readyz');
+    expect(r1.status).toBe(200);
+    expect(r2.status).toBe(200);
+    expect(r3.status).toBe(200);
+    expect(codexCheck).toHaveBeenCalledTimes(1);
+  });
+
   it('intercepts /api/webhooks/clerk with raw body before sub-app dispatch and attributes metrics per resolved app', async () => {
     const onUserDeleted = vi.fn();
     const seenLabels: string[] = [];

@@ -178,6 +178,10 @@ epic7ApiRouter.post('/heroes', (req, res) => {
     if (!accountId) return;
     const data = validateBody(epic7AddHeroSchema, req.body, res);
     if (!data) return;
+    if (q.countAccountHeroes(db, accountId) >= q.MAX_EPIC7_HEROES_PER_ACCOUNT) {
+      err(res, `Hero limit reached (${q.MAX_EPIC7_HEROES_PER_ACCOUNT} per account).`, 409);
+      return;
+    }
     const heroId = q.addHero(
       db,
       accountId,
@@ -197,6 +201,10 @@ epic7ApiRouter.post('/artifacts', (req, res) => {
     if (!accountId) return;
     const data = validateBody(epic7AddArtifactSchema, req.body, res);
     if (!data) return;
+    if (q.countAccountArtifacts(db, accountId) >= q.MAX_EPIC7_ARTIFACTS_PER_ACCOUNT) {
+      err(res, `Artifact limit reached (${q.MAX_EPIC7_ARTIFACTS_PER_ACCOUNT} per account).`, 409);
+      return;
+    }
     const artifactId = q.addArtifact(
       db,
       accountId,
@@ -338,17 +346,27 @@ epic7ApiRouter.post('/accounts', (req, res) => {
     if (!data) return;
     const existing = q.getAccountByNameAndUser(db, clerkUserId, data.account_name);
     if (existing) {
-      err(res, 'An account with this name already exists.');
+      err(res, 'An account with this name already exists.', 409);
       return;
     }
-    const accountsBefore = q.getGameAccountsByUserId(db, clerkUserId);
-    const isFirst = accountsBefore.length === 0;
     const accountId = db.transaction(() => {
-      const newAccountId = q.createGameAccount(db, clerkUserId, data.account_name, isFirst);
+      const count = q.countGameAccountsByUserId(db, clerkUserId);
+      if (count >= q.MAX_EPIC7_ACCOUNTS_PER_USER) {
+        return null;
+      }
+      const newAccountId = q.createGameAccount(db, clerkUserId, data.account_name, count === 0);
       q.seedAccountHeroesFromBase(db, newAccountId);
       q.seedAccountArtifactsFromBase(db, newAccountId);
       return newAccountId;
     })();
+    if (accountId === null) {
+      err(
+        res,
+        `Account limit reached (${q.MAX_EPIC7_ACCOUNTS_PER_USER} per user). Delete one first.`,
+        409,
+      );
+      return;
+    }
     json(res, { success: true, account_id: accountId });
   });
 });

@@ -184,4 +184,33 @@ describe('createSentinelAgent', () => {
       agent.stop();
     }
   });
+
+  it('redacts URLs, query strings, emails, IPs, and Bearer tokens in noteCrash messages', async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const agent = createSentinelAgent({
+      appId: 'armory',
+      ingestUrl: 'http://127.0.0.1:3005/api/ingest',
+      token: 'tok',
+    });
+
+    try {
+      await agent.noteCrash(
+        new Error('Upstream https://api.example.com/x?secret=1 for bob@example.com at 192.168.1.5 Bearer tok123'),
+      );
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const payload = JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body)) as {
+        samples: PostedBatch;
+      };
+      const message = String(payload.samples[0]?.message ?? '');
+      expect(message).not.toContain('api.example.com');
+      expect(message).not.toContain('secret=1');
+      expect(message).not.toContain('bob@example.com');
+      expect(message).not.toContain('192.168.1.5');
+      expect(message).not.toContain('tok123');
+    } finally {
+      agent.stop();
+    }
+  });
 });

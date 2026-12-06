@@ -9,12 +9,12 @@ export const clerkWebhookRouter: Router = createClerkWebhookRouter({
   onUserCreated: (data) => {
     const username = typeof data.username === 'string' ? data.username.trim() : '';
     if (username.length > 0) {
-      upsertArmoryUser(data.id, username);
+      upsertArmoryUser(data.id, username, data.eventTimestampMs);
     }
   },
   onUserUpdated: (data) => {
     const username = typeof data.username === 'string' ? data.username.trim() : '';
-    upsertArmoryUser(data.id, username.length > 0 ? username : null);
+    upsertArmoryUser(data.id, username.length > 0 ? username : null, data.eventTimestampMs);
   },
   onUserDeleted: (userId) => {
     markArmoryUserDeleted(userId);

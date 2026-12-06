@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { canReadBuild } from './buildAccess.ts';
 import { canReadLoadout } from './loadoutAccess.ts';
+import { resolveShareTokenForVisibility } from './visibilityTokens.ts';
 
 describe('canReadBuild', () => {
   it('allows owners regardless of visibility', () => {
@@ -74,5 +75,15 @@ describe('canReadLoadout', () => {
         shareToken: 'loadout-token',
       }),
     ).toBe(true);
+  });
+});
+
+describe('resolveShareTokenForVisibility', () => {
+  it('preserves token only when remaining unlisted and rotates when moving from public to unlisted', () => {
+    expect(resolveShareTokenForVisibility('unlisted', 'unlisted', 'existing-token')).toBe('existing-token');
+    const rotated = resolveShareTokenForVisibility('public', 'unlisted', 'stale-token');
+    expect(rotated).toBeTruthy();
+    expect(rotated).not.toBe('stale-token');
+    expect(resolveShareTokenForVisibility('unlisted', 'public', 'existing-token')).toBeNull();
   });
 });

@@ -217,6 +217,7 @@ importRouter.post(
         planned.plan.artifacts.missing.map((row) => row.id),
         deleteMissing && options.artifactMode === 'sync',
       );
+      q.assertArtifactQuota(db, accountId);
     })();
     json(res, {
       gear: q.listGear(db, accountId).length,

@@ -542,10 +542,29 @@ catalogRouter.post('/admin/catalog/sync', requireArmoryAdmin, (req: Request, res
   }
 });
 
+const MAX_SYNC_SSE_STREAMS_GLOBAL = 20;
+const MAX_SYNC_SSE_STREAMS_PER_USER = 5;
+const MAX_SYNC_SSE_LIFETIME_MS = 30 * 60 * 1000;
+let activeSyncStreamsGlobal = 0;
+const activeSyncStreamsByUser = new Map<string, number>();
+
 catalogRouter.get(
   '/admin/catalog/sync/stream',
   requireArmoryAdmin,
   (req: Request, res: Response) => {
+    const userKey = getClerkUserId(req) ?? 'anonymous';
+    const userStreams = activeSyncStreamsByUser.get(userKey) ?? 0;
+    if (
+      activeSyncStreamsGlobal >= MAX_SYNC_SSE_STREAMS_GLOBAL ||
+      userStreams >= MAX_SYNC_SSE_STREAMS_PER_USER
+    ) {
+      res.status(429).json({ error: 'Too many active catalog sync streams.' });
+      return;
+    }
+
+    activeSyncStreamsGlobal += 1;
+    activeSyncStreamsByUser.set(userKey, userStreams + 1);
+
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
@@ -553,6 +572,10 @@ catalogRouter.get(
 
     let closed = false;
     let heartbeat: ReturnType<typeof setInterval> | null = null;
+    let maxLifetimeTimer: ReturnType<typeof setTimeout> | null = null;
+    let waitingForDrain = false;
+    let pendingSnapshot = false;
+    let unsubscribe: () => void = () => {};
 
     const cleanup = () => {
       if (closed) return;
@@ -561,7 +584,19 @@ catalogRouter.get(
         clearInterval(heartbeat);
         heartbeat = null;
       }
+      if (maxLifetimeTimer) {
+        clearTimeout(maxLifetimeTimer);
+        maxLifetimeTimer = null;
+      }
+      res.off('drain', onDrain);
       unsubscribe();
+      activeSyncStreamsGlobal = Math.max(0, activeSyncStreamsGlobal - 1);
+      const nextCount = (activeSyncStreamsByUser.get(userKey) ?? 1) - 1;
+      if (nextCount <= 0) {
+        activeSyncStreamsByUser.delete(userKey);
+      } else {
+        activeSyncStreamsByUser.set(userKey, nextCount);
+      }
     };
 
     const canWrite = () => !closed && !res.writableEnded && !res.writableFinished && res.writable;
@@ -571,34 +606,60 @@ catalogRouter.get(
         cleanup();
         return;
       }
+      if (waitingForDrain) {
+        pendingSnapshot = true;
+        return;
+      }
       try {
         const payload = JSON.stringify(getAdminCatalogSyncSnapshot());
-        res.write(`event: snapshot\n`);
-        res.write(`data: ${payload}\n\n`);
+        const ok = res.write(`event: snapshot\ndata: ${payload}\n\n`);
+        if (!ok) {
+          waitingForDrain = true;
+          res.once('drain', onDrain);
+        }
       } catch {
         cleanup();
       }
     };
 
-    const unsubscribe = subscribeAdminCatalogSyncSnapshot(() => {
+    const onDrain = () => {
+      waitingForDrain = false;
+      if (pendingSnapshot) {
+        pendingSnapshot = false;
+        sendSnapshot();
+      }
+    };
+
+    unsubscribe = subscribeAdminCatalogSyncSnapshot(() => {
       sendSnapshot();
     });
 
+    req.on('close', cleanup);
+    res.on('close', cleanup);
+
     sendSnapshot();
+    if (closed) return;
+
     heartbeat = setInterval(() => {
       if (!canWrite()) {
         cleanup();
         return;
       }
+      if (waitingForDrain) return;
       try {
         res.write(': ping\n\n');
       } catch {
         cleanup();
       }
     }, 15_000);
+    heartbeat.unref?.();
 
-    req.on('close', () => {
+    maxLifetimeTimer = setTimeout(() => {
       cleanup();
-    });
+      if (!res.writableEnded) {
+        res.end();
+      }
+    }, MAX_SYNC_SSE_LIFETIME_MS);
+    maxLifetimeTimer.unref?.();
   },
 );

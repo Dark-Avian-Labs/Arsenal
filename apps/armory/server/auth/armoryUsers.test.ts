@@ -35,4 +35,27 @@ describe('armory users', () => {
       username: null,
     });
   });
+
+  it('ignores out-of-order updates and keeps deletion tombstones intact', () => {
+    db.current = new SqliteDatabase(':memory:');
+
+    // Delete arriving before any profile row creates a tombstone that blocks a late create/update.
+    markArmoryUserDeleted('user_deleted_first', 2_000);
+    upsertArmoryUser('user_deleted_first', 'stale_name', 1_000);
+    expect(resolveClerkUserIdByUsername('stale_name')).toBeNull();
+
+    // Deleting an active user blocks a delayed user.updated from resurrecting or stealing a username.
+    upsertArmoryUser('user_x', 'shared_name', 1_000);
+    markArmoryUserDeleted('user_x', 2_000);
+    upsertArmoryUser('user_y', 'shared_name', 3_000);
+    upsertArmoryUser('user_x', 'shared_name', 1_500);
+    upsertArmoryUser('user_x', null, 2_500);
+    expect(resolveClerkUserIdByUsername('shared_name')).toBe('user_y');
+
+    // Out-of-order older username update does not overwrite a newer username.
+    upsertArmoryUser('user_z', 'new_name', 5_000);
+    upsertArmoryUser('user_z', 'old_name', 4_000);
+    expect(resolveClerkUserIdByUsername('new_name')).toBe('user_z');
+    expect(resolveClerkUserIdByUsername('old_name')).toBeNull();
+  });
 });

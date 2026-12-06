@@ -101,6 +101,9 @@ const FACTION_BY_CODE: Record<number, string> = {
 const SET_BY_NAME = new Map(ALL_SETS.map((set) => [set.name.toLowerCase(), set]));
 const SECONDARY = new Set<string>(ARTIFACT_SECONDARY_STATS);
 
+export const MAX_IMPORT_GEAR_ITEMS = 10_000;
+export const MAX_IMPORT_ARTIFACT_ITEMS = 10_000;
+
 export type ImportMode = 'restore' | 'sync' | 'skip';
 
 export type ImportOptions = {
@@ -254,14 +257,14 @@ function suitName(raw: Record<string, unknown>): string | null {
 }
 
 function wearer(
-  heroes: CatalogHeroRef[],
+  heroesByName: ReadonlyMap<string, CatalogHeroRef>,
   raw: Record<string, unknown>,
 ): { id: number | null; slug: string | null } {
   const id = typeof raw.hero_id === 'number' && raw.hero_id > 0 ? raw.hero_id : null;
   if (!id) return { id: null, slug: null };
   const name = typeof raw.hero_name === 'string' ? raw.hero_name.trim().toLowerCase() : '';
   if (!name) return { id, slug: null };
-  const found = heroes.find((hero) => hero.name.toLowerCase() === name);
+  const found = heroesByName.get(name);
   return { id, slug: found?.slug ?? null };
 }
 
@@ -286,7 +289,7 @@ type ReadyGear = {
 function prepareGear(
   raw: Record<string, unknown>,
   uid: string,
-  heroes: CatalogHeroRef[],
+  heroesByName: ReadonlyMap<string, CatalogHeroRef>,
 ): { ready: ReadyGear } | { reason: string } {
   const subs = namedStats(raw.sub_stats);
   if (typeof raw.main_stat !== 'string' || !subs || subs.length !== 4) {
@@ -313,7 +316,7 @@ function prepareGear(
     equipped_hero_slug: null,
   });
   if (typeof parsed === 'string') return { reason: parsed };
-  const worn = wearer(heroes, raw);
+  const worn = wearer(heroesByName, raw);
   return {
     ready: {
       uid,
@@ -325,25 +328,57 @@ function prepareGear(
   };
 }
 
+type GearStashIndex = {
+  byUid: Map<string, StashGear[]>;
+  unlinkedByKey: Map<string, StashGear[]>;
+};
+
+function indexGearStash(stash: StashGear[]): GearStashIndex {
+  const byUid = new Map<string, StashGear[]>();
+  const unlinkedByKey = new Map<string, StashGear[]>();
+  for (const row of stash) {
+    if (row.game_uid) {
+      const list = byUid.get(row.game_uid);
+      if (list) list.push(row);
+      else byUid.set(row.game_uid, [row]);
+      continue;
+    }
+    const key = gearIdentityKey(identityFromGearRow(row));
+    const list = unlinkedByKey.get(key);
+    if (list) list.push(row);
+    else unlinkedByKey.set(key, [row]);
+  }
+  return { byUid, unlinkedByKey };
+}
+
+function takeFirstUnused<T extends { id: number }>(
+  list: T[] | undefined,
+  used: Set<number>,
+): T | undefined {
+  if (!list) return undefined;
+  while (list.length > 0) {
+    const candidate = list.shift()!;
+    if (!used.has(candidate.id)) return candidate;
+  }
+  return undefined;
+}
+
 function claimGear(
-  stash: StashGear[],
+  index: GearStashIndex,
   used: Set<number>,
   uid: string,
   key: string,
 ): StashGear | undefined {
-  const byUid = stash.find((row) => !used.has(row.id) && row.game_uid === uid);
+  const byUid = takeFirstUnused(index.byUid.get(uid), used);
   if (byUid) return byUid;
-  return stash.find(
-    (row) =>
-      !used.has(row.id) && !row.game_uid && gearIdentityKey(identityFromGearRow(row)) === key,
-  );
+  return takeFirstUnused(index.unlinkedByKey.get(key), used);
 }
 
 function planGear(
   pieces: unknown[],
   stash: StashGear[],
   options: ImportOptions,
-  catalogHeroes: CatalogHeroRef[],
+  heroesByName: ReadonlyMap<string, CatalogHeroRef>,
 ): { bucket: ImportBucket<PlannedGear>; heroes: number[]; skipped: number } {
   const bucket = EMPTY<PlannedGear>();
   const heroes: number[] = [];
@@ -367,7 +402,7 @@ function planGear(
       skipped += 1;
       continue;
     }
-    const prepared = prepareGear(raw, uid, catalogHeroes);
+    const prepared = prepareGear(raw, uid, heroesByName);
     if ('reason' in prepared) {
       bucket.rejected.push({ uid, reason: prepared.reason });
       continue;
@@ -390,10 +425,11 @@ function planGear(
     return { bucket, heroes, skipped };
   }
 
+  const stashIndex = indexGearStash(stash);
   const used = new Set<number>();
   for (const piece of ready) {
     const key = gearIdentityKey(identityFromGearRow(piece.write));
-    const match = claimGear(stash, used, piece.uid, key);
+    const match = claimGear(stashIndex, used, piece.uid, key);
     if (!match) {
       bucket.add.push({
         game_uid: piece.uid,
@@ -470,12 +506,12 @@ const ARTIFACT_NAME_ALIASES: Record<string, string> = {
 };
 
 function catalogArtifact(
-  catalog: CatalogArtifactRef[],
+  catalogByName: ReadonlyMap<string, CatalogArtifactRef>,
   name: string,
 ): CatalogArtifactRef | undefined {
   const key = name.trim().toLowerCase();
   const wanted = ARTIFACT_NAME_ALIASES[key] ?? key;
-  return catalog.find((entry) => entry.name.toLowerCase() === wanted);
+  return catalogByName.get(wanted);
 }
 
 function fileBase(raw: Record<string, unknown>): { hp: number; atk: number } | null {
@@ -488,11 +524,12 @@ function fileBase(raw: Record<string, unknown>): { hp: number; atk: number } | n
 function prepareArtifact(
   raw: Record<string, unknown>,
   uid: string,
-  catalog: CatalogArtifactRef[],
-  heroes: CatalogHeroRef[],
+  catalogByName: ReadonlyMap<string, CatalogArtifactRef>,
+  catalogSlugs: ReadonlySet<string>,
+  heroesByName: ReadonlyMap<string, CatalogHeroRef>,
 ): { ready: ReadyArtifact } | { reason: string } {
   const name = typeof raw.name === 'string' ? raw.name.trim() : '';
-  const found = catalogArtifact(catalog, name);
+  const found = catalogArtifact(catalogByName, name);
   if (!found) return { reason: name ? `Unknown artifact ${name}.` : 'Missing artifact name.' };
   const refine = namedStats(raw.refine_stats) ?? [];
   const dark = namedStats(raw.dark_stats) ?? [];
@@ -516,10 +553,10 @@ function prepareArtifact(
       secondary_stat: secondary?.stat ?? null,
       secondary_value: secondary?.value ?? null,
     },
-    new Set(catalog.map((entry) => entry.slug)),
+    catalogSlugs,
   );
   if (typeof parsed === 'string') return { reason: parsed };
-  const worn = wearer(heroes, raw);
+  const worn = wearer(heroesByName, raw);
   return {
     ready: {
       uid,
@@ -532,25 +569,63 @@ function prepareArtifact(
   };
 }
 
+function artifactWithoutBasesKey(row: {
+  catalog_slug: string;
+  level: number;
+  promotion: number;
+  hp_bonus: number;
+  atk_bonus: number;
+  secondary_stat: string | null;
+  secondary_value: number | null;
+}): string {
+  return artifactIdentityKey(identityFromArtifact({ ...row, hp_base: 0, atk_base: 0 }));
+}
+
+type ArtifactStashIndex = {
+  byUid: Map<string, StashArtifact[]>;
+  unlinkedByKey: Map<string, StashArtifact[]>;
+  unlinkedByNoBaseKey: Map<string, StashArtifact[]>;
+};
+
+function indexArtifactStash(stash: StashArtifact[]): ArtifactStashIndex {
+  const byUid = new Map<string, StashArtifact[]>();
+  const unlinkedByKey = new Map<string, StashArtifact[]>();
+  const unlinkedByNoBaseKey = new Map<string, StashArtifact[]>();
+  for (const row of stash) {
+    if (row.game_uid) {
+      const list = byUid.get(row.game_uid);
+      if (list) list.push(row);
+      else byUid.set(row.game_uid, [row]);
+      continue;
+    }
+    const key = artifactIdentityKey(identityFromArtifact(row));
+    const exactList = unlinkedByKey.get(key);
+    if (exactList) exactList.push(row);
+    else unlinkedByKey.set(key, [row]);
+
+    const noBaseKey = artifactWithoutBasesKey(row);
+    const noBaseList = unlinkedByNoBaseKey.get(noBaseKey);
+    if (noBaseList) noBaseList.push(row);
+    else unlinkedByNoBaseKey.set(noBaseKey, [row]);
+  }
+  return { byUid, unlinkedByKey, unlinkedByNoBaseKey };
+}
+
 function claimArtifact(
-  stash: StashArtifact[],
+  index: ArtifactStashIndex,
   used: Set<number>,
   uid: string,
   write: ArtifactBody,
   basesKnown: boolean,
 ): StashArtifact | undefined {
-  const byUid = stash.find((row) => !used.has(row.id) && row.game_uid === uid);
+  const byUid = takeFirstUnused(index.byUid.get(uid), used);
   if (byUid) return byUid;
-  return stash.find((row) => {
-    if (used.has(row.id) || row.game_uid) return false;
-    const candidate = basesKnown
-      ? write
-      : { ...write, hp_base: row.hp_base, atk_base: row.atk_base };
-    return (
-      artifactIdentityKey(identityFromArtifact(candidate)) ===
-      artifactIdentityKey(identityFromArtifact(row))
-    );
-  });
+  if (basesKnown) {
+    const key = artifactIdentityKey(identityFromArtifact(write));
+    return takeFirstUnused(index.unlinkedByKey.get(key), used);
+  }
+  const noBaseKey = artifactWithoutBasesKey(write);
+  return takeFirstUnused(index.unlinkedByNoBaseKey.get(noBaseKey), used);
 }
 
 function planArtifacts(
@@ -558,13 +633,19 @@ function planArtifacts(
   stash: StashArtifact[],
   catalog: CatalogArtifactRef[],
   mode: ImportMode,
-  catalogHeroes: CatalogHeroRef[],
+  heroesByName: ReadonlyMap<string, CatalogHeroRef>,
 ): { bucket: ImportBucket<PlannedArtifact>; heroes: number[]; unknownBases: number } {
   const bucket = EMPTY<PlannedArtifact>();
   const heroes: number[] = [];
   let unknownBases = 0;
   const seen = new Set<string>();
   const ready: ReadyArtifact[] = [];
+  const catalogByName = new Map<string, CatalogArtifactRef>();
+  for (const entry of catalog) {
+    const key = entry.name.toLowerCase();
+    if (!catalogByName.has(key)) catalogByName.set(key, entry);
+  }
+  const catalogSlugs = new Set(catalog.map((entry) => entry.slug));
 
   for (const piece of pieces) {
     const raw = record(piece);
@@ -578,7 +659,7 @@ function planArtifacts(
       continue;
     }
     seen.add(uid);
-    const prepared = prepareArtifact(raw, uid, catalog, catalogHeroes);
+    const prepared = prepareArtifact(raw, uid, catalogByName, catalogSlugs, heroesByName);
     if ('reason' in prepared) {
       bucket.rejected.push({ uid, reason: prepared.reason });
       continue;
@@ -602,9 +683,10 @@ function planArtifacts(
     return { bucket, heroes, unknownBases };
   }
 
+  const stashIndex = indexArtifactStash(stash);
   const used = new Set<number>();
   for (const piece of ready) {
-    const match = claimArtifact(stash, used, piece.uid, piece.write, piece.basesKnown);
+    const match = claimArtifact(stashIndex, used, piece.uid, piece.write, piece.basesKnown);
     const write = { ...piece.write };
     if (match && !piece.basesKnown) {
       write.hp_base = match.hp_base;
@@ -648,14 +730,29 @@ export function planWorImport(
     return { error: 'This file still uses numeric stat ids. Run the extractor again.' };
   }
   const artifacts = Array.isArray(root.artifacts) ? root.artifacts : [];
+  if (root.gear.length > MAX_IMPORT_GEAR_ITEMS) {
+    return {
+      error: `This file has too many gear pieces (max ${MAX_IMPORT_GEAR_ITEMS.toLocaleString('en-US')}).`,
+    };
+  }
+  if (artifacts.length > MAX_IMPORT_ARTIFACT_ITEMS) {
+    return {
+      error: `This file has too many artifacts (max ${MAX_IMPORT_ARTIFACT_ITEMS.toLocaleString('en-US')}).`,
+    };
+  }
   const catalogHeroes = options.heroes ?? [];
-  const gear = planGear(root.gear, stashGearRows, options, catalogHeroes);
+  const heroesByName = new Map<string, CatalogHeroRef>();
+  for (const hero of catalogHeroes) {
+    const key = hero.name.toLowerCase();
+    if (!heroesByName.has(key)) heroesByName.set(key, hero);
+  }
+  const gear = planGear(root.gear, stashGearRows, options, heroesByName);
   const arts = planArtifacts(
     artifacts,
     stashArtifactRows,
     catalog,
     options.artifactMode,
-    catalogHeroes,
+    heroesByName,
   );
   const warnings: string[] = [];
   const incomplete = gear.bucket.rejected.filter((row) => row.reason.startsWith('Missing a main'));

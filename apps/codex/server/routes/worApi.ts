@@ -399,10 +399,16 @@ worApiRouter.post('/accounts', (req, res) => {
       err(res, 'An account with this name already exists.', 409);
       return;
     }
-    const accounts = q.getGameAccountsByUserId(db, clerkUserId);
-    const isFirst = accounts.length === 0;
-    const accountId = q.createGameAccount(db, clerkUserId, data.account_name, isFirst);
-    json(res, { ok: true, account_id: accountId });
+    try {
+      const accountId = q.createGameAccount(db, clerkUserId, data.account_name);
+      json(res, { ok: true, account_id: accountId });
+    } catch (e) {
+      if (e instanceof q.WorAccountLimitError) {
+        err(res, e.message, 409);
+        return;
+      }
+      throw e;
+    }
   });
 });
 

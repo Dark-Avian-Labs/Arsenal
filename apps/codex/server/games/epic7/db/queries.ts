@@ -318,6 +318,31 @@ export function updateArtifactGauge(
   return r.changes > 0;
 }
 
+export const MAX_EPIC7_ACCOUNTS_PER_USER = 10;
+export const MAX_EPIC7_HEROES_PER_ACCOUNT = 2_000;
+export const MAX_EPIC7_ARTIFACTS_PER_ACCOUNT = 2_000;
+
+export function countGameAccountsByUserId(db: SqliteDatabase, clerkUserId: string): number {
+  const row = db
+    .prepare('SELECT COUNT(*) AS count FROM game_accounts WHERE clerk_user_id = ?')
+    .get(clerkUserId) as { count: number };
+  return Number(row.count);
+}
+
+export function countAccountHeroes(db: SqliteDatabase, accountId: number): number {
+  const row = db
+    .prepare('SELECT COUNT(*) AS count FROM account_heroes WHERE account_id = ?')
+    .get(accountId) as { count: number };
+  return Number(row.count);
+}
+
+export function countAccountArtifacts(db: SqliteDatabase, accountId: number): number {
+  const row = db
+    .prepare('SELECT COUNT(*) AS count FROM account_artifacts WHERE account_id = ?')
+    .get(accountId) as { count: number };
+  return Number(row.count);
+}
+
 export function addHero(
   db: SqliteDatabase,
   accountId: number,

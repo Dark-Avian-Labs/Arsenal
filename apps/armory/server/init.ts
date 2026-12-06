@@ -10,6 +10,7 @@ import { repairPlaceholderArtifactSlots } from './db/repairArtifactSlots.ts';
 import { createAppSchema } from './db/schema.ts';
 import {
   isAdminCatalogSyncRunning,
+  terminateAdminCatalogSyncJob,
   waitForAdminCatalogSyncIdle,
 } from './import/adminCatalogSyncJob.ts';
 import {
@@ -92,7 +93,9 @@ export async function beforeCloseArmory(shutdownTimeoutMs: number): Promise<void
   const syncWaitMs = Math.max(shutdownTimeoutMs - 2000, 1000);
   const finished = await waitForAdminCatalogSyncIdle(syncWaitMs);
   if (!finished) {
-    log('warn', 'Admin catalog sync still running; proceeding with shutdown');
+    log('warn', 'Admin catalog sync still running; terminating child before shutdown');
+    terminateAdminCatalogSyncJob('Sync process terminated during server shutdown.');
+    await waitForAdminCatalogSyncIdle(1000);
   }
 }
 

@@ -259,6 +259,22 @@ export function createSentinelAgent(options: SentinelAgentOptions): {
       gcObserver.disconnect();
     },
     noteGracefulExit: (signal) => sendExit('graceful', undefined, 0, signal),
-    noteCrash: (err) => sendExit('crash', err instanceof Error ? err.message : String(err), 1),
+    noteCrash: (err) => {
+      const raw = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+      const sanitized = raw
+        .replace(/\bbearer\s+\S+/gi, 'Bearer [redacted]')
+        .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi, '[url]')
+        .replace(/\?\S+/g, '')
+        .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\b/g, '[email]')
+        .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, '[ip]')
+        .replace(
+          /(?:[0-9a-fA-F]{1,4}:){2,7}[0-9a-fA-F]{0,4}|::(?:[0-9a-fA-F]{1,4}:?){1,7}/g,
+          '[ip]',
+        )
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 200);
+      return sendExit('crash', sanitized || 'Error', 1);
+    },
   };
 }

@@ -136,11 +136,17 @@ async function main(): Promise<void> {
       signingSecret: () => CLERK_WEBHOOK_SIGNING_SECRET,
       onUserCreated: (data) => {
         const username = typeof data.username === 'string' ? data.username.trim() : '';
-        if (username.length > 0) armoryUsersMod.upsertArmoryUser(data.id, username);
+        if (username.length > 0) {
+          armoryUsersMod.upsertArmoryUser(data.id, username, data.eventTimestampMs);
+        }
       },
       onUserUpdated: (data) => {
         const username = typeof data.username === 'string' ? data.username.trim() : '';
-        armoryUsersMod.upsertArmoryUser(data.id, username.length > 0 ? username : null);
+        armoryUsersMod.upsertArmoryUser(
+          data.id,
+          username.length > 0 ? username : null,
+          data.eventTimestampMs,
+        );
       },
       // Match main branch behavior: mark Armory user deleted without hard-deleting Budget
       // shared plans, Codex worksheets, or Outfitter accounts.

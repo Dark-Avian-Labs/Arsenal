@@ -133,6 +133,7 @@ export function getAccount(
 
 export const MAX_ACCOUNTS_PER_USER = 10;
 export const MAX_GEAR_PER_ACCOUNT = 10_000;
+export const MAX_ARTIFACTS_PER_ACCOUNT = 10_000;
 
 function notFound(message: string): Error {
   return Object.assign(new Error(message), { status: 404, expose: true });
@@ -750,6 +751,21 @@ export function deleteArtifact(db: SqliteDatabase, accountId: number, artifactId
     .prepare(`DELETE FROM artifact_pieces WHERE id = ? AND account_id = ?`)
     .run(artifactId, accountId);
   if (result.changes === 0) throw notFound('Artifact not found');
+}
+
+/** Call inside the inserting transaction so an over-limit write rolls back. */
+export function assertArtifactQuota(db: SqliteDatabase, accountId: number): void {
+  const { count } = db
+    .prepare(`SELECT COUNT(*) AS count FROM artifact_pieces WHERE account_id = ?`)
+    .get(accountId) as { count: number };
+  if (count > MAX_ARTIFACTS_PER_ACCOUNT) {
+    throw Object.assign(
+      new Error(
+        `Artifact limit reached (${MAX_ARTIFACTS_PER_ACCOUNT.toLocaleString('en-US')} per account).`,
+      ),
+      { status: 413, expose: true },
+    );
+  }
 }
 
 export function equipArtifact(

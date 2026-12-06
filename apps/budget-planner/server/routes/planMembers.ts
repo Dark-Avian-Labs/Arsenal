@@ -203,15 +203,17 @@ export const invitesRouter = Router();
 
 invitesRouter.get('/:token', requireAuth, (req: Request, res: Response) => {
   const token = routeParam(req.params.token);
+  const user = req.appUser!;
   const row = getAppDb()
     .prepare(
-      `SELECT i.role, i.expires_at, i.accepted_at, p.name AS plan_name, p.currency
+      `SELECT i.email, i.role, i.expires_at, i.accepted_at, p.name AS plan_name, p.currency
        FROM plan_invites i
        JOIN plans p ON p.id = i.plan_id
        WHERE i.token = ?`,
     )
     .get(token) as
     | {
+        email: string;
         role: 'editor' | 'viewer';
         expires_at: string;
         accepted_at: string | null;
@@ -230,6 +232,13 @@ invitesRouter.get('/:token', requireAuth, (req: Request, res: Response) => {
   }
   if (new Date(row.expires_at).getTime() < Date.now()) {
     res.status(410).json({ error: 'Invite expired', code: 'invite_expired' });
+    return;
+  }
+  if (user.email.trim().toLowerCase() !== row.email.trim().toLowerCase()) {
+    res.status(403).json({
+      error: 'Invite email does not match your account',
+      code: 'invite_email_mismatch',
+    });
     return;
   }
 
