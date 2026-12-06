@@ -47,12 +47,43 @@ export type CatalogImportSummary = {
   missingStats: number;
 };
 
+function isContainedUnder(rootDir: string, relativePath: string): string | null {
+  const resolvedRoot = path.resolve(rootDir);
+  const resolvedTarget = path.resolve(resolvedRoot, relativePath);
+  const rel = path.relative(resolvedRoot, resolvedTarget);
+  if (
+    !rel ||
+    rel === '.' ||
+    rel === '..' ||
+    rel.startsWith(`..${path.sep}`) ||
+    path.isAbsolute(rel)
+  ) {
+    return null;
+  }
+  return rel;
+}
+
 function relativeFromWorPath(portraitPath: string | null): string | null {
   if (!portraitPath) return null;
-  const relative = portraitPath.replace(/^\/wor-images\//, '').replace(/^wor-images\//, '');
-  const contained = path.relative(HERO_IMAGES_DIR, path.join(HERO_IMAGES_DIR, relative));
-  if (contained.startsWith('..') || path.isAbsolute(contained)) return null;
-  return relative;
+  const stripped = portraitPath
+    .trim()
+    .replace(/^\/wor-images\//, '')
+    .replace(/^wor-images\//, '');
+  if (!stripped || path.isAbsolute(stripped)) return null;
+  const normalized = path.normalize(stripped);
+  if (
+    !normalized ||
+    normalized === '.' ||
+    normalized === '..' ||
+    normalized.startsWith(`..${path.sep}`) ||
+    path.isAbsolute(normalized)
+  ) {
+    return null;
+  }
+  const underHero = isContainedUnder(HERO_IMAGES_DIR, normalized);
+  const underSource = isContainedUnder(CODEX_WOR_IMAGES_DIR, normalized);
+  if (!underHero || !underSource || underHero !== underSource) return null;
+  return underHero;
 }
 
 function copyIfChanged(fromPath: string, toPath: string): boolean {

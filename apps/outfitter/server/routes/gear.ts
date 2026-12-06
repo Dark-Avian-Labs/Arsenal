@@ -45,6 +45,11 @@ gearRouter.post(
       sendError(res, equippedError, 404);
       return;
     }
+    const exclusiveError = requireEquippedHero(db, accountId, parsed.write.exclusive_hero_slug);
+    if (exclusiveError) {
+      sendError(res, exclusiveError, 400);
+      return;
+    }
     const id = db.transaction(() => {
       const gearId = q.insertGear(db, accountId, parsed.write);
       q.assertGearQuota(db, accountId);
@@ -78,6 +83,11 @@ gearRouter.patch(
     const equippedError = requireEquippedHero(db, accountId, parsed.equipped_hero_slug);
     if (equippedError) {
       sendError(res, equippedError, 404);
+      return;
+    }
+    const exclusiveError = requireEquippedHero(db, accountId, parsed.write.exclusive_hero_slug);
+    if (exclusiveError) {
+      sendError(res, exclusiveError, 400);
       return;
     }
     q.updateGearWithEquip(db, accountId, gearId, parsed.write, parsed.equipped_hero_slug);

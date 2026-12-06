@@ -3,15 +3,21 @@ import { PassThrough } from 'node:stream';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { isAdminCatalogSyncRunning, startAdminCatalogSyncJob } from './adminCatalogSyncJob.ts';
+import {
+  getAdminCatalogSyncSnapshot,
+  isAdminCatalogSyncRunning,
+  startAdminCatalogSyncJob,
+} from './adminCatalogSyncJob.ts';
 
 const { fork } = vi.hoisted(() => ({ fork: vi.fn() }));
 vi.mock('node:child_process', () => ({ fork }));
 
 function fakeChild() {
+  const kill = vi.fn();
   return Object.assign(new EventEmitter(), {
     stdout: new PassThrough(),
     stderr: new PassThrough(),
+    kill,
   });
 }
 
@@ -30,5 +36,27 @@ describe('adminCatalogSyncJob', () => {
     const second = startAdminCatalogSyncJob('user_a');
     expect(second.started).toBe(true);
     expect(second.snapshot.runId).toBe(2);
+    fork.mock.results[1]?.value.emit('close', 0, null);
+  });
+
+  it('terminates a hung sync child when the timeout expires', async () => {
+    vi.useFakeTimers();
+    try {
+      const hung = fakeChild();
+      fork.mockReturnValueOnce(hung);
+      expect(startAdminCatalogSyncJob('user_a', { timeoutMs: 100 }).started).toBe(true);
+
+      vi.advanceTimersByTime(100);
+      expect(hung.kill).toHaveBeenCalledWith('SIGTERM');
+
+      vi.advanceTimersByTime(5_000);
+      expect(hung.kill).toHaveBeenCalledWith('SIGKILL');
+
+      hung.emit('close', null, 'SIGKILL');
+      expect(isAdminCatalogSyncRunning()).toBe(false);
+      expect(getAdminCatalogSyncSnapshot().error).toMatch(/timed out/i);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { planWorImport, type CatalogArtifactRef, type StashArtifact, type StashGear } from './worImport.ts';
+import {
+  MAX_IMPORT_ARTIFACT_ITEMS,
+  MAX_IMPORT_GEAR_ITEMS,
+  planWorImport,
+  type CatalogArtifactRef,
+  type StashArtifact,
+  type StashGear,
+} from './worImport.ts';
 
 const catalog: CatalogArtifactRef[] = [
   { slug: 'absolution', name: 'Absolution', rarity: 'mythic', star_rating: 6 },
@@ -252,5 +259,25 @@ describe('planWorImport', () => {
     expect(added?.write.hp_base).toBe(3100);
     expect(added?.write.atk_base).toBe(1047);
     expect(result.plan.artifacts.rejected).toEqual([]);
+  });
+
+  it('rejects files exceeding the gear or artifact entry count caps', () => {
+    const tooManyGear = planWorImport(
+      { gear: Array.from({ length: MAX_IMPORT_GEAR_ITEMS + 1 }, () => ({})) },
+      [],
+      [],
+      catalog,
+      options,
+    );
+    expect('error' in tooManyGear && tooManyGear.error).toMatch(/too many gear pieces/i);
+
+    const tooManyArtifacts = planWorImport(
+      { gear: [], artifacts: Array.from({ length: MAX_IMPORT_ARTIFACT_ITEMS + 1 }, () => ({})) },
+      [],
+      [],
+      catalog,
+      options,
+    );
+    expect('error' in tooManyArtifacts && tooManyArtifacts.error).toMatch(/too many artifacts/i);
   });
 });

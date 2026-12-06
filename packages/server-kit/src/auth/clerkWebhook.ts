@@ -12,6 +12,7 @@ const MAX_SESSION_PAGES = 20;
 export type ClerkUserWebhookPayload = {
   id: string;
   username: string | null;
+  eventTimestampMs?: number | null;
   raw: Record<string, unknown>;
 };
 
@@ -55,6 +56,7 @@ export async function revokeSessionsOpenedBefore(
   // do not shift offsets on subsequent pages.
   const toRevoke: string[] = [];
   let offset = 0;
+  let hitPageCap = false;
   for (let page = 0; page < MAX_SESSION_PAGES; page += 1) {
     const list = await sessions.getSessionList({
       userId,
@@ -70,6 +72,7 @@ export async function revokeSessionsOpenedBefore(
     if (list.data.length < SESSION_PAGE) break;
     offset += list.data.length;
     if (page === MAX_SESSION_PAGES - 1) {
+      hitPageCap = true;
       log('warn', 'Password change session revoke hit page cap', {
         userId,
         scanned: offset,
@@ -82,7 +85,22 @@ export async function revokeSessionsOpenedBefore(
     await sessions.revokeSession(sessionId);
     revoked += 1;
   }
+  if (hitPageCap) {
+    throw new Error('Password change session revoke incomplete: reached session page cap');
+  }
   return revoked;
+}
+
+function readEventTimestampMs(event: WebhookEvent, data: Record<string, unknown>): number | null {
+  const top = (event as { timestamp?: unknown }).timestamp;
+  if (typeof top === 'number' && Number.isFinite(top)) return top;
+  if (typeof data.updated_at === 'number' && Number.isFinite(data.updated_at)) {
+    return data.updated_at;
+  }
+  if (typeof data.created_at === 'number' && Number.isFinite(data.created_at)) {
+    return data.created_at;
+  }
+  return null;
 }
 
 function readUserPayload(event: WebhookEvent): ClerkUserWebhookPayload | null {
@@ -92,7 +110,8 @@ function readUserPayload(event: WebhookEvent): ClerkUserWebhookPayload | null {
   }
   const username =
     typeof data.username === 'string' && data.username.trim() ? data.username.trim() : null;
-  return { id: data.id, username, raw: data };
+  const eventTimestampMs = readEventTimestampMs(event, data);
+  return { id: data.id, username, eventTimestampMs, raw: data };
 }
 
 /**
@@ -131,23 +150,46 @@ export function createClerkWebhookRouter(handlers: ClerkWebhookHandlers): Router
         case 'user.updated': {
           const user = readUserPayload(event);
           if (!user) break;
-          await handlers.onUserUpdated?.(user);
+          let updateError: unknown = null;
+          let revokeError: unknown = null;
+
+          try {
+            await handlers.onUserUpdated?.(user);
+          } catch (err) {
+            updateError = err;
+            log('error', 'Clerk webhook onUserUpdated handler failed', {
+              userId: user.id,
+              err: err instanceof Error ? err.message : String(err),
+            });
+          }
+
           if (revokeOnPasswordChange) {
             const cutoff = passwordChangeCutoff(user.raw as PasswordTimestamps);
             if (cutoff !== null) {
-              const revoked = await revokeSessionsOpenedBefore(
-                clerkClient.sessions,
-                user.id,
-                cutoff,
-              );
-              if (revoked > 0) {
-                log('info', 'Revoked sessions opened before a password change', {
+              try {
+                const revoked = await revokeSessionsOpenedBefore(
+                  clerkClient.sessions,
+                  user.id,
+                  cutoff,
+                );
+                if (revoked > 0) {
+                  log('info', 'Revoked sessions opened before a password change', {
+                    userId: user.id,
+                    count: revoked,
+                  });
+                }
+              } catch (err) {
+                revokeError = err;
+                log('error', 'Clerk webhook password-change session revocation failed', {
                   userId: user.id,
-                  count: revoked,
+                  err: err instanceof Error ? err.message : String(err),
                 });
               }
             }
           }
+
+          if (updateError) throw updateError;
+          if (revokeError) throw revokeError;
           break;
         }
         case 'user.deleted': {

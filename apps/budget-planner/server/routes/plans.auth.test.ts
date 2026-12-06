@@ -256,12 +256,20 @@ describe('plan authorization and invites', () => {
       expect(pendingCount).toBe(1);
 
       authState.user = outsider;
+      const previewMismatch = await http(base, 'GET', `/api/invites/${resentInvite.token}`);
+      expect(previewMismatch.status).toBe(403);
+      expect(previewMismatch.data).toEqual(expect.objectContaining({ code: 'invite_email_mismatch' }));
+
       const mismatch = await http(base, 'POST', `/api/invites/${resentInvite.token}/accept`);
       expect(mismatch.status).toBe(403);
       expect(mismatch.data).toEqual(expect.objectContaining({ code: 'invite_email_mismatch' }));
 
       const guest = insertUser('u-guest', 'clerk-guest', 'guest@example.com');
       authState.user = guest;
+      const previewOk = await http(base, 'GET', `/api/invites/${resentInvite.token}`);
+      expect(previewOk.status).toBe(200);
+      expect(previewOk.data).toEqual(expect.objectContaining({ planName: 'Home', role: 'editor' }));
+
       const accepted = await http(base, 'POST', `/api/invites/${resentInvite.token}/accept`);
       expect(accepted.status).toBe(200);
       expect(accepted.data).toEqual(expect.objectContaining({ planId, role: 'editor' }));

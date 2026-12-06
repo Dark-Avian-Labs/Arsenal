@@ -4,10 +4,16 @@ import { log } from '@dark-avian-labs/server-kit';
 import { getCatalogDb } from '../db/connection.ts';
 
 const DELETED_USER_LABEL = '[Deleted User]';
-let schemaInitialized = false;
+const initializedDbs = new WeakSet<object>();
 
 function isDuplicateColumnError(err: unknown): boolean {
   return err instanceof Error && err.message.toLowerCase().includes('duplicate column');
+}
+
+function ensureSchemaOnce(db: ReturnType<typeof getCatalogDb>): void {
+  if (initializedDbs.has(db)) return;
+  ensureArmoryUsersSchema(db);
+  initializedDbs.add(db);
 }
 
 export function ensureArmoryUsersSchema(db: ReturnType<typeof getCatalogDb>): void {
@@ -15,7 +21,8 @@ export function ensureArmoryUsersSchema(db: ReturnType<typeof getCatalogDb>): vo
     CREATE TABLE IF NOT EXISTS armory_users (
       clerk_user_id TEXT PRIMARY KEY,
       username TEXT UNIQUE COLLATE NOCASE,
-      deleted_at TEXT
+      deleted_at TEXT,
+      last_event_at INTEGER
     );
   `);
   const cols = db.prepare('PRAGMA table_info(armory_users)').all() as {
@@ -32,16 +39,27 @@ export function ensureArmoryUsersSchema(db: ReturnType<typeof getCatalogDb>): vo
       });
     }
   }
+  if (!cols.some((c) => c.name === 'last_event_at')) {
+    try {
+      db.exec('ALTER TABLE armory_users ADD COLUMN last_event_at INTEGER');
+    } catch (err) {
+      if (!isDuplicateColumnError(err)) throw err;
+      log('warn', 'armory_users.last_event_at already exists (benign)', {
+        err: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
   if (cols.find((c) => c.name === 'username')?.notnull) {
     db.transaction(() => {
       db.exec(`
         CREATE TABLE armory_users_new (
           clerk_user_id TEXT PRIMARY KEY,
           username TEXT UNIQUE COLLATE NOCASE,
-          deleted_at TEXT
+          deleted_at TEXT,
+          last_event_at INTEGER
         );
-        INSERT INTO armory_users_new (clerk_user_id, username, deleted_at)
-          SELECT clerk_user_id, CASE WHEN deleted_at IS NULL THEN username END, deleted_at
+        INSERT INTO armory_users_new (clerk_user_id, username, deleted_at, last_event_at)
+          SELECT clerk_user_id, CASE WHEN deleted_at IS NULL THEN username END, deleted_at, last_event_at
           FROM armory_users;
         DROP TABLE armory_users;
         ALTER TABLE armory_users_new RENAME TO armory_users;
@@ -50,37 +68,78 @@ export function ensureArmoryUsersSchema(db: ReturnType<typeof getCatalogDb>): vo
   }
 }
 
-export function upsertArmoryUser(clerkUserId: string, username: string | null): void {
+export function upsertArmoryUser(
+  clerkUserId: string,
+  username: string | null,
+  eventTimestampMs?: number | null,
+): void {
   const db = getCatalogDb();
-  if (!schemaInitialized) {
-    ensureArmoryUsersSchema(db);
-    schemaInitialized = true;
-  }
+  ensureSchemaOnce(db);
   const trimmed = typeof username === 'string' ? username.trim() : '';
-  if (trimmed.length > 0) {
-    db.transaction(() => {
+  const eventAt =
+    typeof eventTimestampMs === 'number' && Number.isFinite(eventTimestampMs)
+      ? Math.trunc(eventTimestampMs)
+      : null;
+
+  db.transaction(() => {
+    const existing = db
+      .prepare('SELECT deleted_at, last_event_at FROM armory_users WHERE clerk_user_id = ?')
+      .get(clerkUserId) as { deleted_at: string | null; last_event_at: number | null } | undefined;
+
+    // Never resurrect a deleted user or overwrite with an older out-of-order webhook event.
+    if (existing?.deleted_at != null) return;
+    if (eventAt !== null && existing?.last_event_at != null && eventAt < existing.last_event_at) {
+      return;
+    }
+
+    const nextEventAt =
+      eventAt !== null
+        ? Math.max(eventAt, existing?.last_event_at ?? eventAt)
+        : (existing?.last_event_at ?? null);
+
+    if (trimmed.length > 0) {
       db.prepare(
         'UPDATE armory_users SET username = NULL WHERE username = ? AND clerk_user_id <> ?',
       ).run(trimmed, clerkUserId);
       db.prepare(
-        `INSERT INTO armory_users (clerk_user_id, username, deleted_at)
-         VALUES (?, ?, NULL)
+        `INSERT INTO armory_users (clerk_user_id, username, deleted_at, last_event_at)
+         VALUES (?, ?, NULL, ?)
          ON CONFLICT(clerk_user_id) DO UPDATE SET
            username = excluded.username,
-           deleted_at = NULL`,
-      ).run(clerkUserId, trimmed);
-    })();
-    return;
-  }
-  db.prepare(`UPDATE armory_users SET deleted_at = NULL WHERE clerk_user_id = ?`).run(clerkUserId);
+           last_event_at = excluded.last_event_at
+         WHERE deleted_at IS NULL`,
+      ).run(clerkUserId, trimmed, nextEventAt);
+      return;
+    }
+
+    if (existing && nextEventAt !== existing.last_event_at) {
+      db.prepare(
+        `UPDATE armory_users SET last_event_at = ? WHERE clerk_user_id = ? AND deleted_at IS NULL`,
+      ).run(nextEventAt, clerkUserId);
+    }
+  })();
 }
 
-export function markArmoryUserDeleted(clerkUserId: string): void {
+export function markArmoryUserDeleted(clerkUserId: string, eventTimestampMs?: number | null): void {
   const db = getCatalogDb();
-  ensureArmoryUsersSchema(db);
+  ensureSchemaOnce(db);
+  const eventAt =
+    typeof eventTimestampMs === 'number' && Number.isFinite(eventTimestampMs)
+      ? Math.trunc(eventTimestampMs)
+      : null;
+
   db.prepare(
-    `UPDATE armory_users SET deleted_at = datetime('now'), username = NULL WHERE clerk_user_id = ?`,
-  ).run(clerkUserId);
+    `INSERT INTO armory_users (clerk_user_id, username, deleted_at, last_event_at)
+     VALUES (?, NULL, datetime('now'), ?)
+     ON CONFLICT(clerk_user_id) DO UPDATE SET
+       deleted_at = COALESCE(deleted_at, datetime('now')),
+       username = NULL,
+       last_event_at = CASE
+         WHEN excluded.last_event_at IS NULL THEN last_event_at
+         WHEN last_event_at IS NULL OR excluded.last_event_at >= last_event_at THEN excluded.last_event_at
+         ELSE last_event_at
+       END`,
+  ).run(clerkUserId, eventAt);
 }
 
 const CLERK_SYNC_TIMEOUT_MS = 5_000;
@@ -89,10 +148,7 @@ const CLERK_FANOUT_MAX_PER_REQUEST = 25;
 export function hasActiveArmoryUser(clerkUserId: string): boolean {
   try {
     const db = getCatalogDb();
-    if (!schemaInitialized) {
-      ensureArmoryUsersSchema(db);
-      schemaInitialized = true;
-    }
+    ensureSchemaOnce(db);
     const row = db
       .prepare('SELECT 1 FROM armory_users WHERE clerk_user_id = ? AND deleted_at IS NULL')
       .get(clerkUserId);

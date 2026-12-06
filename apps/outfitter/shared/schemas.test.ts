@@ -52,6 +52,30 @@ describe('parseGearBody', () => {
         exclusive_hero_slug: 'silas',
       }),
     ).toMatch(/not valid on rings/i);
+
+    expect(
+      parseGearBody({
+        slot: 'ring',
+        set_key: 'fatality',
+        main_stat: 'atkBonus',
+        main_value: 60,
+        exclusive_faction: 'not_a_faction',
+      }),
+    ).toBe('Invalid faction.');
+
+    expect(
+      parseGearBody({
+        ...validWeapon,
+        main_value: 1e12,
+      }),
+    ).toMatch(/greater than 0|invalid/i);
+
+    expect(
+      parseGearBody({
+        ...validWeapon,
+        exclusive_hero_slug: 'x'.repeat(65),
+      }),
+    ).toBe('Invalid body.');
   });
 });
 
@@ -96,5 +120,18 @@ describe('parseArtifactBody', () => {
         known,
       ),
     ).toBe('Invalid secondary stat.');
+
+    expect(
+      parseArtifactBody(
+        {
+          catalog_slug: 'golden-scarab',
+          level: 10,
+          promotion: 0,
+          hp_base: 1e12,
+          atk_base: 1,
+        },
+        known,
+      ),
+    ).toBe('HP base must be 0 or more.');
   });
 });

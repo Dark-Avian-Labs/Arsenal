@@ -32,6 +32,7 @@ export interface HostRouterOptions {
   metricsMiddleware?: RequestHandler;
   webhookHandlers?: ClerkWebhookHandlers;
   readinessChecks?: Record<MountedAppId, () => boolean | Promise<boolean>>;
+  readinessCacheTtlMs?: number;
 }
 
 function normalizeHost(raw: string | undefined): string {
@@ -122,33 +123,61 @@ export function createArsenalHostApp(options: HostRouterOptions): Express {
     res.json({ version: options.appVersion });
   });
 
+  const readinessCacheTtlMs = Math.max(0, options.readinessCacheTtlMs ?? 5_000);
+  type ReadinessSnapshot = {
+    status: number;
+    body: { ok: boolean; apps: Record<string, boolean> };
+    expiresAt: number;
+  };
+  let readinessCache: ReadinessSnapshot | null = null;
+  let readinessInFlight: Promise<ReadinessSnapshot> | null = null;
+
   app.get('/readyz', async (_req, res) => {
     const checks = options.readinessChecks;
     if (!checks) {
       res.json({ ok: true });
       return;
     }
-    const results: Record<string, boolean> = {};
-    let allOk = true;
-    for (const id of MOUNTED_APP_IDS) {
-      const check = checks[id];
-      if (!check) {
-        results[id] = true;
-        continue;
-      }
-      try {
-        const ok = await check();
-        results[id] = ok;
-        if (!ok) allOk = false;
-      } catch (err) {
-        log('error', `Arsenal readiness failed for ${id}`, {
-          err: err instanceof Error ? err.message : String(err),
-        });
-        results[id] = false;
-        allOk = false;
-      }
+    const now = Date.now();
+    if (readinessCache && now < readinessCache.expiresAt) {
+      res.status(readinessCache.status).json(readinessCache.body);
+      return;
     }
-    res.status(allOk ? 200 : 503).json({ ok: allOk, apps: results });
+    if (!readinessInFlight) {
+      readinessInFlight = (async () => {
+        const results: Record<string, boolean> = {};
+        let allOk = true;
+        for (const id of MOUNTED_APP_IDS) {
+          const check = checks[id];
+          if (!check) {
+            results[id] = true;
+            continue;
+          }
+          try {
+            const ok = await check();
+            results[id] = ok;
+            if (!ok) allOk = false;
+          } catch (err) {
+            log('error', `Arsenal readiness failed for ${id}`, {
+              err: err instanceof Error ? err.message : String(err),
+            });
+            results[id] = false;
+            allOk = false;
+          }
+        }
+        const snapshot: ReadinessSnapshot = {
+          status: allOk ? 200 : 503,
+          body: { ok: allOk, apps: results },
+          expiresAt: Date.now() + readinessCacheTtlMs,
+        };
+        readinessCache = snapshot;
+        return snapshot;
+      })().finally(() => {
+        readinessInFlight = null;
+      });
+    }
+    const snapshot = await readinessInFlight;
+    res.status(snapshot.status).json(snapshot.body);
   });
 
   if (options.webhookHandlers) {

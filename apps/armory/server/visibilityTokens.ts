@@ -16,7 +16,10 @@ export function resolveShareTokenForVisibility(
   existingToken: string | null | undefined,
 ): string | null {
   if (nextVisibility === 'unlisted') {
-    const trimmed = typeof existingToken === 'string' ? existingToken.trim() : '';
+    const trimmed =
+      previousVisibility === 'unlisted' && typeof existingToken === 'string'
+        ? existingToken.trim()
+        : '';
     return trimmed.length > 0 ? trimmed : generateShareToken();
   }
   return null;

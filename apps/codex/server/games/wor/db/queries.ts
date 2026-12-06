@@ -113,18 +113,34 @@ export function setActiveAccount(db: SqliteDatabase, clerkUserId: string, accoun
   transaction();
 }
 
+export const MAX_WOR_ACCOUNTS_PER_USER = 10;
+
+export class WorAccountLimitError extends Error {
+  constructor() {
+    super(`Account limit reached (${MAX_WOR_ACCOUNTS_PER_USER} per user). Delete one first.`);
+    this.name = 'WorAccountLimitError';
+  }
+}
+
 export function createGameAccount(
   db: SqliteDatabase,
   clerkUserId: string,
   accountName: string,
-  isFirst: boolean,
+  isFirst?: boolean,
 ): number {
   return db.transaction(() => {
+    const { count } = db
+      .prepare('SELECT COUNT(*) AS count FROM game_accounts WHERE clerk_user_id = ?')
+      .get(clerkUserId) as { count: number };
+    if (count >= MAX_WOR_ACCOUNTS_PER_USER) {
+      throw new WorAccountLimitError();
+    }
+    const active = isFirst ?? count === 0;
     const r = db
       .prepare(
         'INSERT INTO game_accounts (clerk_user_id, account_name, is_active) VALUES (?, ?, ?)',
       )
-      .run(clerkUserId, accountName, isFirst ? 1 : 0);
+      .run(clerkUserId, accountName, active ? 1 : 0);
     const accountId = Number(r.lastInsertRowid);
     seedAccountFromCatalog(db, accountId);
     return accountId;

@@ -266,11 +266,19 @@ buildsRouter.get('/builds/by-equipment', async (req: Request, res: Response) => 
          INNER JOIN loadout_builds lb ON lb.loadout_id = l.id
          INNER JOIN builds b ON b.id = lb.build_id
          WHERE b.equipment_type = ? AND b.equipment_unique_name = ?
+           AND (COALESCE(b.visibility, 'private') = 'public' OR b.clerk_user_id = ?)
            AND (COALESCE(l.visibility, 'private') = 'public' OR l.clerk_user_id = ?)
          ORDER BY l.updated_at DESC
          LIMIT ? OFFSET ?`,
       )
-      .all(equipmentType, equipmentUniqueName, sessionUserId ?? '', limit, offset) as Array<{
+      .all(
+        equipmentType,
+        equipmentUniqueName,
+        sessionUserId ?? '',
+        sessionUserId ?? '',
+        limit,
+        offset,
+      ) as Array<{
       id: number;
       name: string;
       clerk_user_id: string;

@@ -5,6 +5,7 @@ import {
   ARTIFACT_LEVEL_MIN,
   ARTIFACT_PROMOTION_MAX,
   ARTIFACT_SECONDARY_STATS,
+  FACTIONS,
   GEAR_PREFIXES,
   GEAR_SLOTS,
   GEAR_STAT_KEYS,
@@ -17,11 +18,15 @@ import {
 } from './catalog.ts';
 import { SET_BY_KEY } from './sets.ts';
 
+export const MAX_STAT_VALUE = 1_000_000;
+
 const optionalText = z.preprocess((value) => {
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
-}, z.string().nullable());
+}, z.string().max(64).nullable());
+
+const FACTION_SET = new Set<string>(FACTIONS);
 
 function firstIssue(error: z.ZodError, field: string) {
   return error.issues.find((issue) => issue.path[0] === field);
@@ -39,10 +44,10 @@ export const gearBodySchema = z.object({
   set_key: z.preprocess((value) => (value == null ? '' : String(value)), z.string()),
   prefix: z.preprocess((value) => (value == null ? 'none' : value), z.enum(GEAR_PREFIXES)),
   main_stat: z.enum(GEAR_STAT_KEYS),
-  main_value: z.coerce.number().positive(),
+  main_value: z.coerce.number().positive().max(MAX_STAT_VALUE),
   main_bonus: z.preprocess(
     (value) => (value == null || value === '' ? 0 : value),
-    z.coerce.number().nonnegative(),
+    z.coerce.number().nonnegative().max(MAX_STAT_VALUE),
   ),
   substats: z.preprocess(
     (value) => (Array.isArray(value) ? value : []),
@@ -50,7 +55,7 @@ export const gearBodySchema = z.object({
       .array(
         z.object({
           stat: z.enum(GEAR_STAT_KEYS),
-          value: z.coerce.number().nonnegative(),
+          value: z.coerce.number().nonnegative().max(MAX_STAT_VALUE),
         }),
       )
       .max(4),
@@ -81,6 +86,7 @@ function gearSchemaError(error: z.ZodError): string {
   if (firstIssue(error, 'main_stat')) return 'Invalid main stat for this slot.';
   if (firstIssue(error, 'main_value')) return 'Main stat value must be greater than 0.';
   if (firstIssue(error, 'main_bonus')) return 'Main bonus must be 0 or more.';
+  if (firstIssue(error, 'exclusive_faction')) return 'Invalid faction.';
   const sub = error.issues.find((issue) => issue.path[0] === 'substats');
   if (sub) {
     if (sub.code === 'too_big') return 'At most 4 substats.';
@@ -111,6 +117,9 @@ export function parseGearBody(body: unknown): GearBody | string {
   if (value.exclusive_faction && value.slot !== 'ring') {
     return 'Faction exclusive is only valid on rings.';
   }
+  if (value.exclusive_faction && !FACTION_SET.has(value.exclusive_faction)) {
+    return 'Invalid faction.';
+  }
   if (value.exclusive_hero_slug && value.slot === 'ring') {
     return 'Hero exclusive is not valid on rings.';
   }
@@ -132,7 +141,7 @@ export function parseGearBody(body: unknown): GearBody | string {
 
 const nonnegative = z.preprocess(
   (value) => (value == null || value === '' ? 0 : value),
-  z.coerce.number().nonnegative(),
+  z.coerce.number().nonnegative().max(MAX_STAT_VALUE),
 );
 
 export const artifactBodySchema = z.object({
@@ -142,9 +151,9 @@ export const artifactBodySchema = z.object({
     (value) => (value == null || value === '' ? 0 : value),
     z.coerce.number().int().min(0).max(ARTIFACT_PROMOTION_MAX),
   ),
-  hp_base: z.coerce.number().nonnegative(),
+  hp_base: z.coerce.number().nonnegative().max(MAX_STAT_VALUE),
   hp_bonus: nonnegative,
-  atk_base: z.coerce.number().nonnegative(),
+  atk_base: z.coerce.number().nonnegative().max(MAX_STAT_VALUE),
   atk_bonus: nonnegative,
 });
 
@@ -193,7 +202,11 @@ export function parseArtifactBody(
   if (typeof rawSecondary === 'string' && rawSecondary.trim()) {
     const secondary = z.enum(ARTIFACT_SECONDARY_STATS).safeParse(rawSecondary);
     if (!secondary.success) return 'Invalid secondary stat.';
-    const value = z.coerce.number().nonnegative().safeParse(record.secondary_value);
+    const value = z.coerce
+      .number()
+      .nonnegative()
+      .max(MAX_STAT_VALUE)
+      .safeParse(record.secondary_value);
     if (!value.success) return 'Invalid secondary value.';
     secondaryStat = secondary.data;
     secondaryValue = value.data;

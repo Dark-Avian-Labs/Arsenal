@@ -55,7 +55,7 @@ export type IngestPayload = {
 
 const FORBIDDEN_KEYS = new Set([
   'ip',
-  'userId',
+  'userid',
   'user_id',
   'email',
   'cookie',
@@ -66,9 +66,26 @@ const FORBIDDEN_KEYS = new Set([
   'body',
   'headers',
   'path',
-  'sessionId',
+  'sessionid',
   'session_id',
 ]);
+
+const BEARER_RE = /\bbearer\s+\S+/gi;
+const URL_RE = /\b[a-z][a-z0-9+.-]*:\/\/\S+/gi;
+const QUERY_STRING_RE = /\?\S+/g;
+const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\b/g;
+const IPV4_RE = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
+const IPV6_RE = /(?:[0-9a-fA-F]{1,4}:){2,7}[0-9a-fA-F]{0,4}|::(?:[0-9a-fA-F]{1,4}:?){1,7}/g;
+
+export function redactTelemetryText(raw: string): string {
+  return raw
+    .replace(BEARER_RE, 'Bearer [redacted]')
+    .replace(URL_RE, '[url]')
+    .replace(QUERY_STRING_RE, '')
+    .replace(EMAIL_RE, '[email]')
+    .replace(IPV4_RE, '[ip]')
+    .replace(IPV6_RE, '[ip]');
+}
 
 const STATUS_CLASS_RE = /^[1-5]xx$/;
 const METHOD_RE = /^[A-Z]{1,16}$/;
@@ -81,7 +98,7 @@ const optionalNumber = z.preprocess(
 );
 
 const optionalText = z.preprocess(
-  (value) => (typeof value === 'string' ? value.trim() : undefined),
+  (value) => (typeof value === 'string' ? redactTelemetryText(value).trim() : undefined),
   z.string().max(128).optional(),
 );
 
@@ -146,7 +163,7 @@ const exitSampleSchema = z.object({
   ),
   message: z.preprocess((value) => {
     if (typeof value !== 'string') return undefined;
-    const trimmed = value.replace(/\s+/g, ' ').trim().slice(0, 200);
+    const trimmed = redactTelemetryText(value).replace(/\s+/g, ' ').trim().slice(0, 200);
     return trimmed.length > 0 ? trimmed : undefined;
   }, z.string().optional()),
   source: optionalText,

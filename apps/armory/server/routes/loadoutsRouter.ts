@@ -323,7 +323,7 @@ loadoutsRouter.post('/loadouts/:id/publish', (req: Request, res: Response) => {
         for (const { build_id } of links) {
           const result = db
             .prepare(
-              "UPDATE builds SET visibility = 'public', updated_at = datetime('now') WHERE id = ? AND clerk_user_id = ?",
+              "UPDATE builds SET visibility = 'public', share_token = NULL, updated_at = datetime('now') WHERE id = ? AND clerk_user_id = ?",
             )
             .run(build_id, clerkUserId);
           if (result.changes < 1) {

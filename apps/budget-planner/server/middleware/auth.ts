@@ -41,9 +41,9 @@ function usableEmail(email: string | null): string | null {
 async function emailFromClerkApi(userId: string): Promise<string | null> {
   try {
     const user = await clerkClient.users.getUser(userId);
-    const primary =
-      user.emailAddresses.find((e) => e.id === user.primaryEmailAddressId)?.emailAddress ??
-      user.emailAddresses[0]?.emailAddress;
+    const primary = user.emailAddresses.find(
+      (e) => e.id === user.primaryEmailAddressId && e.verification?.status === 'verified',
+    )?.emailAddress;
     if (primary) return primary.toLowerCase();
   } catch (err) {
     console.warn('[auth] Could not load Clerk user email', err);
@@ -56,11 +56,11 @@ async function resolveEmail(
   claims: Record<string, unknown> | null,
   existingEmail: string | null,
 ): Promise<string | null> {
-  return (
-    usableEmail(emailFromClaims(claims)) ??
-    usableEmail(existingEmail) ??
-    usableEmail(await emailFromClerkApi(userId))
-  );
+  const fromClaims = usableEmail(emailFromClaims(claims));
+  if (fromClaims) return fromClaims;
+  const fromApi = usableEmail(await emailFromClerkApi(userId));
+  if (fromApi) return fromApi;
+  return usableEmail(existingEmail);
 }
 
 export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {

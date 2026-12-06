@@ -38,7 +38,11 @@ artifactsRouter.post(
       return;
     }
     const db = getAppDb();
-    const id = q.insertArtifact(db, accountId, parsed);
+    const id = db.transaction(() => {
+      const artifactId = q.insertArtifact(db, accountId, parsed);
+      q.assertArtifactQuota(db, accountId);
+      return artifactId;
+    })();
     json(res, { artifact: q.getArtifact(db, accountId, id) }, 201);
   }),
 );
