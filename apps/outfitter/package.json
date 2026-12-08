@@ -11,8 +11,7 @@
     "dist/server",
     "public",
     "assets",
-    "ecosystem.config.cjs",
-    ".env.production"
+    "ecosystem.config.cjs"
   ],
   "type": "module",
   "exports": {
@@ -37,7 +36,7 @@
     "typecheck": "pnpm run typecheck:server && pnpm run typecheck:client",
     "typecheck:server": "tsc -p tsconfig.server.json --noEmit",
     "typecheck:client": "tsc -p tsconfig.json --noEmit",
-    "dev": "node scripts/copy-tesseract.ts && dotenvx run --strict -f .env.development -- node ../../scripts/dev.mjs",
+    "dev": "node scripts/copy-tesseract.ts && dotenvx run --strict -f .env.config -f ../arsenal/.env.config.development -f ../arsenal/.env.development -- node ../../scripts/dev.mjs",
     "dev:server": "node --watch server/index.ts",
     "dev:client": "node scripts/copy-tesseract.ts && vite",
     "build:server": "tsc -p tsconfig.server.build.json",

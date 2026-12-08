@@ -38,7 +38,9 @@ function loadEnv() {
   const candidates = [
     path.join(root, '.github', 'ci.env.development'),
     path.join(root, '.env'),
-    path.join(root, '.env.development'),
+    path.join(root, '.env.config'),
+    path.join(root, '..', 'arsenal', '.env.config.development'),
+    path.join(root, '..', 'arsenal', '.env.config'),
   ];
   for (const file of candidates) {
     parseEnvFile(file);

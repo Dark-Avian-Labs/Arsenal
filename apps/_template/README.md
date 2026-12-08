@@ -32,14 +32,14 @@ This repo is not a public site. Nobody is meant to use an AppBase deployment as 
 
 ## Self-hosting
 
-Node 26 or newer, and pnpm 12.10.1. Copy `.env.example` to `.env.development`. `pnpm --filter dal-template dev` reads that file. Clerk keys can stay empty there. Production refuses to start without them, which the example already says.
+Node 26 or newer, and pnpm 12.10.1. `pnpm --filter dal-template dev` loads `.env.config`, then the host's `../arsenal/.env.config.development` and the encrypted `../arsenal/.env.development` (see `docs/env-layout.md`). Clerk keys can stay empty. Production refuses to start without them.
 
 ```
 pnpm install
 pnpm --filter dal-template dev
 ```
 
-A hosted process needs `NODE_ENV=production` and `.env.production`. Fill the Clerk keys before `pnpm --filter dal-template run build`. The client bundle reads `VITE_` values at build time. Point `APP_PUBLIC_BASE_URL` and the cookie settings at the host you are actually using. The example is filled in with the lab's domains.
+The template is not deployed. A new app keeps only a plaintext `.env.config`; secrets and per-environment values belong to the host it is mounted in. The client bundle reads `VITE_` values from the `.env.config*` files at build time.
 
 To report to Sentinel, set `SENTINEL_INGEST_URL` and `SENTINEL_INGEST_TOKEN`. The app sends nothing when they are unset. `apps/sentinel/scripts/sync-ingest-token-to-siblings.mjs` copies the token into a hard-coded list of apps, so add the new app's directory to `labsSiblings` there.
 

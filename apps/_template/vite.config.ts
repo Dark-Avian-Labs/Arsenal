@@ -7,4 +7,5 @@ const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineAppVite({
   rootDir,
+  hostEnvDir: '../arsenal',
 });

@@ -58,12 +58,20 @@ jobs:
           rm -rf /tmp/deploy
           pnpm --filter "$APP" deploy --prod /tmp/deploy
           printf '{"version":"%s","sha":"%s","builtAt":"%s"}\n' "$VERSION" "$SHA" "$(date -u +%FT%TZ)" > /tmp/deploy/release.json
-          if [ ! -f /tmp/deploy/.env.production ]; then
-            if [ ! -f "apps/$APP/.env.production" ]; then
-              echo "ERROR: apps/$APP/.env.production is missing. Create and encrypt it with dotenvx before deploying $APP."
-              exit 1
+          # Env files: encrypted secrets (.env.production) plus the two plaintext config layers.
+          # `pnpm deploy` copies what package.json "files" lists; fall back to the source tree if one is missing.
+          for f in .env.production .env.config.production .env.config; do
+            if [ ! -f "/tmp/deploy/$f" ]; then
+              if [ ! -f "apps/$APP/$f" ]; then
+                echo "ERROR: apps/$APP/$f is missing. See docs/env-layout.md."
+                exit 1
+              fi
+              cp "apps/$APP/$f" "/tmp/deploy/$f"
             fi
-            cp "apps/$APP/.env.production" /tmp/deploy/.env.production
+          done
+          if grep -q 'TODO(env-split)' /tmp/deploy/.env.config /tmp/deploy/.env.config.production; then
+            echo "ERROR: unresolved TODO(env-split) marker in the config files of $APP."
+            exit 1
           fi
           test -f /tmp/deploy/ecosystem.config.cjs
           if [ "$APP" = "arsenal" ]; then

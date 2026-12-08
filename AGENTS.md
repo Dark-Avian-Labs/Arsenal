@@ -6,7 +6,7 @@ Shared UI is `@dark-avian-labs/ui`. Shared HTTP is `@dark-avian-labs/server-kit`
 
 On the production host, port 3000 belongs to crowdsec-web-ui. Arsenal listens on 127.0.0.1:3006.
 
-Leave `VITE_*` values plaintext. Encrypting them garbles the Vite build.
+`VITE_*` values live only in the plaintext `.env.config*` files. Encrypting them garbles the Vite build. Layout: `docs/env-layout.md`.
 
 Leave Clerk keys empty for local signed-out work. Do not invent keys. The fatal check only rejects obvious placeholders and bare prefixes.
 
@@ -28,7 +28,7 @@ Forgejo is the source of truth. Workflows live in `.forgejo/workflows/`. `.githu
 
 Caller jobs in `deploy.yml` have no `runs-on`. The job inside `_deploy-app.yml` sets `build-node26`. Pass secrets on the caller job. Forgejo rejects a `secrets` key under `workflow_call`. The `security` job stays green when the audit steps are skipped, and fails when the audit fails.
 
-CI does not push commits to `main`. Rotate a production env key by changing the Forgejo secret and deploying. If `DOTENV_PRIVATE_KEY_DEVELOPMENT_TEMPLATE` is missing, the template's signed-in Playwright project stays unregistered and prints a warning.
+CI does not push commits to `main`. Rotate a production env key by changing the Forgejo secret and deploying.
 
 ## Security scan
 

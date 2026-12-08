@@ -11,8 +11,7 @@
     "dist/server",
     "public",
     "assets",
-    "ecosystem.config.cjs",
-    ".env.production"
+    "ecosystem.config.cjs"
   ],
   "type": "module",
   "exports": {
@@ -32,9 +31,9 @@
     "typecheck": "pnpm run typecheck:server && pnpm run typecheck:client",
     "typecheck:server": "tsc -p tsconfig.server.json --noEmit",
     "typecheck:client": "tsc -p tsconfig.json --noEmit",
-    "dev": "dotenvx run --strict -f .env.development -- node ../../scripts/dev.mjs",
+    "dev": "dotenvx run --strict -f .env.config -f ../arsenal/.env.config.development -f ../arsenal/.env.development -- node ../../scripts/dev.mjs",
     "dev:server": "node --watch server/index.ts",
-    "dev:client": "dotenvx run --strict -f .env.development -- vite",
+    "dev:client": "vite",
     "build:server": "tsc -p tsconfig.server.build.json",
     "build": "pnpm run typecheck && pnpm run build:server && vite build",
     "start": "node server/index.ts",
@@ -47,10 +46,6 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install chromium",
-    "env:encrypt": "dotenvx encrypt -f .env.development && dotenvx encrypt -f .env.production",
-    "env:decrypt": "dotenvx decrypt -f .env.development && dotenvx decrypt -f .env.production",
-    "env:set:dev": "dotenvx set -f .env.development",
-    "env:set:prod": "dotenvx set -f .env.production",
     "db:backup": "node scripts/backup-app-db.mjs"
   },
   "dependencies": {

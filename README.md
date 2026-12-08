@@ -130,19 +130,17 @@ pnpm install
 pnpm --filter <app> dev
 ```
 
-`<app>` is `codex`, `armory`, `outfitter`, `budget-planner`, `sentinel`, or `dal-template`. `dev` starts the API. `dev:client` starts Vite. Copy that app's `.env.example` to `.env.development` first. Clerk keys can stay empty for local dev on most of them. Production refuses to boot without them.
+`<app>` is `codex`, `armory`, `outfitter`, `budget-planner`, `sentinel`, or `dal-template`. `dev` starts the API. `dev:client` starts Vite. Env files are described in `docs/env-layout.md`: plaintext `.env.config*` files are committed, secrets live in the encrypted `.env.development` and `.env.production` of arsenal and sentinel. Clerk keys can stay empty for local dev on most apps. Production refuses to boot without them.
 
-A hosted process needs `NODE_ENV=production` and `.env.production`. Fill the `VITE_` values before `pnpm --filter <app> run build`. The client bundle reads them at build time.
+A hosted process needs `NODE_ENV=production` and `.env.production` (arsenal, sentinel). The client bundle reads the `VITE_` values from the `.env.config*` files at build time, with no key.
 
 A few apps want an extra step:
 
-**Codex.** `pnpm --filter codex start` looks for `.env.production` and will not boot without it. `pnpm --filter codex run db:init` loads the schemas. An empty Warframe catalog starts an import on first boot, which needs outbound network and takes a while. Watcher of Realms comes up from a fixture in the repo. `pnpm --filter codex run wor:import` replaces it with a full pull. Epic Seven starts empty. Heroes and artifacts are added from the admin pages.
+**Codex.** `pnpm --filter codex run db:init` loads the schemas. An empty Warframe catalog starts an import on first boot, which needs outbound network and takes a while. Watcher of Realms comes up from a fixture in the repo. `pnpm --filter codex run wor:import` replaces it with a full pull. Epic Seven starts empty. Heroes and artifacts are added from the admin pages.
 
-**Armory.** `pnpm --filter armory start` leaves `NODE_ENV` unset, so it reads `.env.development`. `pnpm --filter armory run catalog:sync` copies Codex's Warframe catalog in. `CODEX_WARFRAME_CATALOG_DB_PATH` has to point at a real Codex database.
+**Armory.** `pnpm --filter armory run catalog:sync` copies Codex's Warframe catalog in. `CODEX_WARFRAME_CATALOG_DB_PATH` has to point at a real Codex database.
 
 **Outfitter.** Without the Codex catalog file, the hero list stays empty no matter how the app is built.
-
-**BudgetPlanner.** `pnpm --filter budget-planner run build` stops if `.env.production` is missing or still encrypted. `pnpm --filter budget-planner start` keeps reading `.env.development` until `NODE_ENV=production`.
 
 **Sentinel.** Set `SENTINEL_INGEST_TOKEN` and give that same token to each app you want on the charts.
 

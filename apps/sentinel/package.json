@@ -9,14 +9,16 @@
     "public",
     "assets",
     "ecosystem.config.cjs",
-    ".env.production"
+    ".env.production",
+    ".env.config.production",
+    ".env.config"
   ],
   "type": "module",
   "scripts": {
     "typecheck": "pnpm run typecheck:server && pnpm run typecheck:client",
     "typecheck:server": "tsc -p tsconfig.server.json --noEmit",
     "typecheck:client": "tsc -p tsconfig.json --noEmit",
-    "dev": "dotenvx run --strict -f .env.development -- node ../../scripts/dev.mjs",
+    "dev": "dotenvx run --strict -f .env.development -f .env.config.development -f .env.config -- node ../../scripts/dev.mjs",
     "dev:server": "node --watch server/index.ts",
     "dev:client": "vite",
     "build": "pnpm run typecheck && vite build",
