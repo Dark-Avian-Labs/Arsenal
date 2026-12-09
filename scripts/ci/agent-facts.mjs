@@ -28,11 +28,13 @@ function walk(dir, visit, out = []) {
   return out;
 }
 
-function jobBody(yml, name, next) {
-  const start = yml.indexOf(`\n  ${name}:`);
-  const end = yml.indexOf(`\n  ${next}:`);
-  if (start < 0 || end < 0 || end <= start) fail(`could not slice job ${name} from deploy.yml`);
-  return yml.slice(start, end);
+function jobBody(yml, name) {
+  const marker = `\n  ${name}:`;
+  const start = yml.indexOf(marker);
+  if (start < 0) fail(`could not slice job ${name} from deploy.yml`);
+  const rest = yml.slice(start + marker.length);
+  const next = rest.search(/\n {2}[A-Za-z0-9_-]+:/);
+  return next < 0 ? yml.slice(start) : yml.slice(start, start + marker.length + next);
 }
 
 const license = path.join(root, 'LICENSE');
@@ -59,10 +61,15 @@ if (pr.includes('pnpm audit')) fail('pr.yml must not run pnpm audit');
 const deploy = read('.forgejo/workflows/deploy.yml');
 if (!deploy.includes('cancel-in-progress: false')) fail('deploy.yml must not cancel in progress');
 for (const name of ['arsenal', 'sentinel']) {
-  const next = name === 'arsenal' ? 'sentinel' : 'discord-status';
-  const body = jobBody(deploy, name, next);
+  const body = jobBody(deploy, name);
   if (body.includes('runs-on:')) fail(`deploy.yml job ${name} must not set runs-on`);
   if (!body.includes('secrets:')) fail(`deploy.yml job ${name} must pass secrets`);
+}
+if (/^\s*port:\s*['"]?3000['"]?\s*$/m.test(deploy)) {
+  fail('deploy.yml port 3000 belongs to crowdsec-web-ui on the production host');
+}
+if (deploy.includes('_template') || deploy.includes('dal-template')) {
+  fail('apps/_template is not deployed');
 }
 
 const reusable = read('.forgejo/workflows/_deploy-app.yml');
@@ -173,6 +180,109 @@ const monthMath = walk(path.join(root, 'apps/budget-planner'), (file) => {
 }).map(rel);
 if (monthMath.length !== 1 || monthMath[0] !== 'apps/budget-planner/shared/dueThisMonth.ts') {
   fail(`month math escaped dueThisMonth.ts: ${monthMath.join(', ') || 'none found'}`);
+}
+
+const actionPin = /^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/;
+for (const file of readdirSync(path.join(root, '.forgejo/workflows'))) {
+  if (!file.endsWith('.yml')) continue;
+  const text = read(path.join('.forgejo/workflows', file));
+  if (/\bgit\s+push\b/.test(text)) fail(`${file} must not push commits`);
+  for (const line of text.split('\n')) {
+    const match = line.match(/^\s*-?\s*uses:\s*(\S+)(.*)$/);
+    if (!match || match[1].startsWith('./')) continue;
+    if (!actionPin.test(match[1]) || !/^ #\s+\S+/.test(match[2])) {
+      fail(
+        `${file} pins third-party actions to a commit SHA with a trailing tag comment (${line.trim()}). Sayori bumps those SHAs from dependencies.yml`,
+      );
+    }
+  }
+}
+
+const security = read('.forgejo/workflows/security.yml');
+if (!security.includes('if: always() && !cancelled()') || !security.includes('exit 1')) {
+  fail('security job stays green when the audit steps are skipped, and fails when the audit fails');
+}
+
+if (!read('packages/ui/src/layout/Layout.tsx').includes('<LegalMenuItem')) {
+  fail('the legal link stays in the user menu');
+}
+
+for (const pkg of ['server-kit', 'sentinel-agent', 'warframe-catalog']) {
+  const manifest = JSON.parse(read(`packages/${pkg}/package.json`));
+  const runtime = [];
+  for (const entry of Object.values(manifest.exports ?? {})) {
+    if (!entry || typeof entry !== 'object') continue;
+    for (const key of ['import', 'default']) {
+      if (typeof entry[key] === 'string') runtime.push(entry[key]);
+    }
+  }
+  if (
+    runtime.length === 0 ||
+    runtime.some((target) => !target.includes('/dist/') || !target.endsWith('.js'))
+  ) {
+    fail(`${pkg} must publish dist JavaScript for Node`);
+  }
+}
+
+for (const app of ['armory', 'outfitter']) {
+  walk(path.join(root, 'apps', app), (file) => {
+    if (!/\.(ts|tsx|js|mjs|css)$/.test(file)) return false;
+    if (readFileSync(file, 'utf8').includes('codex/server/import')) {
+      fail(`${rel(file)} imports Codex scrapers; Armory and Outfitter read catalog copies`);
+    }
+    return false;
+  });
+}
+
+// ponytail: a parent is detected only when its selector is a prefix of the backdrop
+// selector. A wrapper class like `.acrylic-banner-wrap` around `.acrylic-banner` is missed.
+// Upgrade path: walk the JSX tree.
+function cssRules(text) {
+  const rules = [];
+  for (const chunk of text.split('}')) {
+    const brace = chunk.lastIndexOf('{');
+    if (brace < 0) continue;
+    rules.push({
+      selector: chunk.slice(0, brace).trim().split('\n').pop().trim(),
+      body: chunk.slice(brace + 1),
+    });
+  }
+  return rules;
+}
+
+function opacityBelowOne(body) {
+  return [...body.matchAll(/opacity\s*:\s*(0?\.\d+|0)\b/g)].some((match) => Number(match[1]) < 1);
+}
+
+for (const file of walk(root, (candidate) => candidate.endsWith('.css'))) {
+  const rules = cssRules(readFileSync(file, 'utf8'));
+  for (const rule of rules) {
+    if (!rule.body.includes('var(--acrylic-backdrop)')) continue;
+    if (rule.body.includes('brightness(') || opacityBelowOne(rule.body)) {
+      fail(
+        `${rel(file)} puts brightness() or opacity below 1 on the acrylic backdrop (${rule.selector})`,
+      );
+    }
+  }
+  for (const parent of rules) {
+    if (!opacityBelowOne(parent.body)) continue;
+    const selectors = parent.selector
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+    for (const child of rules) {
+      if (child === parent || !child.body.includes('var(--acrylic-backdrop)')) continue;
+      if (
+        selectors.some(
+          (selector) => child.selector.includes(selector) && child.selector !== selector,
+        )
+      ) {
+        fail(
+          `${rel(file)} sets opacity below 1 on a parent of the acrylic backdrop (${parent.selector})`,
+        );
+      }
+    }
+  }
 }
 
 for (const script of ['scripts/ci/release.mjs', 'scripts/ci/changes.mjs']) {

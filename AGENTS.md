@@ -1,34 +1,8 @@
 # Arsenal
 
-Shared UI is `@dark-avian-labs/ui`. Shared HTTP is `@dark-avian-labs/server-kit`. Change those once. App screens stay in the app.
+Shared UI is `@dark-avian-labs/ui`. Shared HTTP is `@dark-avian-labs/server-kit`. App screens stay in the app.
 
-`server-kit`, `sentinel-agent`, and `warframe-catalog` publish `dist` JavaScript. Node will not strip types under `node_modules`. After you edit one, build that package before starting an app.
-
-On the production host, port 3000 belongs to crowdsec-web-ui. Arsenal listens on 127.0.0.1:3006.
-
-`VITE_*` values live only in the plaintext `.env.config*` files. Encrypting them garbles the Vite build. Layout: `docs/env-layout.md`.
-
-Leave Clerk keys empty for local signed-out work. Do not invent keys. The fatal check only rejects obvious placeholders and bare prefixes.
-
-Sign in with Clerk Agent Tasks against the decrypted development user. Cookies are host-only, so each Vite origin needs its own task. Do not paste tokens into chat.
-
-The Clerk session token has to include `"metadata": "{{user.public_metadata}}"`. Admin is public metadata `apps.<APP_ID> === "admin"`. Authorization stays per app. Some apps have no admin role.
-
-Codex keeps the last-game redirect. Budget Planner keeps its translated missing-key message. Each app keeps its own layout.
-
-A parent with opacity below 1, or with `filter`, `mask`, `clip-path`, or its own `backdrop-filter`, kills the acrylic blur. Do not add `brightness()` to that filter.
-
-The legal link stays in the user menu.
-
-Codex owns the scrapers. Armory and Outfitter read copies. Do not copy catalog code back into an app, and do not force one table UI across Codex games.
-
-`apps/_template` is not deployed. If a starter note and a live app disagree on the shell, follow `packages/ui`.
-
-Forgejo is the source of truth. Workflows live in `.forgejo/workflows/`. `.github/workflows/release.yml` is the one workflow Forgejo does not run. It publishes the sentinel-agent tarball. Do not add a `permissions` block to a Forgejo workflow. Forgejo ignores it and warns. Do not put path filters on `pr.yml`. A skipped required check stays pending and blocks the merge. Do not run `pnpm audit` in `pr.yml`. A registry incident would stall every pull request. Pin third-party actions to a commit SHA, with the release tag in a trailing comment. Sayori bumps those SHAs from `dependencies.yml`.
-
-Caller jobs in `deploy.yml` have no `runs-on`. The job inside `_deploy-app.yml` sets `build-node26`. Pass secrets on the caller job. Forgejo rejects a `secrets` key under `workflow_call`. The `security` job stays green when the audit steps are skipped, and fails when the audit fails.
-
-CI does not push commits to `main`. Rotate a production env key by changing the Forgejo secret and deploying.
+Do not invent Clerk keys or paste tokens into chat.
 
 ## Security scan
 

@@ -63,7 +63,7 @@ jobs:
           for f in .env.production .env.config.production .env.config; do
             if [ ! -f "/tmp/deploy/$f" ]; then
               if [ ! -f "apps/$APP/$f" ]; then
-                echo "ERROR: apps/$APP/$f is missing. See docs/env-layout.md."
+                echo "ERROR: apps/$APP/$f is missing. See scripts/ci/check-env-files.mjs."
                 exit 1
               fi
               cp "apps/$APP/$f" "/tmp/deploy/$f"
