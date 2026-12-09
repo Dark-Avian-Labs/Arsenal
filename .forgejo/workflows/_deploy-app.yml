@@ -12,6 +12,10 @@ on:
       port:
         required: true
         type: number
+      keys_file:
+        description: Absolute path of the dotenvx keys file ON THE SERVER (not a secret)
+        required: true
+        type: string
 
 env:
   CI: true
@@ -84,7 +88,7 @@ jobs:
           PM2_NAME: ${{ inputs.pm2_name }}
           PORT: ${{ inputs.port }}
           SHA: ${{ github.sha }}
-          DOTENV_PRIVATE_KEY_PRODUCTION: ${{ secrets.DOTENV_PRIVATE_KEY_PRODUCTION }}
+          KEYS_FILE: ${{ inputs.keys_file }}
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SERVER_KNOWN_HOST: ${{ secrets.SERVER_KNOWN_HOST }}
           SERVER_HOST: ${{ secrets.SERVER_HOST }}

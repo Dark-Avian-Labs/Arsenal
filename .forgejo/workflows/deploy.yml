@@ -51,6 +51,7 @@ jobs:
       app: arsenal
       pm2_name: Arsenal
       port: 3006
+      keys_file: /etc/pm2-user/secrets/arsenal.keys
     secrets:
       DOTENV_PRIVATE_KEY_PRODUCTION: ${{ secrets.DOTENV_PRIVATE_KEY_PRODUCTION_ARSENAL }}
       SERVER_PATH: ${{ secrets.SERVER_PATH_ARSENAL }}
@@ -68,6 +69,7 @@ jobs:
       app: sentinel
       pm2_name: Sentinel
       port: 3005
+      keys_file: /etc/pm2-user/secrets/sentinel.keys
     secrets:
       DOTENV_PRIVATE_KEY_PRODUCTION: ${{ secrets.DOTENV_PRIVATE_KEY_PRODUCTION_SENTINEL }}
       SERVER_PATH: ${{ secrets.SERVER_PATH_SENTINEL }}
