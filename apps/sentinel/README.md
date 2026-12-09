@@ -40,7 +40,7 @@ Live: [sentinel.darkavianlabs.com](https://sentinel.darkavianlabs.com)
 
 ## Self-hosting
 
-Node 26 or newer, and pnpm 12. `pnpm --filter sentinel dev` loads the encrypted `.env.development` (secrets), `.env.config.development` and `.env.config` (see `scripts/ci/check-env-files.mjs`). Production refuses to start without Clerk keys.
+`pnpm --filter sentinel dev` loads the encrypted `.env.development` (secrets), `.env.config.development` and `.env.config` (see `scripts/ci/check-env-files.mjs`). Production refuses to start without Clerk keys.
 
 ```
 pnpm install

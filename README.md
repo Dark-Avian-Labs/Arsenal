@@ -123,7 +123,7 @@ Each hosted app keeps its own version. The root package, `dark-avian-labs-apps`,
 
 ## Self-hosting
 
-Node 26 or newer, and pnpm 12.10.1. From this directory:
+From this directory:
 
 ```
 pnpm install

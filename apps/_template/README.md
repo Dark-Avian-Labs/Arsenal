@@ -32,7 +32,7 @@ This repo is not a public site. Nobody is meant to use an AppBase deployment as 
 
 ## Self-hosting
 
-Node 26 or newer, and pnpm 12.10.1. `pnpm --filter dal-template dev` loads `.env.config`, then the host's `../arsenal/.env.config.development` and the encrypted `../arsenal/.env.development` (see `scripts/ci/check-env-files.mjs`). Clerk keys can stay empty. Production refuses to start without them.
+`pnpm --filter dal-template dev` loads `.env.config`, then the host's `../arsenal/.env.config.development` and the encrypted `../arsenal/.env.development` (see `scripts/ci/check-env-files.mjs`). Clerk keys can stay empty. Production refuses to start without them.
 
 ```
 pnpm install
