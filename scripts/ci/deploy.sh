@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-for v in APP VERSION SHA PM2_NAME PORT DOTENV_PRIVATE_KEY_PRODUCTION SSH_PRIVATE_KEY SERVER_KNOWN_HOST SERVER_HOST SERVER_USER SERVER_PATH SERVER_SSH_PORT; do
+for v in APP VERSION SHA PM2_NAME PORT KEYS_FILE SSH_PRIVATE_KEY SERVER_KNOWN_HOST SERVER_HOST SERVER_USER SERVER_PATH SERVER_SSH_PORT; do
   [ -n "${!v:-}" ] || { echo "ERROR: $v is empty"; exit 1; }
 done
+# The production key lives ONLY on the server (root:pm2-user, 0440, outside the CI-writable tree).
+# CI never sees it (it cannot even read the directory); each release just points its .env.keys at that file.
+# A wrong path shows up as the app failing to boot: the verify step below then rolls back to the previous release.
+case "$KEYS_FILE" in
+  /etc/pm2-user/secrets/*.keys) ;;
+  *) echo "ERROR: KEYS_FILE '$KEYS_FILE' must be /etc/pm2-user/secrets/<name>.keys"; exit 1 ;;
+esac
 case "$SERVER_PATH" in
   ""|"/"|"."|".."|"~"|"/home"|"/root"|*".."*|*"//"*) echo "ERROR: unsafe SERVER_PATH '$SERVER_PATH'"; exit 1 ;;
 esac
@@ -30,16 +37,15 @@ REL="$SERVER_PATH/releases/${VERSION}-${SHORT}"
 STAGE="${REL}.incoming"
 
 echo "==> upload $TGZ to $STAGE"
-# 007: group-writable for pm2-user, not world-readable. .env.keys is 027 below.
+# 007: group-writable for pm2-user, not world-readable.
 # Extract beside the release dir. A same-version redeploy must not untar into the
 # directory PM2 is serving.
 $SSH "umask 007; set -e; rm -rf '$STAGE'; mkdir -p '$STAGE' '$SERVER_PATH/data'; tar -xzf - -C '$STAGE'" < "$TGZ"
 
-echo "==> link data and .env.keys into the release"
-printf 'DOTENV_PRIVATE_KEY_PRODUCTION=%s\n' "$DOTENV_PRIVATE_KEY_PRODUCTION" | $SSH "umask 027; cat > '$SERVER_PATH/.env.keys'"
-$SSH "set -e; ln -sfn ../../data '$STAGE/data'; ln -sfn ../../.env.keys '$STAGE/.env.keys'"
-# Secrets: owner deploy (rw), pm2-user read via ACL, nobody else (group web/caddy excluded).
-$SSH "set -e; for f in '$SERVER_PATH/.env.keys' '$STAGE/.env.production'; do if [ -f \"\$f\" ] && [ ! -L \"\$f\" ]; then setfacl -b \"\$f\"; chmod 600 \"\$f\"; setfacl -m u:pm2-user:r \"\$f\"; fi; done"
+echo "==> link data and the server-side keys file into the release"
+$SSH "set -e; ln -sfn ../../data '$STAGE/data'; ln -sfn '$KEYS_FILE' '$STAGE/.env.keys'"
+# .env.production is encrypted (safe to ship); keep it owner deploy (rw), pm2-user read via ACL, nobody else.
+$SSH "set -e; for f in '$STAGE/.env.production'; do if [ -f \"\$f\" ] && [ ! -L \"\$f\" ]; then setfacl -b \"\$f\"; chmod 600 \"\$f\"; setfacl -m u:pm2-user:r \"\$f\"; fi; done"
 $SSH "set -e
   exec 9>'$SERVER_PATH/.deploy.lock'
   flock -w 180 9
