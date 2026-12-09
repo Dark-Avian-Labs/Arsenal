@@ -12,7 +12,6 @@
     "public",
     "icons",
     "ecosystem.config.cjs",
-    ".env.production",
     "scripts/data"
   ],
   "type": "module",
@@ -43,8 +42,8 @@
     "wor:import": "node scripts/wor-import.mjs",
     "wor:import:cache": "node scripts/generate-wor-import-cache.mjs",
     "start": "node server/index.ts",
-    "dev": "node --watch server/index.ts",
-    "dev:client": "dotenvx run --strict -f .env.development -- vite",
+    "dev": "dotenvx run --strict -f .env.config -f ../arsenal/.env.config.development -f ../arsenal/.env.development -- node --watch server/index.ts",
+    "dev:client": "vite",
     "db:init": "node scripts/db-init.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",

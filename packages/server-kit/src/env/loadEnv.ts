@@ -23,12 +23,23 @@ export function resolveProjectRoot(importMetaUrl: string): string {
   return path.resolve(startDir, parentName === 'dist' ? '../..' : '..');
 }
 
-function resolveEnvFilePath(projectRoot: string): string | null {
+/**
+ * Env files for one process, in load order (the first file that defines a name wins; a real
+ * `process.env` value beats every file). Layout (see docs/env-layout.md):
+ *
+ *   .env.<env>          encrypted, secrets only (dotenvx). Required in production.
+ *   .env.config.<env>   plaintext, non-secret values that differ per environment.
+ *   .env.config         plaintext, non-secret values that are the same everywhere.
+ *
+ * A name lives in exactly one of them (scripts/ci/check-env-files.mjs enforces that), so the order
+ * is a formality. Files that do not exist are skipped, except `.env.production` in production.
+ */
+export function resolveEnvFilePaths(projectRoot: string): string[] {
   const normalizedNodeEnv = (process.env.NODE_ENV ?? '').trim().toLowerCase();
 
   if (normalizedNodeEnv === 'test') {
     const testPath = path.join(projectRoot, '.env.test');
-    return fs.existsSync(testPath) ? testPath : null;
+    return fs.existsSync(testPath) ? [testPath] : [];
   }
 
   if (
@@ -42,17 +53,18 @@ function resolveEnvFilePath(projectRoot: string): string | null {
   }
 
   const isProduction = normalizedNodeEnv === 'production';
-  const fileName = isProduction ? '.env.production' : '.env.development';
-  const candidatePath = path.join(projectRoot, fileName);
-  if (fs.existsSync(candidatePath)) {
-    return candidatePath;
-  }
-  if (isProduction) {
+  const envName = isProduction ? 'production' : 'development';
+  const secretsPath = path.join(projectRoot, `.env.${envName}`);
+  if (isProduction && !fs.existsSync(secretsPath)) {
     throw new Error(
-      `[FATAL] Missing ${fileName}. Refusing to start production without the matching env file.`,
+      `[FATAL] Missing .env.${envName}. Refusing to start production without the matching env file.`,
     );
   }
-  return null;
+  return [
+    secretsPath,
+    path.join(projectRoot, `.env.config.${envName}`),
+    path.join(projectRoot, '.env.config'),
+  ].filter((candidate) => fs.existsSync(candidate));
 }
 
 export function loadAppEnv(
@@ -73,21 +85,24 @@ export function loadAppEnv(
     }
   }
 
-  const envFilePath = resolveEnvFilePath(projectRoot);
-  if (envFilePath) {
+  const envFilePaths = resolveEnvFilePaths(projectRoot);
+  if (envFilePaths.length > 0) {
     try {
       loadEnvFile({
-        path: envFilePath,
+        path: envFilePaths,
         quiet: true,
         ...(options?.overload ? { overload: true } : {}),
       });
     } catch (error) {
-      console.error(`[Config] Failed to load environment from "${envFilePath}".`, error);
+      console.error(
+        `[Config] Failed to load environment from ${envFilePaths.map((f) => `"${f}"`).join(', ')}.`,
+        error,
+      );
       throw error;
     }
   } else {
     console.debug(
-      `[Config] No env file resolved (envFilePath is null); skipping loadEnv for cwd "${projectRoot}".`,
+      `[Config] No env file resolved (no files found); skipping loadEnv for cwd "${projectRoot}".`,
     );
   }
 

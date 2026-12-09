@@ -46,6 +46,49 @@ function sharedPublicPlugin(): Plugin {
   };
 }
 
+/** Parses a plaintext dotenv file (KEY=VALUE, quotes, `#` comments, optional `export`). */
+export function parseEnvText(text: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const match = line.match(/^(?:export\s+)?([A-Za-z_][A-Za-z0-9_.]*)\s*=\s*(.*)$/);
+    if (!match) continue;
+    const key = match[1] as string;
+    let value = (match[2] as string).trim();
+    const quote = value[0];
+    if ((quote === '"' || quote === "'") && value.lastIndexOf(quote) > 0) {
+      value = value.slice(1, value.lastIndexOf(quote));
+    } else {
+      value = value.replace(/\s+#.*$/, '').trim();
+    }
+    out[key] = value;
+  }
+  return out;
+}
+
+/**
+ * Reads the plaintext layers `.env.config.<env>` and `.env.config` from each directory (first directory
+ * first; inside a directory the per-environment file wins). Vite only knows `.env`, `.env.<mode>` and
+ * `.env.local`, so these files are read here instead of through `loadEnv`.
+ */
+export function readConfigEnv(
+  dirs: string[],
+  envName: 'production' | 'development',
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const dir of dirs) {
+    for (const name of [`.env.config.${envName}`, '.env.config']) {
+      const file = path.join(dir, name);
+      if (!fs.existsSync(file)) continue;
+      for (const [key, value] of Object.entries(parseEnvText(fs.readFileSync(file, 'utf8')))) {
+        if (!(key in out)) out[key] = value;
+      }
+    }
+  }
+  return out;
+}
+
 export interface AppViteOptions {
   rootDir: string;
   devApiTarget?: string;
@@ -54,11 +97,22 @@ export interface AppViteOptions {
   watchIgnored?: string[];
   alias?: Record<string, string>;
   defines?: Record<string, string>;
+  /**
+   * Directory (relative to `rootDir`) whose `.env.config*` files are used as a fallback after the app's own,
+   * for build values that depend on the Clerk instance and the environment. The sub-apps pass `../arsenal`.
+   */
+  hostEnvDir?: string;
 }
 
 export function defineAppVite(options: AppViteOptions) {
   return defineConfig(({ mode }) => {
-    const env = loadEnv(mode, process.cwd(), '');
+    const envName = mode === 'production' ? 'production' : 'development';
+    const configDirs = [
+      process.cwd(),
+      ...(options.hostEnvDir ? [path.resolve(options.rootDir, options.hostEnvDir)] : []),
+    ];
+    const configEnv = readConfigEnv(configDirs, envName);
+    const env = { ...configEnv, ...loadEnv(mode, process.cwd(), '') };
     const plain = (value: string | undefined) => {
       const trimmed = value?.trim() ?? '';
       return trimmed.startsWith('encrypted:') ? '' : trimmed;
@@ -81,6 +135,13 @@ export function defineAppVite(options: AppViteOptions) {
       if (key.startsWith('VITE_') && value.trim().startsWith('encrypted:')) {
         defines[`import.meta.env.${key}`] = '""';
       }
+    }
+    // Every VITE_* name in the plaintext config files is exposed to the client, like Vite would for `.env.production`.
+    for (const key of Object.keys(configEnv)) {
+      if (!key.startsWith('VITE_') || key === 'VITE_APP_VERSION') continue;
+      defines[`import.meta.env.${key}`] = JSON.stringify(
+        plain(process.env[key]) || plain(configEnv[key]),
+      );
     }
     for (const [key, fallback] of Object.entries(options.defines ?? {})) {
       defines[`import.meta.env.${key}`] = JSON.stringify(read(key, fallback));

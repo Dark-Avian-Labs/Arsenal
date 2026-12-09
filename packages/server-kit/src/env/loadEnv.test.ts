@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   loadAppEnv,
+  resolveEnvFilePaths,
   parseBooleanEnv,
   parseIntEnv,
   readPackageVersion,
@@ -70,6 +71,64 @@ describe('loadEnv', () => {
 
     vi.stubEnv('NODE_ENV', 'staging');
     expect(() => loadAppEnv(tmpDir!, { requireClerkKeys: false })).toThrow(/Unsupported NODE_ENV/);
+  });
+
+  it('lists env files in load order: secrets, per-environment config, shared config', () => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'load-env-order-'));
+    vi.stubEnv('ARSENAL_SKIP_LOAD_ENV', '');
+    for (const name of ['.env.production', '.env.config.production', '.env.config', '.env.config.development']) {
+      fs.writeFileSync(path.join(tmpDir, name), 'X=1\n');
+    }
+
+    vi.stubEnv('NODE_ENV', 'production');
+    expect(resolveEnvFilePaths(tmpDir).map((f) => path.basename(f))).toEqual([
+      '.env.production',
+      '.env.config.production',
+      '.env.config',
+    ]);
+
+    vi.stubEnv('NODE_ENV', 'development');
+    expect(resolveEnvFilePaths(tmpDir).map((f) => path.basename(f))).toEqual([
+      '.env.config.development',
+      '.env.config',
+    ]);
+
+    vi.stubEnv('NODE_ENV', 'test');
+    expect(resolveEnvFilePaths(tmpDir)).toEqual([]);
+  });
+
+  it('loads plaintext config files; the first file wins and a real process.env value beats all files', () => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'load-env-layers-'));
+    vi.stubEnv('ARSENAL_SKIP_LOAD_ENV', '');
+    vi.stubEnv('NODE_ENV', 'development');
+    fs.writeFileSync(path.join(tmpDir, '.env.config.development'), 'LAYER_PORT=3106\nLAYER_SHARED=from-env-config\n');
+    fs.writeFileSync(
+      path.join(tmpDir, '.env.config'),
+      'LAYER_SHARED=from-config\nLAYER_ONLY_SHARED=yes\nLAYER_REAL=file\n',
+    );
+    vi.stubEnv('LAYER_REAL', 'process');
+    for (const k of ['LAYER_PORT', 'LAYER_SHARED', 'LAYER_ONLY_SHARED']) delete process.env[k];
+
+    loadAppEnv(tmpDir, { requireClerkKeys: false });
+
+    expect(process.env.LAYER_PORT).toBe('3106');
+    expect(process.env.LAYER_SHARED).toBe('from-env-config');
+    expect(process.env.LAYER_ONLY_SHARED).toBe('yes');
+    expect(process.env.LAYER_REAL).toBe('process');
+    for (const k of ['LAYER_PORT', 'LAYER_SHARED', 'LAYER_ONLY_SHARED']) delete process.env[k];
+  });
+
+  it('requires only .env.production in production; the config files are optional', () => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'load-env-prod-'));
+    vi.stubEnv('ARSENAL_SKIP_LOAD_ENV', '');
+    vi.stubEnv('NODE_ENV', 'production');
+    fs.writeFileSync(path.join(tmpDir, '.env.config.production'), 'X=1\n');
+    expect(() => resolveEnvFilePaths(tmpDir!)).toThrow(/Missing \.env\.production/);
+    fs.writeFileSync(path.join(tmpDir, '.env.production'), 'X=1\n');
+    expect(resolveEnvFilePaths(tmpDir).map((f) => path.basename(f))).toEqual([
+      '.env.production',
+      '.env.config.production',
+    ]);
   });
 
   it('parses booleans, positive ints, package version, and release version precedence', () => {

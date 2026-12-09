@@ -17,6 +17,7 @@ if (facts.status !== 0) {
 }
 
 const steps = [
+  { name: 'Secrets', command: 'node scripts/ci/check-secrets.mjs', detectWarnings: false },
   { name: 'Formatting', command: 'pnpm run check-format' },
   { name: 'Lint', command: 'pnpm run lint' },
   { name: 'Typecheck', command: 'pnpm run typecheck' },

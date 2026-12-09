@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+
 import { clerk, clerkSetup } from '@clerk/testing/playwright';
 import { config as loadEnv } from '@dotenvx/dotenvx';
 import { expect, test as setup, type Page } from '@playwright/test';
@@ -29,7 +31,17 @@ export function readSignedInClerk(): { email: string; publishable: string; secre
   if (!email) return skipSignedIn('E2E_CLERK_USER_EMAIL is not set.');
 
   try {
-    const loaded = loadEnv({ path: '.env.development', quiet: true, overload: false });
+    // Own files first (Sentinel), then the host's: the sub-apps keep no encrypted file, the Clerk
+    // development keys live in apps/arsenal/.env.development and apps/arsenal/.env.config.development.
+    const files = [
+      '.env.development',
+      '.env.config.development',
+      '.env.config',
+      '../arsenal/.env.development',
+      '../arsenal/.env.config.development',
+    ].filter((file) => fs.existsSync(file));
+    if (files.length === 0) return skipSignedIn('No development env files found.');
+    const loaded = loadEnv({ path: files, quiet: true, overload: false });
     const parsed = loaded.parsed ?? {};
     const publishable = firstNonEmpty(
       parsed.VITE_CLERK_PUBLISHABLE_KEY,
@@ -39,7 +51,9 @@ export function readSignedInClerk(): { email: string; publishable: string; secre
     );
     const secret = firstNonEmpty(parsed.CLERK_SECRET_KEY, process.env.CLERK_SECRET_KEY);
     if (!isSignedInClerkConfigured(email, publishable, secret)) {
-      return skipSignedIn('Clerk pk_test_ and sk_test_ keys are missing from .env.development.');
+      return skipSignedIn(
+        'Clerk pk_test_ and sk_test_ keys are missing from the development env files.',
+      );
     }
 
     process.env.CLERK_PUBLISHABLE_KEY = publishable;
@@ -47,7 +61,9 @@ export function readSignedInClerk(): { email: string; publishable: string; secre
     process.env.VITE_CLERK_PUBLISHABLE_KEY = publishable;
     return { email, publishable, secret };
   } catch {
-    return skipSignedIn('Could not decrypt .env.development.');
+    return skipSignedIn(
+      'Could not decrypt the development env file (DOTENV_PRIVATE_KEY_DEVELOPMENT).',
+    );
   }
 }
 

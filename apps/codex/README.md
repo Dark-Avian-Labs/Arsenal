@@ -42,7 +42,7 @@ Live: [codex.darkavianlabs.com](https://codex.darkavianlabs.com)
 
 ## Self-hosting
 
-Node 26 or newer, and pnpm 12. Copy `.env.example` to `.env.production`. `pnpm --filter codex start` looks for that file and will not boot without it.
+Node 26 or newer, and pnpm 12. `pnpm --filter codex dev` loads `.env.config`, then the host's `../arsenal/.env.config.development` and the encrypted `../arsenal/.env.development` (see `docs/env-layout.md`). Clerk keys can stay empty. Production runs inside the Arsenal host.
 
 ```
 pnpm install

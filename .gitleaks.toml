@@ -1,0 +1,23 @@
+# DRAFT. Proposed as .gitleaks.toml at the Arsenal repo root.
+title = "Arsenal gitleaks"
+
+[extend]
+useDefault = true
+
+# Clerk and Stripe-style publishable keys are public by design (shipped in the browser bundle).
+[[allowlists]]
+description = "publishable keys (pk_live_ / pk_test_)"
+regexes = ['''pk_(live|test)_[A-Za-z0-9]{8,}''']
+
+# Short, fixed sk_test_ placeholders used in docs and unit tests. Real keys are 50+ characters.
+[[allowlists]]
+description = "placeholder secret keys in docs and tests"
+targetRules = ["stripe-access-token"]
+paths = ['''(^|/)AGENTS\.md$''', '''\.test\.ts$''']
+regexes = ['''sk_test_[a-z]{8,12}\b''']
+condition = "OR"
+
+# Deleted docs from July 2026 (openwiki/) with example values only. Remove this once history is not scanned in full.
+[[allowlists]]
+description = "old example values in deleted openwiki docs"
+paths = ['''^openwiki/''']

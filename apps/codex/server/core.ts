@@ -1,6 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
-
 import { getAuth } from '@clerk/express';
 import {
   isAppAdmin,
@@ -12,38 +9,6 @@ import {
 import type { NextFunction, Request, Response } from 'express';
 
 export { requireAuthApi };
-
-export function resolveEnvFilePath(rootPath: string): string | null {
-  const normalizedNodeEnv = (process.env.NODE_ENV ?? '').trim().toLowerCase();
-
-  if (normalizedNodeEnv === 'test') {
-    const testPath = path.join(rootPath, '.env.test');
-    return fs.existsSync(testPath) ? testPath : null;
-  }
-
-  if (
-    normalizedNodeEnv &&
-    normalizedNodeEnv !== 'production' &&
-    normalizedNodeEnv !== 'development'
-  ) {
-    throw new Error(
-      `[FATAL] Unsupported NODE_ENV "${process.env.NODE_ENV}". Use production, development, or test.`,
-    );
-  }
-
-  const isProduction = normalizedNodeEnv !== 'development';
-  const fileName = isProduction ? '.env.production' : '.env.development';
-  const candidatePath = path.join(rootPath, fileName);
-  if (fs.existsSync(candidatePath)) {
-    return candidatePath;
-  }
-  if (isProduction) {
-    throw new Error(
-      `[FATAL] Missing ${fileName}. Refusing to start production without the matching env file.`,
-    );
-  }
-  return null;
-}
 
 const DEFAULT_CODEX_APP_ID = 'codex';
 

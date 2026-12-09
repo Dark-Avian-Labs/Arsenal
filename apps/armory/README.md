@@ -38,7 +38,7 @@ Live: [armory.darkavianlabs.com](https://armory.darkavianlabs.com)
 
 ## Self-hosting
 
-Node 26 or newer, and pnpm 12. Copy `.env.example` to `.env.development`. `pnpm --filter armory start` leaves `NODE_ENV` unset, so it reads that file. A hosted process needs `NODE_ENV=production` and `.env.production`, or production refuses to boot.
+Node 26 or newer, and pnpm 12. `pnpm --filter armory dev` loads `.env.config`, then the host's `../arsenal/.env.config.development` and the encrypted `../arsenal/.env.development` (see `docs/env-layout.md`). Clerk keys can stay empty. Production runs inside the Arsenal host.
 
 ```
 pnpm install
@@ -46,7 +46,7 @@ pnpm --filter armory run build
 pnpm --filter armory start
 ```
 
-`pnpm --filter armory dev` starts the API. `pnpm --filter armory dev:client` starts Vite. `pnpm --filter armory run catalog:sync` copies Codex's Warframe catalog into Armory. `CODEX_WARFRAME_CATALOG_DB_PATH` has to point at a real Codex database. The client bundle reads `VITE_` values at build time, so fill `.env.production` before `pnpm --filter armory run build` when you are hosting.
+`pnpm --filter armory dev` starts the API. `pnpm --filter armory dev:client` starts Vite. `pnpm --filter armory run catalog:sync` copies Codex's Warframe catalog into Armory. `CODEX_WARFRAME_CATALOG_DB_PATH` has to point at a real Codex database. The client bundle reads `VITE_` values at build time, from `.env.config` and `apps/arsenal/.env.config.<env>`.
 
 ## License
 

@@ -11,8 +11,7 @@
     "dist/server",
     "public",
     "icons",
-    "ecosystem.config.cjs",
-    ".env.production"
+    "ecosystem.config.cjs"
   ],
   "type": "module",
   "exports": {
@@ -42,8 +41,8 @@
     "build:server": "tsc -p tsconfig.server.build.json",
     "build": "pnpm run typecheck && pnpm run build:server && vite build",
     "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.json --noEmit",
-    "dev": "node --watch server/index.ts",
-    "dev:client": "dotenvx run --strict -f .env.development -- vite",
+    "dev": "dotenvx run --strict -f .env.config -f ../arsenal/.env.config.development -f ../arsenal/.env.development -- node --watch server/index.ts",
+    "dev:client": "vite",
     "start": "node server/index.ts",
     "data:import": "node server/import/runCatalogSync.ts",
     "catalog:sync": "node server/import/runCatalogSync.ts",

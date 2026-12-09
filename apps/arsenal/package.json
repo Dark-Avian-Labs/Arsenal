@@ -7,7 +7,9 @@
   "files": [
     "server",
     "ecosystem.config.cjs",
-    ".env.production"
+    ".env.production",
+    ".env.config.production",
+    ".env.config"
   ],
   "type": "module",
   "scripts": {

@@ -51,7 +51,7 @@ export const PORT = serverEnv.PORT;
 export const SHUTDOWN_TIMEOUT_MS = serverEnv.SHUTDOWN_TIMEOUT_MS;
 export const HOST = serverEnv.HOST;
 export const NODE_ENV = serverEnv.NODE_ENV;
-// The .env.example placeholder is shorter than 32 characters, so this also rejects it.
+// Placeholder tokens such as "change-this-ingest-token" are shorter than 32 characters, so this rejects them.
 if (NODE_ENV === 'production' && SENTINEL_INGEST_TOKEN.length < 32) {
   throw new Error('SENTINEL_INGEST_TOKEN must be at least 32 characters in production.');
 }
