@@ -40,7 +40,7 @@ Live: [outfitter.darkavianlabs.com](https://outfitter.darkavianlabs.com)
 
 ## Self-hosting
 
-Node 26 or newer, and pnpm 12. `pnpm --filter outfitter dev` loads `.env.config`, then the host's `../arsenal/.env.config.development` and the encrypted `../arsenal/.env.development` (see `docs/env-layout.md`). Clerk keys can stay empty. Production refuses to start without them.
+Node 26 or newer, and pnpm 12. `pnpm --filter outfitter dev` loads `.env.config`, then the host's `../arsenal/.env.config.development` and the encrypted `../arsenal/.env.development` (see `scripts/ci/check-env-files.mjs`). Clerk keys can stay empty. Production refuses to start without them.
 
 ```
 pnpm install

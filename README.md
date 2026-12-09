@@ -130,7 +130,7 @@ pnpm install
 pnpm --filter <app> dev
 ```
 
-`<app>` is `codex`, `armory`, `outfitter`, `budget-planner`, `sentinel`, or `dal-template`. `dev` starts the API. `dev:client` starts Vite. Env files are described in `docs/env-layout.md`: plaintext `.env.config*` files are committed, secrets live in the encrypted `.env.development` and `.env.production` of arsenal and sentinel. Clerk keys can stay empty for local dev on most apps. Production refuses to boot without them.
+`<app>` is `codex`, `armory`, `outfitter`, `budget-planner`, `sentinel`, or `dal-template`. `dev` starts the API. `dev:client` starts Vite. Env files are described in `scripts/ci/check-env-files.mjs`: plaintext `.env.config*` files are committed, secrets live in the encrypted `.env.development` and `.env.production` of arsenal and sentinel. Clerk keys can stay empty for local dev on most apps. Production refuses to boot without them.
 
 A hosted process needs `NODE_ENV=production` and `.env.production` (arsenal, sentinel). The client bundle reads the `VITE_` values from the `.env.config*` files at build time, with no key.
 

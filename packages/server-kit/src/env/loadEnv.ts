@@ -25,7 +25,7 @@ export function resolveProjectRoot(importMetaUrl: string): string {
 
 /**
  * Env files for one process, in load order (the first file that defines a name wins; a real
- * `process.env` value beats every file). Layout (see docs/env-layout.md):
+ * `process.env` value beats every file). Layout (see scripts/ci/check-env-files.mjs):
  *
  *   .env.<env>          encrypted, secrets only (dotenvx). Required in production.
  *   .env.config.<env>   plaintext, non-secret values that differ per environment.

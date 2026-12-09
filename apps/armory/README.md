@@ -38,7 +38,7 @@ Live: [armory.darkavianlabs.com](https://armory.darkavianlabs.com)
 
 ## Self-hosting
 
-Node 26 or newer, and pnpm 12. `pnpm --filter armory dev` loads `.env.config`, then the host's `../arsenal/.env.config.development` and the encrypted `../arsenal/.env.development` (see `docs/env-layout.md`). Clerk keys can stay empty. Production runs inside the Arsenal host.
+Node 26 or newer, and pnpm 12. `pnpm --filter armory dev` loads `.env.config`, then the host's `../arsenal/.env.config.development` and the encrypted `../arsenal/.env.development` (see `scripts/ci/check-env-files.mjs`). Clerk keys can stay empty. Production runs inside the Arsenal host.
 
 ```
 pnpm install

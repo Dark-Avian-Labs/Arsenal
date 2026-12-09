@@ -156,7 +156,7 @@ for (const dir of v2Dirs) {
     for (const n of ['.env.development', '.env.production']) {
       if (!has(n))
         problems.push(
-          `${dir}/${n}: missing (encrypted secrets file; create it from ${n}.template with env-init.sh, see docs/env-layout.md)`,
+          `${dir}/${n}: missing (encrypted secrets file; create it from ${n}.template with env-init.sh, see the layout rules at the top of scripts/ci/check-env-files.mjs)`,
         );
     }
     for (const n of ['.env.config.development', '.env.config.production']) {
