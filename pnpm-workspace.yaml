@@ -26,7 +26,7 @@ update:
 catalog:
   '@clerk/express': ^2.1.105
   '@clerk/react': ^6.20.1
-  '@clerk/testing': ^2.3.15
+  '@clerk/testing': ^2.3.16
   '@clerk/ui': ^1.47.2
   '@dotenvx/dotenvx': ^2.38.2
   '@fontsource-variable/cascadia-mono': ^5.3.1
