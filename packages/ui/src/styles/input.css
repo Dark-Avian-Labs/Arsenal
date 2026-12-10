@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './fuji-morning.css';
 /* Relative to this file. A bare @fontsource url is resolved from the app, which no longer depends on the font package. */
 @font-face {
   font-family: 'Geist Variable';
@@ -176,64 +177,6 @@ html.ui-acrylic:not(.dark) {
     0 2px 4px rgb(0 0 0 / 0.06), 0 12px 28px rgb(0 0 0 / 0.1), 0 32px 80px rgb(0 0 0 / 0.14);
   --acrylic-inset: inset 0 0.5px 0 rgb(255 255 255 / 0.65);
   --acrylic-fallback: #f3f3f3;
-}
-
-html.dark body {
-  background:
-    radial-gradient(ellipse at 0% 0%, oklch(40% 0 0 / 0.45), transparent 48%),
-    radial-gradient(ellipse at 100% 8%, oklch(46% 0 0 / 0.28), transparent 42%),
-    linear-gradient(165deg, oklch(20% 0 0), oklch(13% 0 0));
-  background-repeat: no-repeat;
-  background-attachment: fixed;
-}
-
-html:not(.dark) body {
-  background:
-    radial-gradient(ellipse at 0% 0%, oklch(78% 0 0 / 0.7), transparent 48%),
-    radial-gradient(ellipse at 100% 0%, oklch(90% 0 0 / 0.85), transparent 42%),
-    linear-gradient(165deg, oklch(93% 0 0), oklch(98% 0 0));
-  background-repeat: no-repeat;
-  background-attachment: fixed;
-}
-
-html.dark.ui-acrylic body {
-  background:
-    radial-gradient(ellipse at 0% 0%, oklch(40% 0.09 286 / 0.45), transparent 48%),
-    radial-gradient(ellipse at 100% 8%, oklch(46% 0.06 220 / 0.28), transparent 42%),
-    linear-gradient(165deg, oklch(20% 0.02 276), oklch(13% 0.014 260));
-  background-repeat: no-repeat;
-  background-attachment: fixed;
-}
-
-html.ui-acrylic:not(.dark) body {
-  background:
-    radial-gradient(ellipse at 0% 0%, oklch(78% 0.08 286 / 0.7), transparent 48%),
-    radial-gradient(ellipse at 100% 0%, oklch(90% 0.04 220 / 0.85), transparent 42%),
-    linear-gradient(165deg, oklch(93% 0.02 276), oklch(98% 0.004 260));
-  background-repeat: no-repeat;
-  background-attachment: fixed;
-}
-
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image: url('./page-noise.svg');
-  background-size: 180px 180px;
-  opacity: 0.4;
-  mix-blend-mode: overlay;
-}
-
-html.dark body::before {
-  opacity: 0.7;
-}
-
-@media print {
-  body::before {
-    content: none;
-  }
 }
 
 @layer base {
