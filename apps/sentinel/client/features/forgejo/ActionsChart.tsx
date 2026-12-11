@@ -379,11 +379,11 @@ export function ActionsChart({ points }: { points: ChartPoint[] }) {
 
         {hover && sample ? (
           <div
-            className="pointer-events-none absolute top-2 rounded-md px-2 py-1 text-[11px] leading-snug"
+            className="rounded-ui-sm pointer-events-none absolute top-2 px-2 py-1 text-[11px] leading-snug"
             style={{
               left: `clamp(0px, calc(${(hover.x / width) * 100}% - 4rem), calc(100% - 9rem))`,
               background: 'var(--color-glass)',
-              border: '1px solid var(--color-glass-border)',
+              border: 'var(--border-ui) solid var(--color-glass-border)',
               color: 'var(--color-foreground)',
               backdropFilter: 'blur(8px)',
             }}

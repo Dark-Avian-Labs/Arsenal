@@ -465,12 +465,12 @@ function PlanPageInner() {
       {editable && viewMode === 'list' ? (
         <button
           type="button"
-          className="btn btn-accent fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 px-4 shadow-lg sm:right-[max(2rem,env(safe-area-inset-right))]"
+          className="btn btn-accent fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 shadow-lg sm:right-[max(2rem,env(safe-area-inset-right))]"
           onClick={openCreate}
           aria-label={t('plan.newEntry')}
         >
           <MaterialSymbol name="add" />
-          <span className="ml-1 hidden sm:inline">{t('plan.newEntry')}</span>
+          <span className="hidden sm:inline">{t('plan.newEntry')}</span>
         </button>
       ) : null}
 

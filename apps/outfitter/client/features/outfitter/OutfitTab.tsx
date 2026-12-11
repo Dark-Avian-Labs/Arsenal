@@ -420,7 +420,7 @@ export function OutfitTab({
             {calcMessage ? <p className="text-muted mb-3 text-sm">{calcMessage}</p> : null}
             <div className="grid gap-4">
               {results.map((result, index) => (
-                <section key={index} className="rounded-[var(--radius-ui)] p-4">
+                <section key={index} className="rounded-ui p-4">
                   <div className="mb-3 flex items-center justify-between">
                     <h3 className="font-semibold">Result {index + 1}</h3>
                     <Button variant="accent" onClick={() => void saveResult(result)}>

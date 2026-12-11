@@ -16,7 +16,7 @@ const MONTHS_BACK = 24;
 const MONTHS_FORWARD = 12;
 
 const TRIGGER_CLASS =
-  'user-menu-select-trigger flex h-10 w-full cursor-pointer items-center justify-between gap-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-50';
+  'user-menu-select-trigger flex h-10 w-full cursor-pointer items-center justify-between gap-[var(--gap-icon)] text-left text-sm disabled:cursor-not-allowed disabled:opacity-50';
 
 export function MonthSelector({
   year,

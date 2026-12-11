@@ -314,11 +314,11 @@ export function FilterPanel({
             type="button"
             onClick={() => setShowLockedOut((v) => !v)}
             aria-pressed={showLockedOut}
-            className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs transition-[color,background-color,border-color] duration-200"
+            className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui inline-flex items-center gap-[var(--gap-icon)] border px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-xs transition-[color,background-color,border-color] duration-200"
             title="Toggle showing locked mods"
           >
             <span
-              className={`inline-flex h-4 w-4 items-center justify-center rounded text-[10px] font-bold transition-colors ${
+              className={`rounded-ui-sm inline-flex h-4 w-4 items-center justify-center text-[10px] font-bold transition-colors ${
                 showLockedOut
                   ? 'bg-success/20 text-success hover:bg-success/30'
                   : 'bg-muted/10 text-muted/40 hover:bg-muted/20'
@@ -337,11 +337,11 @@ export function FilterPanel({
             type="button"
             onClick={() => setExpandMods((v) => !v)}
             aria-pressed={expandMods}
-            className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs transition-[color,background-color,border-color] duration-200"
+            className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui inline-flex items-center gap-[var(--gap-icon)] border px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-xs transition-[color,background-color,border-color] duration-200"
             title="Toggle expanded mod cards"
           >
             <span
-              className={`inline-flex h-4 w-4 items-center justify-center rounded text-[10px] font-bold transition-colors ${
+              className={`rounded-ui-sm inline-flex h-4 w-4 items-center justify-center text-[10px] font-bold transition-colors ${
                 expandMods
                   ? 'bg-success/20 text-success hover:bg-success/30'
                   : 'bg-muted/10 text-muted/40 hover:bg-muted/20'
@@ -391,7 +391,7 @@ export function FilterPanel({
             key={r.value}
             onClick={() => setRarity(r.value)}
             type="button"
-            className={`rounded-lg px-2 py-1 text-xs transition-[color,background-color,border-color] duration-200 ${
+            className={`rounded-ui px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-xs transition-[color,background-color,border-color] duration-200 ${
               rarity === r.value
                 ? 'bg-accent-weak text-accent'
                 : 'text-muted hover:bg-glass-hover hover:text-foreground'
@@ -411,7 +411,7 @@ export function FilterPanel({
           {(search || rarity !== 'ALL') && ' (filtered)'}
         </div>
         {targetSlotType && targetSlotType !== 'general' ? (
-          <div className="bg-accent-weak/20 text-accent rounded-md px-2 py-1">
+          <div className="bg-accent-weak/20 text-accent rounded-ui-sm px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)]">
             Showing {targetSlotType} mods
           </div>
         ) : null}

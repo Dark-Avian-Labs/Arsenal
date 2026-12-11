@@ -54,7 +54,7 @@ export function BuildLoadoutsPanel({ buildId }: { buildId: string }) {
             <button
               type="button"
               onClick={() => navigate(buildLoadoutPath(l.id))}
-              className="border-glass-border bg-glass/35 hover:border-glass-border-hover hover:bg-glass-hover w-full rounded-xl border px-3 py-2.5 text-left text-sm transition-[background-color,border-color] duration-200"
+              className="border-glass-border bg-glass/35 hover:border-glass-border-hover hover:bg-glass-hover rounded-ui-lg w-full border px-[var(--pad-menu-x)] py-[var(--pad-menu-y)] text-left text-sm transition-[background-color,border-color] duration-200"
             >
               <span className="text-foreground font-medium">{l.name}</span>
               {l.owner_username ? (

@@ -213,7 +213,7 @@ export function BuildsByEquipmentPage() {
       <div className="glass-shell flex flex-wrap items-center gap-3 px-4 py-3">
         <button
           type="button"
-          className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground inline-flex h-9 w-9 items-center justify-center rounded-xl border text-lg transition-[color,background-color,border-color] duration-200"
+          className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui-lg inline-flex h-9 w-9 items-center justify-center border text-lg transition-[color,background-color,border-color] duration-200"
           onClick={() => navigate(APP_PATHS.buildsExplore)}
           aria-label="Back to equipment categories"
         >
@@ -246,7 +246,7 @@ export function BuildsByEquipmentPage() {
                 onClick={() => navigate(buildLoadoutPath(l.id))}
                 className="hover:bg-glass-hover flex w-full items-center gap-5 px-4 py-5 text-left transition-[background-color] duration-200"
               >
-                <div className="bg-glass flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg">
+                <div className="bg-glass rounded-ui flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden">
                   <MaterialSymbol name="layers" style={{ fontSize: 36 }} className="text-muted" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -306,7 +306,7 @@ export function BuildsByEquipmentPage() {
                 onClick={() => navigate(buildReadOnlyPath(String(b.id)))}
                 className="hover:bg-glass-hover flex w-full items-center gap-5 px-4 py-5 text-left transition-[background-color] duration-200"
               >
-                <div className="bg-glass flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg">
+                <div className="bg-glass rounded-ui flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden">
                   {b.equipment_image ? (
                     <img
                       src={b.equipment_image}

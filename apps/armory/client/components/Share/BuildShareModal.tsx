@@ -1342,7 +1342,7 @@ export function BuildShareModal({
                     ref={bgPanSurfaceRef}
                     role="application"
                     aria-label="Drag to position the background image"
-                    className="relative cursor-grab touch-none overflow-hidden rounded-lg border border-white/15 bg-black/30 active:cursor-grabbing"
+                    className="rounded-ui relative cursor-grab touch-none overflow-hidden border border-white/15 bg-black/30 active:cursor-grabbing"
                     style={{ aspectRatio: `${SHARE_CANVAS_WIDTH} / ${SHARE_CANVAS_HEIGHT}` }}
                     onPointerDown={handleBgPanPointerDown}
                     onPointerMove={handleBgPanPointerMove}
@@ -1367,7 +1367,7 @@ export function BuildShareModal({
                       />
                     </div>
                     <div
-                      className="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-white/12 ring-inset"
+                      className="rounded-ui pointer-events-none absolute inset-0 ring-1 ring-white/12 ring-inset"
                       aria-hidden
                     />
                   </div>
@@ -1424,7 +1424,7 @@ export function BuildShareModal({
           </div>
           <div
             ref={setPreviewBox}
-            className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-black/20 p-2"
+            className="rounded-ui-lg flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden border border-white/10 bg-black/20 p-2"
           >
             <div
               className="overflow-hidden rounded-[20px]"

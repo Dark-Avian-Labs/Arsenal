@@ -303,7 +303,7 @@ export function ArtifactFormModal({
         ) : null}
         {duplicateWarned && duplicate ? (
           <p
-            className="mt-3 rounded-lg border border-[var(--color-warning)] bg-[color-mix(in_oklab,var(--color-warning)_14%,transparent)] px-3 py-2 text-sm"
+            className="rounded-ui mt-3 border-[length:var(--border-ui)] border-[var(--color-warning)] bg-[color-mix(in_oklab,var(--color-warning)_14%,transparent)] px-[var(--pad-field-x)] py-[var(--pad-field-y)] text-sm"
             role="status"
           >
             An artifact with the same name and stats already exists. Save anyway to keep a copy.

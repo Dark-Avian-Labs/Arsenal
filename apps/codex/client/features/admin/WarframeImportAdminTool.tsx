@@ -209,7 +209,7 @@ export function WarframeImportAdminTool() {
       ) : null}
       <div
         ref={logContainerRef}
-        className="max-h-[min(50vh,28rem)] overflow-y-auto rounded-lg border border-[var(--color-glass-border)] bg-black/20 p-3 font-mono text-xs leading-relaxed"
+        className="rounded-ui max-h-[min(50vh,28rem)] overflow-y-auto border border-[var(--color-glass-border)] bg-black/20 p-3 font-mono text-xs leading-relaxed"
       >
         {lines.length === 0 ? (
           <p className="text-muted">Import log will appear here.</p>

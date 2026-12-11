@@ -1,7 +1,7 @@
 import type { FormaCount } from '../../utils/formaCounter';
 
 export const BUILD_LIST_METRIC_CHIP_CLASS =
-  'bg-glass flex h-20 min-w-28 items-center justify-center gap-2 rounded-lg px-3';
+  'bg-glass flex h-20 min-w-28 items-center justify-center gap-[var(--gap-icon)] rounded-ui px-3';
 
 export function FormaMetricChips({ usedFormaCost }: { usedFormaCost: FormaCount }) {
   const formaEntries = [

@@ -132,7 +132,7 @@ export function LoadoutDetailPage() {
       <div className="glass-shell flex flex-wrap items-center gap-3 px-4 py-3">
         <button
           type="button"
-          className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground inline-flex h-9 w-9 items-center justify-center rounded-xl border text-lg transition-[color,background-color,border-color] duration-200"
+          className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui-lg inline-flex h-9 w-9 items-center justify-center border text-lg transition-[color,background-color,border-color] duration-200"
           onClick={() => navigate(-1)}
           aria-label="Back"
         >
@@ -187,7 +187,7 @@ export function LoadoutDetailPage() {
       ) : (
         <div className="space-y-4">
           {loadoutDescription.trim() ? (
-            <div className="glass-shell text-foreground/90 border-glass-border border border-dashed px-4 py-3 text-sm leading-relaxed break-words whitespace-pre-wrap">
+            <div className="glass-shell text-foreground/90 border-dashed px-[var(--pad-field-x)] py-[var(--pad-field-y)] text-sm leading-relaxed break-words whitespace-pre-wrap">
               {linkifyPlainText(loadoutDescription)}
             </div>
           ) : null}
@@ -292,7 +292,7 @@ function LoadoutBuildSummaryCard({
   return (
     <div className="glass-shell flex flex-col gap-3 p-4">
       <div className="flex items-start gap-3">
-        <div className="bg-glass flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl">
+        <div className="bg-glass rounded-ui-lg flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden">
           {build.equipment_image ? (
             <img
               src={build.equipment_image}

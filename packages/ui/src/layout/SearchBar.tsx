@@ -95,16 +95,12 @@ export function SearchBar() {
           className="search-results absolute top-full right-0 z-50 mt-1 w-72"
         >
           {results.length === 0 ? (
-            <div className="text-muted p-3 text-center text-sm">No matches</div>
+            <div className="search-results__empty text-muted text-sm">No matches</div>
           ) : (
-            <ul className="custom-scroll max-h-80 overflow-y-auto py-1">
+            <ul className="custom-scroll max-h-80 overflow-y-auto">
               {results.map((item) => (
                 <li key={item.id}>
-                  <button
-                    type="button"
-                    className="hover:bg-glass-hover flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left"
-                    onClick={() => goTo(item)}
-                  >
+                  <button type="button" className="search-result-item" onClick={() => goTo(item)}>
                     <span className="text-foreground text-sm">{item.title}</span>
                     <span className="text-muted text-xs">{item.hint}</span>
                   </button>

@@ -32,13 +32,13 @@ export function CompareBar() {
             {snapshots.map((snap) => (
               <div
                 key={snap.id}
-                className="border-glass-border bg-surface-modal flex items-center gap-2 rounded-lg border px-3 py-2"
+                className="border-glass-border bg-surface-modal rounded-ui flex items-center gap-[var(--gap-icon)] border px-[var(--pad-menu-x)] py-[var(--pad-menu-y)]"
               >
                 {snap.weaponImage && (
                   <img
                     src={`/images${snap.weaponImage}`}
                     alt={snap.weaponName}
-                    className="h-8 w-8 rounded object-cover"
+                    className="rounded-ui-sm h-8 w-8 object-cover"
                     onError={(e) => {
                       (e.target as HTMLImageElement).style.display = 'none';
                     }}
@@ -55,7 +55,7 @@ export function CompareBar() {
                 </div>
                 <button
                   type="button"
-                  className="text-muted hover:text-danger ml-1 shrink-0 rounded p-0.5 transition-colors"
+                  className="text-muted hover:text-danger rounded-ui-sm ml-1 shrink-0 p-0.5 transition-colors"
                   onClick={() => removeSnapshot(snap.id)}
                   title="Remove from comparison"
                   aria-label="Remove from comparison"
@@ -68,7 +68,7 @@ export function CompareBar() {
             {Array.from({ length: 3 - snapshots.length }).map((_, i) => (
               <div
                 key={`empty-${i}`}
-                className="border-glass-border/50 flex h-[52px] w-32 items-center justify-center rounded-lg border border-dashed"
+                className="border-glass-border/50 rounded-ui flex h-[52px] w-32 items-center justify-center border border-dashed"
               >
                 <span className="text-muted/40 text-[10px]">Empty</span>
               </div>

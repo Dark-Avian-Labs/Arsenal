@@ -216,12 +216,12 @@ export function SearchBar() {
                       key={item.unique_name}
                       className="border-glass-divider/50 border-b px-3 py-2 last:border-b-0"
                     >
-                      <div className="text-foreground mb-1.5 flex items-center gap-2 text-sm font-medium">
+                      <div className="text-foreground mb-1.5 flex items-center gap-[var(--gap-icon)] text-sm font-medium">
                         {item.image_path ? (
                           <img
                             src={`/images${item.image_path}`}
                             alt=""
-                            className="h-7 w-7 rounded object-cover"
+                            className="rounded-ui-sm h-7 w-7 object-cover"
                             onError={(e) => {
                               (e.target as HTMLImageElement).style.display = 'none';
                             }}
@@ -232,14 +232,14 @@ export function SearchBar() {
                       <div className="flex flex-col gap-1 pl-9">
                         <button
                           type="button"
-                          className="text-accent hover:bg-glass-hover rounded px-2 py-1 text-left text-xs"
+                          className="text-accent hover:bg-glass-hover rounded-ui-sm px-[var(--pad-menu-x)] py-[var(--pad-menu-y)] text-left text-xs"
                           onClick={() => handleNewBuild(item)}
                         >
                           New Build: {item.name}
                         </button>
                         <button
                           type="button"
-                          className="text-muted hover:bg-glass-hover hover:text-foreground rounded px-2 py-1 text-left text-xs"
+                          className="text-muted hover:bg-glass-hover hover:text-foreground rounded-ui-sm px-[var(--pad-menu-x)] py-[var(--pad-menu-y)] text-left text-xs"
                           onClick={() => handleShowBuilds(item)}
                         >
                           Show Builds: {item.name}
@@ -258,7 +258,7 @@ export function SearchBar() {
                     <div key={user.clerk_user_id} className="px-3 py-2">
                       <button
                         type="button"
-                        className="text-accent hover:bg-glass-hover w-full rounded px-2 py-1.5 text-left text-xs"
+                        className="text-accent hover:bg-glass-hover rounded-ui-sm w-full px-[var(--pad-menu-x)] py-[var(--pad-menu-y)] text-left text-xs"
                         onClick={() => handleUserBuilds(user)}
                       >
                         Show User Builds: {user.username}

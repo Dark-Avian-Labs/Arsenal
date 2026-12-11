@@ -645,7 +645,7 @@ export function BuildOverview({
                 onClick={() => {
                   void handleLinkBuildToLoadout(loadout.id);
                 }}
-                className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-sm transition-[color,background-color,border-color] duration-200"
+                className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui flex w-full items-center justify-between border px-[var(--pad-menu-x)] py-[var(--pad-menu-y)] text-left text-sm transition-[color,background-color,border-color] duration-200"
               >
                 <span>{loadout.name}</span>
                 <span className="text-muted/50 text-xs">{loadout.builds.length} builds</span>
@@ -688,7 +688,7 @@ export function BuildOverview({
                   onClick={() => {
                     void handleLinkCompatibleBuildClick(build);
                   }}
-                  className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-sm transition-[color,background-color,border-color] duration-200"
+                  className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui flex w-full items-center justify-between border px-[var(--pad-menu-x)] py-[var(--pad-menu-y)] text-left text-sm transition-[color,background-color,border-color] duration-200"
                 >
                   <div className="min-w-0">
                     <div className="text-foreground truncate text-sm font-medium">{build.name}</div>
@@ -739,7 +739,7 @@ function BuildRow({
         }
       }}
     >
-      <div className="bg-glass flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg">
+      <div className="bg-glass rounded-ui flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden">
         {build.equipment_image ? (
           <img
             src={build.equipment_image}
@@ -772,7 +772,7 @@ function BuildRow({
         <div className={OVERVIEW_ROW_ACTIONS_CLASS}>
           {hasLoadouts && (
             <button
-              className="text-muted/60 hover:bg-accent/10 hover:text-accent rounded-lg p-1.5 text-xs"
+              className="text-muted/60 hover:bg-accent/10 hover:text-accent rounded-ui p-1.5 text-xs"
               onClick={(e) => {
                 e.stopPropagation();
                 onLink();
@@ -785,7 +785,7 @@ function BuildRow({
           )}
           {onUnfavorite ? (
             <button
-              className="text-accent hover:bg-accent/10 rounded-lg p-1.5 text-xs"
+              className="text-accent hover:bg-accent/10 rounded-ui p-1.5 text-xs"
               onClick={(e) => {
                 e.stopPropagation();
                 onUnfavorite();
@@ -797,7 +797,7 @@ function BuildRow({
             </button>
           ) : (
             <button
-              className="text-muted/40 hover:bg-danger/10 hover:text-danger rounded-lg p-1.5 text-xs"
+              className="text-muted/40 hover:bg-danger/10 hover:text-danger rounded-ui p-1.5 text-xs"
               onClick={(e) => {
                 e.stopPropagation();
                 onDelete();
@@ -949,7 +949,7 @@ function LoadoutRow({
             >
               <SelectDropdown
                 className="w-28"
-                triggerClassName="form-input select-dropdown-trigger flex w-full cursor-pointer items-center justify-between gap-2 py-1.5 text-left text-xs disabled:cursor-not-allowed disabled:opacity-50"
+                triggerClassName="form-input select-dropdown-trigger flex w-full cursor-pointer items-center justify-between gap-[var(--gap-icon)] text-left text-xs disabled:cursor-not-allowed disabled:opacity-50"
                 value={loadout.visibility}
                 options={LOADOUT_VISIBILITY_OPTIONS}
                 onChange={(v) => {
@@ -962,7 +962,7 @@ function LoadoutRow({
             </div>
             <div className={OVERVIEW_ROW_ACTIONS_CLASS}>
               <button
-                className="text-muted/40 hover:bg-danger/10 hover:text-danger rounded-lg p-1.5 text-xs"
+                className="text-muted/40 hover:bg-danger/10 hover:text-danger rounded-ui p-1.5 text-xs"
                 type="button"
                 onClick={onDelete}
                 aria-label="Delete loadout"
@@ -979,7 +979,7 @@ function LoadoutRow({
       {expanded && (
         <div className="border-glass-divider bg-glass/30 border-t px-6 py-2">
           {loadout.description?.trim() ? (
-            <div className="text-foreground/90 border-glass-border mb-3 rounded-lg border border-dashed px-3 py-2 text-xs leading-relaxed break-words whitespace-pre-wrap">
+            <div className="text-foreground/90 border-glass-border rounded-ui mb-3 border border-dashed px-[var(--pad-field-x)] py-[var(--pad-field-y)] text-xs leading-relaxed break-words whitespace-pre-wrap">
               {linkifyPlainText(loadout.description)}
             </div>
           ) : null}
@@ -991,14 +991,14 @@ function LoadoutRow({
               return (
                 <div
                   key={`${slotType}:${build.id}`}
-                  className="group hover:bg-glass-hover flex items-center gap-3 rounded px-2 py-2 transition-[background-color,color] duration-200"
+                  className="group hover:bg-glass-hover rounded-ui-sm flex items-center gap-3 px-2 py-2 transition-[background-color,color] duration-200"
                 >
                   <button
                     type="button"
-                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                    className="flex min-w-0 flex-1 items-center gap-[var(--gap-icon)] text-left"
                     onClick={() => onNavigate(build.id)}
                   >
-                    <div className="bg-glass flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded">
+                    <div className="bg-glass rounded-ui-sm flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden">
                       {build.equipment_image ? (
                         <img
                           src={build.equipment_image}
@@ -1017,7 +1017,7 @@ function LoadoutRow({
                       <div className="text-muted truncate text-[11px]">{build.equipment_name}</div>
                     </div>
                   </button>
-                  <span className="border-glass-border text-muted/60 shrink-0 rounded border px-1.5 py-0.5 text-[10px]">
+                  <span className="border-glass-border text-muted/60 rounded-ui-sm shrink-0 border px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-[10px]">
                     {slotLabel}
                   </span>
                   {!readOnly ? (
@@ -1043,14 +1043,14 @@ function LoadoutRow({
                   setDescriptionError(null);
                   setDescriptionModalOpen(true);
                 }}
-                className="text-accent hover:bg-accent/10 rounded px-2 py-1 text-xs"
+                className="text-accent hover:bg-accent/10 rounded-ui-sm px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-xs"
               >
                 {loadout.description?.trim() ? 'Edit description' : 'Add description'}
               </button>
               <button
                 type="button"
                 onClick={onAddBuild}
-                className="text-accent hover:bg-accent/10 rounded px-2 py-1 text-xs"
+                className="text-accent hover:bg-accent/10 rounded-ui-sm px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-xs"
               >
                 + Add Build
               </button>
@@ -1077,7 +1077,7 @@ function LoadoutRow({
           <textarea
             value={descriptionDraft}
             onChange={(e) => setDescriptionDraft(e.target.value)}
-            className="border-glass-border bg-glass/40 text-foreground placeholder:text-muted/50 focus:border-accent/50 mb-3 min-h-[8rem] w-full resize-y rounded-lg border px-3 py-2 text-sm outline-none"
+            className="border-glass-border bg-glass/40 text-foreground placeholder:text-muted/50 focus:border-accent/50 rounded-ui mb-3 min-h-[8rem] w-full resize-y border px-[var(--pad-field-x)] py-[var(--pad-field-y)] text-sm outline-none"
             placeholder="Notes for this loadout…"
             aria-label="Loadout description"
             disabled={descriptionBusy}

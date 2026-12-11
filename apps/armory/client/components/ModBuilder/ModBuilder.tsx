@@ -2319,14 +2319,14 @@ export function ModBuilder() {
             <button
               type="button"
               onClick={() => navigationBlocker.reset()}
-              className="border-glass-border text-muted hover:border-glass-border-hover hover:text-foreground rounded-lg border px-3 py-1.5 text-sm transition-colors"
+              className="border-glass-border text-muted hover:border-glass-border-hover hover:text-foreground rounded-ui border px-[var(--pad-control-x)] py-[var(--pad-control-sm-y)] text-sm transition-colors"
             >
               Stay
             </button>
             <button
               type="button"
               onClick={() => navigationBlocker.proceed()}
-              className="border-danger/50 bg-danger/10 text-danger hover:bg-danger/20 rounded-lg border px-3 py-1.5 text-sm transition-colors"
+              className="border-danger/50 bg-danger/10 text-danger hover:bg-danger/20 rounded-ui border px-[var(--pad-control-x)] py-[var(--pad-control-sm-y)] text-sm transition-colors"
             >
               Leave without saving
             </button>

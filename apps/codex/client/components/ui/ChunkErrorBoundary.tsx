@@ -25,7 +25,7 @@ function ChunkLoadError({ onRetry }: { onRetry: () => void }) {
       <button
         type="button"
         onClick={onRetry}
-        className="border-border text-foreground hover:bg-secondary rounded-md border px-3 py-1.5 text-sm transition"
+        className="border-border text-foreground hover:bg-secondary rounded-ui-sm border px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-sm transition"
       >
         Retry
       </button>

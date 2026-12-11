@@ -189,10 +189,7 @@ export function ArtifactSlotsEditorModal({
             style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(7.5rem, 1fr))' }}
           >
             {rows.map((row) => (
-              <div
-                key={row.id}
-                className="glass-surface flex flex-col items-center gap-2 rounded-lg p-3"
-              >
+              <div key={row.id} className="glass-surface flex flex-col items-center gap-2 p-3">
                 <span className="text-muted text-[10px] font-medium tracking-wide uppercase">
                   {row.label}
                 </span>
@@ -206,7 +203,7 @@ export function ArtifactSlotsEditorModal({
                 </button>
                 <button
                   type="button"
-                  className={`border-warning/50 flex h-24 w-full flex-col items-center justify-center rounded-lg border-2 border-dashed transition-colors ${
+                  className={`border-warning/50 rounded-ui flex h-24 w-full flex-col items-center justify-center border-2 border-dashed transition-colors ${
                     row.enabled
                       ? 'hover:bg-warning/10 cursor-pointer'
                       : 'cursor-not-allowed opacity-40'

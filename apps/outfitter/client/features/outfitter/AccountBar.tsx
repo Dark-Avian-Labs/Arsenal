@@ -79,9 +79,15 @@ export function AccountBar({
       {open ? (
         <Menu>
           {accounts.length === 0 ? (
-            <p className="text-muted px-3 py-2 text-sm">No accounts yet.</p>
+            <p className="text-muted px-[var(--pad-menu-x)] py-[var(--pad-menu-y)] text-sm">
+              No accounts yet.
+            </p>
           ) : null}
-          {error ? <p className="text-danger px-3 py-2 text-sm">{error}</p> : null}
+          {error ? (
+            <p className="text-danger px-[var(--pad-menu-x)] py-[var(--pad-menu-y)] text-sm">
+              {error}
+            </p>
+          ) : null}
           {accounts.map((account) => (
             <button
               key={account.id}

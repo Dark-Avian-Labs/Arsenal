@@ -136,7 +136,7 @@ export function RivenBuilder({
           </button>
         </div>
 
-        <div className="border-riven bg-glass mb-4 rounded-lg border p-4">
+        <div className="border-riven bg-glass rounded-ui mb-4 border p-4">
           <div className="text-riven-light mb-2 text-center text-sm font-semibold">Riven Mod</div>
           <p className="text-muted mb-2 text-center text-[10px]">
             Disposition:{' '}
@@ -180,7 +180,7 @@ export function RivenBuilder({
                     key={p.key}
                     type="button"
                     onClick={() => setPolarity(p.key)}
-                    className={`flex h-8 w-8 items-center justify-center rounded-md border transition-[color,background-color,border-color] duration-200 ${
+                    className={`rounded-ui-sm flex h-8 w-8 items-center justify-center border transition-[color,background-color,border-color] duration-200 ${
                       active
                         ? 'border-accent bg-accent-weak'
                         : 'border-glass-border bg-glass-hover hover:border-glass-border-hover'
@@ -262,7 +262,7 @@ export function RivenBuilder({
                 <SelectDropdown
                   id={`riven-stat-${i}`}
                   className="flex-1"
-                  triggerClassName="form-input select-dropdown-trigger flex w-full cursor-pointer items-center justify-between gap-2 py-2 text-left text-xs disabled:cursor-not-allowed disabled:opacity-50"
+                  triggerClassName="form-input select-dropdown-trigger flex w-full cursor-pointer items-center justify-between gap-[var(--gap-icon)] text-left text-xs disabled:cursor-not-allowed disabled:opacity-50"
                   value={stat.stat}
                   options={[
                     { value: '', label: 'None' },
