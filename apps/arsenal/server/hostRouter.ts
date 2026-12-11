@@ -112,7 +112,7 @@ export function createArsenalHostApp(options: HostRouterOptions): Express {
 
   const defaultApp: MountedAppId = options.defaultApp ?? 'codex';
   const hostMap = options.hostMap ?? {};
-  const allowHeaderOverride = options.allowHeaderOverride ?? true;
+  const allowHeaderOverride = options.allowHeaderOverride ?? false;
 
   app.get('/healthz', (_req, res) => {
     res.json({ ok: true, service: 'arsenal', apps: MOUNTED_APP_IDS });

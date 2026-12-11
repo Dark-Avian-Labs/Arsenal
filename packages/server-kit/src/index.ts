@@ -50,7 +50,6 @@ export {
   type ServerEnv,
   type ServerEnvOptions,
 } from './env/loadEnv.ts';
-export { handleDalAppNavProxy } from './http/dalAppNavProxy.ts';
 export { createAppHelmet } from './http/helmetCsp.ts';
 export { getRequestId, requestIdMiddleware, sanitizeRequestId } from './http/requestId.ts';
 export { timingSafeEqualString } from './http/timingSafeEqual.ts';

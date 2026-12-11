@@ -33,7 +33,8 @@ async function main(): Promise<void> {
   // 1. Configure shared paths and isolate sub-app env BEFORE importing any sub-app.
   applyUnifiedSubAppEnv();
 
-  // 2. Dynamically import all 4 sub-app server factories & lifecycle hooks (compiled JS in prod).
+  // 2. Import sub-app factories. Production resolves the dist build. The dev host passes
+  //    --conditions=development so this process loads the TypeScript source instead.
   const [
     codexAppMod,
     codexInitMod,

@@ -165,6 +165,19 @@ describe('createApp', () => {
     });
   });
 
+  it('serves the built client in development', async () => {
+    const { app } = makeApp({ nodeEnv: 'development' });
+    const clientDir = path.join(root, 'dist', 'client');
+    fs.mkdirSync(clientDir, { recursive: true });
+    fs.writeFileSync(path.join(clientDir, 'index.html'), '<!doctype html><html><body>dev</body></html>');
+
+    await withServer(app, async (baseUrl) => {
+      const spa = await fetch(`${baseUrl}/warframe`);
+      expect(spa.status).toBe(200);
+      expect(await spa.text()).toContain('<body>dev</body>');
+    });
+  });
+
   it('refuses to start in production when secureCookies is on without trustProxy, or without appId', () => {
     expect(() => makeApp({ nodeEnv: 'production', secureCookies: true, trustProxy: false })).toThrow(/TRUST_PROXY/);
 

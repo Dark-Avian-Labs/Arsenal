@@ -35,6 +35,7 @@ describe('createArsenalHostApp', () => {
   const hostApp = createArsenalHostApp({
     appVersion: '2.0.0',
     trustProxy: true,
+    allowHeaderOverride: true,
     hostMap: parseHostMapEnv('{"Custom.Example.Com:8443":"outfitter","bad.host":"unknown"}'),
     apps: {
       codex: stubApp('codex'),
@@ -98,6 +99,23 @@ describe('createArsenalHostApp', () => {
       .set('X-Arsenal-App', 'armory');
     expect(spoofedHeader.status).toBe(200);
     expect(spoofedHeader.body).toEqual({ app: 'codex' });
+
+    const defaultOff = createArsenalHostApp({
+      appVersion: '2.0.0',
+      trustProxy: false,
+      apps: {
+        codex: stubApp('codex'),
+        armory: stubApp('armory'),
+        outfitter: stubApp('outfitter'),
+        'budget-planner': stubApp('budget-planner'),
+      },
+    });
+    const omitted = await request(defaultOff)
+      .get('/ping')
+      .set('Host', 'codex.darkavianlabs.com')
+      .set('X-Arsenal-App', 'armory');
+    expect(omitted.status).toBe(200);
+    expect(omitted.body).toEqual({ app: 'codex' });
   });
 
   it('honors comma-separated X-Forwarded-Host when trustProxy is true and X-Arsenal-App when allowed', async () => {

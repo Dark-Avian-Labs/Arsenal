@@ -17,11 +17,13 @@
   "exports": {
     "./package.json": "./package.json",
     "./server": {
+      "development": "./server/app.ts",
       "types": "./server/app.ts",
       "import": "./dist/server/server/app.js",
       "default": "./dist/server/server/app.js"
     },
     "./db": {
+      "development": "./server/db/connection.ts",
       "types": "./server/db/connection.ts",
       "import": "./dist/server/server/db/connection.js",
       "default": "./dist/server/server/db/connection.js"

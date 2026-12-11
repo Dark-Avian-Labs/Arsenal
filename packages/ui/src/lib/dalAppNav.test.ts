@@ -1,79 +1,33 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import {
-  appIdsMatch,
-  isSentinelAdmin,
-  loadDalAppNav,
-  parseDalAppNavDocument,
-  visibleDalAppNavApps,
-} from './dalAppNav.js';
+import { appIdsMatch, dalAppHref, dalAppNavEntries, isSentinelAdmin, visibleDalAppNavApps } from './dalAppNav.js';
 
-describe('loadDalAppNav cache', () => {
-  const doc = { version: 1, updatedAt: 'x', apps: [] };
+describe('dalAppHref', () => {
+  it('swaps the subdomain and keeps the port on a local host', () => {
+    expect(dalAppHref('armory', { protocol: 'http:', hostname: 'codex.localhost', port: '3106' })).toBe(
+      'http://armory.localhost:3106',
+    );
+    expect(
+      dalAppHref('budget', {
+        protocol: 'https:',
+        hostname: 'codex.darkavianlabs.com',
+        port: '',
+      }),
+    ).toBe('https://budget.darkavianlabs.com');
+  });
 
-  function stubStorage(fetchedAt: number) {
-    const store = new Map([['dal.app-nav.cache.v2', JSON.stringify({ fetchedAt, document: doc })]]);
-    vi.stubGlobal('localStorage', {
-      getItem: (key: string) => store.get(key) ?? null,
-      setItem: (key: string, value: string) => store.set(key, value),
-    });
-  }
-
-  afterEach(() => vi.unstubAllGlobals());
-
-  it('skips the network while fresh and refreshes in the background when stale', async () => {
-    const fetchMock = vi.fn(async () => Response.json({ ...doc, updatedAt: 'y' }));
-    vi.stubGlobal('fetch', fetchMock);
-
-    stubStorage(Date.now() - 60_000);
-    expect(await loadDalAppNav()).toEqual(doc);
-    expect(fetchMock).not.toHaveBeenCalled();
-
-    stubStorage(Date.now() - 25 * 60 * 60 * 1000);
-    expect(await loadDalAppNav()).toEqual(doc);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+  it('uses the public domain when the current host has no app subdomain', () => {
+    expect(dalAppHref('codex', { protocol: 'http:', hostname: '127.0.0.1', port: '3001' })).toBe(
+      'https://codex.darkavianlabs.com',
+    );
   });
 });
 
-describe('parseDalAppNavDocument', () => {
-  it('accepts a valid catalog', () => {
-    const parsed = parseDalAppNavDocument({
-      version: 1,
-      updatedAt: '2026-01-01T00:00:00.000Z',
-      apps: [
-        {
-          id: 'codex',
-          name: 'Codex',
-          icon: 'menu_book',
-          href: 'https://codex.darkavianlabs.com',
-        },
-      ],
-    });
-
-    expect(parsed).toEqual({
-      version: 1,
-      updatedAt: '2026-01-01T00:00:00.000Z',
-      apps: [
-        {
-          id: 'codex',
-          name: 'Codex',
-          icon: 'menu_book',
-          href: 'https://codex.darkavianlabs.com',
-        },
-      ],
-    });
-  });
-
-  it('rejects missing version, bad href, or non-array apps', () => {
-    expect(parseDalAppNavDocument({ version: 2, updatedAt: 'x', apps: [] })).toBeNull();
-    expect(
-      parseDalAppNavDocument({
-        version: 1,
-        updatedAt: 'x',
-        apps: [{ id: 'a', name: 'A', icon: 'home', href: 'javascript:alert(1)' }],
-      }),
-    ).toBeNull();
-    expect(parseDalAppNavDocument({ version: 1, updatedAt: 'x', apps: 'nope' })).toBeNull();
+describe('dalAppNavEntries', () => {
+  it('lists the fleet, with Sentinel last', () => {
+    const apps = dalAppNavEntries({ protocol: 'https:', hostname: 'codex.darkavianlabs.com', port: '' });
+    expect(apps.map((app) => app.id)).toEqual(['codex', 'armory', 'outfitter', 'budget-planner', 'sentinel']);
+    expect(apps.find((app) => app.id === 'sentinel')?.href).toBe('https://sentinel.darkavianlabs.com');
   });
 });
 
@@ -86,26 +40,18 @@ describe('appIdsMatch', () => {
 });
 
 describe('visibleDalAppNavApps', () => {
-  const apps = [
-    {
-      id: 'codex',
-      name: 'Codex',
-      icon: 'menu_book',
-      href: 'https://codex.darkavianlabs.com',
-    },
-    {
-      id: 'Sentinel',
-      name: 'Sentinel',
-      icon: 'monitor_heart',
-      href: 'https://sentinel.darkavianlabs.com',
-    },
-  ];
+  const apps = dalAppNavEntries({ protocol: 'https:', hostname: 'codex.darkavianlabs.com', port: '' });
 
   it('drops Sentinel unless the account is a Sentinel admin', () => {
     expect(isSentinelAdmin({ apps: { Sentinel: 'admin' } })).toBe(true);
     expect(isSentinelAdmin({ apps: { codex: 'admin' } })).toBe(false);
     expect(isSentinelAdmin(undefined)).toBe(false);
-    expect(visibleDalAppNavApps(apps, false).map((app) => app.id)).toEqual(['codex']);
-    expect(visibleDalAppNavApps(apps, true)).toHaveLength(2);
+    expect(visibleDalAppNavApps(apps, false).map((app) => app.id)).toEqual([
+      'codex',
+      'armory',
+      'outfitter',
+      'budget-planner',
+    ]);
+    expect(visibleDalAppNavApps(apps, true)).toHaveLength(5);
   });
 });

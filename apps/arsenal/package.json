@@ -14,7 +14,7 @@
   "type": "module",
   "scripts": {
     "start": "node server/index.ts",
-    "dev": "node --watch server/index.ts",
+    "dev": "node scripts/dev-host.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "build": "pnpm run typecheck && node scripts/build.mjs",
     "test": "vitest run"

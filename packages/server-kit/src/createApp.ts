@@ -5,7 +5,6 @@ import express, { type Express, type RequestHandler, type Router } from 'express
 import { rateLimit } from 'express-rate-limit';
 
 import { clerkMiddleware, rejectCrossSiteWrites } from './auth/middleware.ts';
-import { handleDalAppNavProxy } from './http/dalAppNavProxy.ts';
 import { createAppHelmet } from './http/helmetCsp.ts';
 import { getRequestId, requestIdMiddleware } from './http/requestId.ts';
 import { log } from './logger.ts';
@@ -134,16 +133,14 @@ export function createApp(options: CreateAppOptions): AppBundle {
   app.get('/favicon.png', staticAssetLimiter, sendFavicon);
   app.get('/favicon.ico', staticAssetLimiter, sendFavicon);
 
-  if (options.nodeEnv !== 'development') {
-    app.use(
-      '/assets',
-      staticAssetLimiter,
-      express.static(path.join(clientDir, 'assets'), {
-        maxAge: '1y',
-        immutable: true,
-      }),
-    );
-  }
+  app.use(
+    '/assets',
+    staticAssetLimiter,
+    express.static(path.join(clientDir, 'assets'), {
+      maxAge: '1y',
+      immutable: true,
+    }),
+  );
 
   app.use(clerkMiddleware());
   options.mount?.(app);
@@ -191,10 +188,6 @@ export function createApp(options: CreateAppOptions): AppBundle {
     res.json({ version: options.appVersion });
   });
 
-  app.get('/api/dal-app-nav', (req, res) => {
-    void handleDalAppNavProxy(req, res);
-  });
-
   const apiRouter = express.Router();
   if (writeLimiter) {
     app.use('/api', (req, res, next) => {
@@ -216,44 +209,42 @@ export function createApp(options: CreateAppOptions): AppBundle {
     res.redirect(options.legalPageUrl);
   });
 
-  if (options.nodeEnv !== 'development') {
-    const clientIndexPath = path.join(clientDir, 'index.html');
-    let clientBuildPresent = fs.existsSync(clientIndexPath);
-    if (!clientBuildPresent && options.nodeEnv === 'production') {
-      log('warn', 'Client build missing; page routes return 503 until `pnpm run build` runs.', {
-        clientIndexPath,
-      });
-    }
+  const clientIndexPath = path.join(clientDir, 'index.html');
+  let clientBuildPresent = fs.existsSync(clientIndexPath);
+  if (!clientBuildPresent && options.nodeEnv === 'production') {
+    log('warn', 'Client build missing; page routes return 503 until `pnpm run build` runs.', {
+      clientIndexPath,
+    });
+  }
 
-    const spaFallback: RequestHandler = (req, res, next) => {
-      if (req.method !== 'GET' && req.method !== 'HEAD') {
-        next();
+  const spaFallback: RequestHandler = (req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      next();
+      return;
+    }
+    if (!clientBuildPresent) {
+      clientBuildPresent = fs.existsSync(clientIndexPath);
+      if (!clientBuildPresent) {
+        res.status(503).json({ error: 'Client build missing. Run `pnpm run build` first.' });
         return;
       }
-      if (!clientBuildPresent) {
-        clientBuildPresent = fs.existsSync(clientIndexPath);
-        if (!clientBuildPresent) {
-          res.status(503).json({ error: 'Client build missing. Run `pnpm run build` first.' });
-          return;
-        }
-      }
-      res.setHeader('Cache-Control', 'no-cache');
-      res.sendFile('index.html', { root: clientDir });
-    };
+    }
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile('index.html', { root: clientDir });
+  };
 
-    app.use(
-      express.static(clientDir, {
-        maxAge: '1h',
-        index: false,
-        setHeaders: (res, filePath) => {
-          if (filePath.endsWith('index.html')) {
-            res.setHeader('Cache-Control', 'no-cache');
-          }
-        },
-      }),
-      spaFallback,
-    );
-  }
+  app.use(
+    express.static(clientDir, {
+      maxAge: '1h',
+      index: false,
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('index.html')) {
+          res.setHeader('Cache-Control', 'no-cache');
+        }
+      },
+    }),
+    spaFallback,
+  );
 
   app.use(
     (err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
