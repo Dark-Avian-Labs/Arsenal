@@ -59,7 +59,7 @@ export function ValenceBonusPanel({ value, onChange, readOnly = false }: Valence
               title={el}
               disabled={readOnly}
               onClick={() => selectElement(el)}
-              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded border transition-colors ${
+              className={`rounded-ui-sm flex h-7 w-7 shrink-0 items-center justify-center border transition-colors ${
                 active
                   ? 'border-accent bg-accent/15 ring-accent/40 ring-1'
                   : 'border-white/10 bg-black/20 hover:border-white/25'

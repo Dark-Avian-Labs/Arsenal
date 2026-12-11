@@ -242,7 +242,7 @@ function AvatarStats({
         <img
           src={`/images${avatar.image_path}`}
           alt={avatar.name}
-          className="mx-auto mb-3 h-24 w-24 rounded-lg object-cover"
+          className="rounded-ui mx-auto mb-3 h-24 w-24 object-cover"
           onError={(e) => {
             (e.target as HTMLImageElement).style.display = 'none';
           }}
@@ -597,7 +597,7 @@ function WeaponStats({
         <img
           src={`/images${weapon.image_path}`}
           alt={weapon.name}
-          className="mx-auto mb-3 h-24 w-24 rounded-lg object-cover"
+          className="rounded-ui mx-auto mb-3 h-24 w-24 object-cover"
           onError={(e) => {
             (e.target as HTMLImageElement).style.display = 'none';
           }}
@@ -767,7 +767,7 @@ function DpsInfoTip({ isMelee }: { isMelee: boolean }) {
         createPortal(
           <div
             ref={tooltipRef}
-            className="border-glass-border text-muted fixed z-[9999] w-52 rounded-lg border bg-black/40 p-2.5 text-[10px] leading-snug shadow-2xl backdrop-blur-xl"
+            className="border-glass-border text-muted rounded-ui fixed z-[9999] w-52 border bg-black/40 px-[var(--pad-field-x)] py-[var(--pad-field-y)] text-[10px] leading-snug shadow-2xl backdrop-blur-xl"
             style={{
               top: pos.top,
               left: pos.left,

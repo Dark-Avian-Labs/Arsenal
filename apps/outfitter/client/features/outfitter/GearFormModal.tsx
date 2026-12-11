@@ -396,7 +396,7 @@ export function GearFormModal({
                 <div
                   key={index}
                   data-substat-index={index}
-                  className={`grid grid-cols-[1.75rem_1fr_6rem] items-end gap-2 rounded-[var(--radius-ui-sm)]${
+                  className={`grid grid-cols-[1.75rem_1fr_6rem] items-end gap-2 rounded-ui-sm${
                     dragOver === index && dragFrom !== index
                       ? ' ring-1 ring-[var(--color-accent)]'
                       : ''
@@ -482,7 +482,7 @@ export function GearFormModal({
         ) : null}
         {duplicateWarned && duplicate ? (
           <p
-            className="mt-3 rounded-lg border border-[var(--color-warning)] bg-[color-mix(in_oklab,var(--color-warning)_14%,transparent)] px-3 py-2 text-sm"
+            className="rounded-ui mt-3 border-[length:var(--border-ui)] border-[var(--color-warning)] bg-[color-mix(in_oklab,var(--color-warning)_14%,transparent)] px-[var(--pad-field-x)] py-[var(--pad-field-y)] text-sm"
             role="status"
           >
             A piece with the same type, set, and stats already exists. Save anyway to keep a copy.

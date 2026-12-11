@@ -37,7 +37,7 @@ export function BuildDescriptionPanel({
           onChange={(e) => onChange(e.target.value)}
           placeholder="Notes for this build…"
           spellCheck
-          className="border-glass-border bg-glass/40 text-foreground placeholder:text-muted/50 focus:border-accent/50 focus:ring-accent/30 min-h-[6rem] flex-1 resize-none rounded-lg border px-3 py-2 text-sm leading-relaxed outline-none focus:ring-1"
+          className="border-glass-border bg-glass/40 text-foreground placeholder:text-muted/50 focus:border-accent/50 focus:ring-accent/30 rounded-ui min-h-[6rem] flex-1 resize-none border px-[var(--pad-field-x)] py-[var(--pad-field-y)] text-sm leading-relaxed outline-none focus:ring-1"
           aria-label="Notes"
         />
       )}

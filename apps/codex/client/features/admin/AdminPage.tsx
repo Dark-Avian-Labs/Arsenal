@@ -239,7 +239,7 @@ export function AdminPage() {
 
   if (!isAdmin) {
     return (
-      <section className="glass-shell rounded-2xl p-6">
+      <section className="glass-shell p-6">
         <h1 className="mb-2 text-2xl font-semibold">Admin</h1>
         <p className="text-muted text-sm">Admin access is required.</p>
       </section>
@@ -247,7 +247,7 @@ export function AdminPage() {
   }
 
   return (
-    <section className="glass-shell space-y-4 rounded-2xl p-6">
+    <section className="glass-shell space-y-4 p-6">
       <h1 className="text-2xl font-semibold">Epic7 Admin: Base Tables</h1>
       {error ? (
         <p className="text-danger text-sm" role="alert">

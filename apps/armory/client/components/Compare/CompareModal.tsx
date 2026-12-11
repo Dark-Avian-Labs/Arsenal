@@ -131,7 +131,7 @@ export function CompareModal({ onClose }: CompareModalProps) {
     <Modal
       open
       onClose={onClose}
-      className="glass-modal-surface max-h-[calc(100vh-6rem)] w-full max-w-4xl overflow-y-auto rounded-xl p-6 shadow-2xl"
+      className="glass-modal-surface max-h-[calc(100vh-6rem)] w-full max-w-4xl overflow-y-auto p-6 shadow-2xl"
       ariaLabelledBy="compare-modal-title"
     >
       <div className="mb-6 flex items-center justify-between">
@@ -140,7 +140,7 @@ export function CompareModal({ onClose }: CompareModalProps) {
         </h2>
         <button
           type="button"
-          className="text-muted hover:text-foreground flex items-center justify-center rounded p-1 transition-colors"
+          className="text-muted hover:text-foreground rounded-ui-sm flex items-center justify-center p-1 transition-colors"
           onClick={onClose}
           aria-label="Close comparison"
         >
@@ -159,7 +159,7 @@ export function CompareModal({ onClose }: CompareModalProps) {
               <img
                 src={`/images${snap.weaponImage}`}
                 alt={snap.weaponName}
-                className="mx-auto mb-2 h-14 w-14 rounded-lg object-cover"
+                className="rounded-ui mx-auto mb-2 h-14 w-14 object-cover"
                 onError={(e) => {
                   (e.target as HTMLImageElement).style.display = 'none';
                 }}
@@ -221,7 +221,7 @@ export function CompareModal({ onClose }: CompareModalProps) {
               return (
                 <div
                   key={elType}
-                  className="grid items-center gap-3 rounded px-2 py-1.5"
+                  className="rounded-ui-sm grid items-center gap-3 px-2 py-1.5"
                   style={{
                     gridTemplateColumns: `160px repeat(${cols}, 1fr)`,
                   }}
@@ -292,7 +292,7 @@ function StatRowView({
 }) {
   return (
     <div
-      className="grid items-center gap-3 rounded px-2 py-1.5 even:bg-white/[0.02]"
+      className="rounded-ui-sm grid items-center gap-3 px-2 py-1.5 even:bg-white/[0.02]"
       style={{ gridTemplateColumns: `160px repeat(${cols}, 1fr)` }}
     >
       <span className="text-muted text-xs">{label}</span>

@@ -38,7 +38,7 @@ function toolToggleClass(active: boolean, variant: 'success' | 'warning'): strin
       : 'border-success bg-success/10 text-success';
   const idleClass =
     'border-glass-border text-muted hover:border-glass-border-hover hover:text-foreground';
-  return `flex items-center justify-center rounded-lg border transition-[color,background-color,border-color] duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${active ? activeClass : idleClass}`;
+  return `flex items-center justify-center rounded-ui border transition-[color,background-color,border-color] duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${active ? activeClass : idleClass}`;
 }
 
 export function CapacityBar({
@@ -198,7 +198,7 @@ export function CapacityBar({
             {onBuildVisibilityChange && (
               <SelectDropdown
                 className="w-24"
-                triggerClassName="form-input select-dropdown-trigger flex h-[22px] w-full cursor-pointer items-center justify-between gap-1 px-2 py-0 text-left text-[10px] disabled:cursor-not-allowed disabled:opacity-50"
+                triggerClassName="form-input select-dropdown-trigger flex w-full cursor-pointer items-center justify-between gap-[var(--gap-icon)] px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-left text-[10px] disabled:cursor-not-allowed disabled:opacity-50"
                 value={buildVisibility}
                 options={VISIBILITY_OPTIONS}
                 onChange={(v) => onBuildVisibilityChange(v as BuildVisibility)}
@@ -214,7 +214,7 @@ export function CapacityBar({
                 aria-pressed={formaMode}
                 aria-label="Forma mode"
                 title="Forma mode"
-                className={`${toolToggleClass(!!formaMode, 'warning')} gap-1 px-2 py-0.5 text-[10px]`}
+                className={`${toolToggleClass(!!formaMode, 'warning')} gap-[var(--gap-icon)] px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-[10px]`}
               >
                 <img src="/icons/forma.png" alt="" className="h-3.5 w-3.5 object-contain" />
                 Forma

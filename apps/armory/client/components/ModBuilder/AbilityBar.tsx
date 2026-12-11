@@ -187,7 +187,7 @@ export function AbilityBar({
           <button
             type="button"
             onClick={handleRemoveHelminth}
-            className="border-danger/30 text-danger hover:bg-danger/10 ml-2 rounded-lg border px-2 py-1 text-[10px] transition-[color,background-color,border-color] duration-200"
+            className="border-danger/30 text-danger hover:bg-danger/10 rounded-ui ml-2 border px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-[10px] transition-[color,background-color,border-color] duration-200"
           >
             Reset
           </button>

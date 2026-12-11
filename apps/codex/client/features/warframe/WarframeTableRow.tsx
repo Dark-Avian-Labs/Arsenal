@@ -112,7 +112,7 @@ export const WarframeTableRow = memo(function WarframeTableRow({
           {row.orphaned ? (
             <button
               type="button"
-              className="text-muted hover:text-danger inline-flex shrink-0 items-center justify-center rounded p-0.5 transition-colors"
+              className="text-muted hover:text-danger rounded-ui-sm inline-flex shrink-0 items-center justify-center p-0.5 transition-colors"
               onClick={() => {
                 void onDeleteOrphanRow(row);
               }}
@@ -140,7 +140,7 @@ export const WarframeTableRow = memo(function WarframeTableRow({
                     type="button"
                     className={`status-btn helminth-btn ${
                       levelMaxed ? 'yes' : 'empty'
-                    } min-w-[82px] px-2 py-1 text-xs`}
+                    } min-w-[82px] px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-xs`}
                     onMouseDown={(event) => {
                       const rect = event.currentTarget.getBoundingClientRect();
                       const direction: 1 | -1 = event.clientY < rect.top + rect.height / 2 ? 1 : -1;
@@ -239,7 +239,7 @@ export const WarframeTableRow = memo(function WarframeTableRow({
                       type="button"
                       className={`status-btn helminth-btn ${
                         !enabled ? 'unavailable' : levelMaxed ? 'yes' : 'empty'
-                      } min-w-[82px] px-2 py-1 text-xs`}
+                      } min-w-[82px] px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-xs`}
                       disabled={!enabled}
                       onMouseDown={(event) => {
                         const rect = event.currentTarget.getBoundingClientRect();
@@ -293,7 +293,7 @@ export const WarframeTableRow = memo(function WarframeTableRow({
                       type="button"
                       className={`status-btn helminth-btn ${
                         !enabled ? 'unavailable' : valenceMaxed ? 'yes' : 'empty'
-                      } min-w-[82px] px-2 py-1 text-xs`}
+                      } min-w-[82px] px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-xs`}
                       disabled={!enabled}
                       onMouseDown={(event) => {
                         const rect = event.currentTarget.getBoundingClientRect();
@@ -368,7 +368,7 @@ export const WarframeTableRow = memo(function WarframeTableRow({
                       <button
                         key={`${row.id}-${key}`}
                         type="button"
-                        className={`${advancedToggleClass(checked, interactive, lockedActive)} min-w-[82px] px-2 py-1 text-xs`}
+                        className={`${advancedToggleClass(checked, interactive, lockedActive)} min-w-[82px] px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-xs`}
                         disabled={!interactive}
                         tabIndex={lockedActive ? -1 : undefined}
                         onClick={() => {

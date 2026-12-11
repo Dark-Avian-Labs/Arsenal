@@ -8,7 +8,7 @@ export function WorAdminPage() {
 
   if (!isAdmin) {
     return (
-      <section className="rounded-2xl border border-[var(--color-glass-border)] bg-[var(--color-glass)] p-6">
+      <section className="rounded-ui-lg border border-[var(--color-glass-border)] bg-[var(--color-glass)] p-6">
         <h1 className="mb-2 text-2xl font-semibold">Watcher of Realms Admin</h1>
         <p className="text-muted text-sm">Admin access is required.</p>
       </section>

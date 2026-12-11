@@ -8,7 +8,7 @@ export function AtragraphModsToggle() {
   return (
     <button
       type="button"
-      className="user-menu-item flex items-center justify-between gap-2 text-left"
+      className="user-menu-item flex items-center justify-between text-left"
       role="menuitemcheckbox"
       aria-checked={atragraphModsEnabled}
       onMouseDown={(event) => event.stopPropagation()}

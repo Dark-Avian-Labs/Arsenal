@@ -203,8 +203,8 @@ function CodexCatalogSyncAdmin() {
         ref={logContainerRef}
         className={
           expandLog
-            ? 'min-h-48 flex-1 overflow-y-auto rounded-lg border border-[var(--color-glass-border)] bg-black/20 p-3 font-mono text-xs leading-relaxed'
-            : 'max-h-48 overflow-y-auto rounded-lg border border-[var(--color-glass-border)] bg-black/20 p-3 font-mono text-xs leading-relaxed'
+            ? 'rounded-ui min-h-48 flex-1 overflow-y-auto border border-[var(--color-glass-border)] bg-black/20 p-3 font-mono text-xs leading-relaxed'
+            : 'rounded-ui max-h-48 overflow-y-auto border border-[var(--color-glass-border)] bg-black/20 p-3 font-mono text-xs leading-relaxed'
         }
       >
         {lines.length === 0 ? (

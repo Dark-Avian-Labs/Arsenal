@@ -16,17 +16,17 @@ function PerkRow({ option, onClick }: { option: IncarnonPerkOption; onClick: () 
     <button
       type="button"
       onClick={onClick}
-      className="border-glass-border hover:border-glass-border-hover hover:bg-glass-hover flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-[color,background-color,border-color] duration-200"
+      className="border-glass-border hover:border-glass-border-hover hover:bg-glass-hover rounded-ui flex w-full items-start gap-[var(--gap-icon)] border px-[var(--pad-menu-x)] py-[var(--pad-menu-y)] text-left transition-[color,background-color,border-color] duration-200"
     >
       {option.imagePath ? (
         <img
           src={`/images${option.imagePath}`}
           alt=""
-          className="invert-on-light h-10 w-10 shrink-0 rounded-lg object-contain"
+          className="invert-on-light rounded-ui h-10 w-10 shrink-0 object-contain"
           draggable={false}
         />
       ) : (
-        <div className="bg-glass text-muted/40 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-sm font-bold">
+        <div className="bg-glass text-muted/40 rounded-ui flex h-10 w-10 shrink-0 items-center justify-center text-sm font-bold">
           {option.name.charAt(0)}
         </div>
       )}
@@ -60,7 +60,7 @@ export function IncarnonPickerPanel({
         <button
           type="button"
           onClick={onClose}
-          className="border-glass-border text-muted hover:bg-glass-hover hover:text-foreground rounded-lg border px-2.5 py-1 text-xs transition-[color,background-color,border-color] duration-200"
+          className="border-glass-border text-muted hover:bg-glass-hover hover:text-foreground rounded-ui border px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-xs transition-[color,background-color,border-color] duration-200"
         >
           Back to Mods
         </button>
@@ -75,9 +75,9 @@ export function IncarnonPickerPanel({
           <button
             type="button"
             onClick={onTurnOff}
-            className="border-glass-border hover:border-glass-border-hover hover:bg-glass-hover flex w-full items-start gap-3 rounded-lg border border-dashed p-3 text-left transition-[color,background-color,border-color] duration-200"
+            className="border-glass-border hover:border-glass-border-hover hover:bg-glass-hover rounded-ui flex w-full items-start gap-[var(--gap-icon)] border border-dashed px-[var(--pad-menu-x)] py-[var(--pad-menu-y)] text-left transition-[color,background-color,border-color] duration-200"
           >
-            <div className="text-muted flex h-10 w-10 shrink-0 items-center justify-center rounded-lg">
+            <div className="text-muted rounded-ui flex h-10 w-10 shrink-0 items-center justify-center">
               <MaterialSymbol name="hide_source" style={{ fontSize: 24 }} />
             </div>
             <div className="min-w-0 pt-0.5">

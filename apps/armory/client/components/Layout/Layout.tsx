@@ -61,7 +61,7 @@ function isCompactModBuilderRoute(pathname: string): boolean {
 }
 
 function getNavLinkClass(isActive: boolean): string {
-  return `header-link inline-flex items-center gap-1.5 ${isActive ? 'active' : ''}`;
+  return `header-link inline-flex items-center ${isActive ? 'active' : ''}`;
 }
 
 export function Layout() {
@@ -298,7 +298,7 @@ export function Layout() {
               ) : null}
             </nav>
             <button
-              className="btn btn-accent inline-flex items-center gap-1.5 text-sm"
+              className="btn btn-accent inline-flex items-center text-sm"
               type="button"
               onClick={() => setShowAddBuild(true)}
             >

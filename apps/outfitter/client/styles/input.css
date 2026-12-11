@@ -43,7 +43,6 @@
   .select-dropdown-item {
     display: flex;
     align-items: center;
-    gap: 8px;
     color: var(--color-foreground);
   }
 
@@ -77,9 +76,9 @@ html.ui-acrylic .table-container {
   gap: 4px;
   align-items: center;
   background: var(--color-glass);
-  border: 1px solid var(--color-glass-border);
+  border: var(--border-ui) solid var(--color-glass-border);
   border-radius: var(--radius-ui);
-  padding: 4px 12px;
+  padding: var(--pad-control-sm-y) var(--pad-field-x);
   font-size: 14px;
 }
 
@@ -90,7 +89,7 @@ html.ui-acrylic .table-container {
   flex-shrink: 0;
 }
 
-.filter-group .user-menu-select-trigger {
+html .filter-group .user-menu-select-trigger {
   height: auto;
   border: none;
   background: transparent;
@@ -98,8 +97,8 @@ html.ui-acrylic .table-container {
   border-radius: 0;
 }
 
-.filter-group .user-menu-select-trigger:hover,
-.filter-group .user-menu-select-trigger:focus-visible {
+html .filter-group .user-menu-select-trigger:hover,
+html .filter-group .user-menu-select-trigger:focus-visible {
   border: none;
   background: transparent;
 }
@@ -165,10 +164,10 @@ html.ui-acrylic .table-container {
   display: inline-flex;
   height: 28px;
   align-items: center;
-  gap: 6px;
-  padding: 0 8px;
-  border: 1px solid var(--color-glass-border);
-  border-radius: 0.5rem;
+  gap: var(--gap-icon);
+  padding: 0 var(--pad-control-sm-x);
+  border: var(--border-ui) solid var(--color-glass-border);
+  border-radius: var(--radius-ui);
   font-size: 13px;
   line-height: 1;
   color: var(--color-muted);
@@ -187,7 +186,7 @@ html.ui-acrylic .table-container {
   height: 18px;
   align-items: center;
   justify-content: center;
-  border-radius: 0.25rem;
+  border-radius: var(--radius-ui-sm);
   font-size: 12px;
   font-weight: 700;
   color: color-mix(in oklab, var(--color-muted) 40%, transparent);
@@ -220,7 +219,7 @@ html.ui-acrylic .table-container {
   width: 100%;
   justify-content: flex-start;
   align-items: flex-start;
-  padding: 6px 8px;
+  padding: var(--pad-control-sm-y) var(--pad-control-sm-x);
   white-space: normal;
   text-align: left;
   line-height: 1.25;
@@ -233,8 +232,8 @@ html.ui-acrylic .table-container {
 .table-container {
   position: relative;
   background: var(--color-glass);
-  border: 1px solid var(--color-glass-border);
-  border-radius: 1rem;
+  border: var(--border-ui) solid var(--color-glass-border);
+  border-radius: var(--radius-ui-lg);
   overflow: hidden;
   box-shadow: var(--shadow-panel);
   -webkit-backdrop-filter: blur(12px);
@@ -456,9 +455,9 @@ html.ui-acrylic .table-container {
   position: relative;
   overflow: visible;
   isolation: isolate;
-  border-radius: 6px;
+  border-radius: var(--radius-ui);
   background: color-mix(in oklab, var(--color-danger) 35%, var(--color-surface-300));
-  border: 1px solid color-mix(in oklab, var(--color-danger) 40%, transparent);
+  border: var(--border-ui) solid color-mix(in oklab, var(--color-danger) 40%, transparent);
 }
 
 .gear-tile__clip {
@@ -470,7 +469,7 @@ html.ui-acrylic .table-container {
 
 .gear-tile--ancient,
 .gear-tile--artifact {
-  border: 1px solid var(--color-danger);
+  border: var(--border-ui) solid var(--color-danger);
 }
 
 .gear-tile--variant {
@@ -524,7 +523,7 @@ html.ui-acrylic .table-container {
   z-index: 2;
   box-sizing: border-box;
   padding: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-ui-sm);
   object-fit: cover;
 }
 
@@ -534,7 +533,7 @@ html.ui-acrylic .table-container {
   z-index: 3;
   width: max(18px, 50%);
   height: max(18px, 50%);
-  border: 1px solid var(--color-rarity-gold);
+  border: var(--border-ui) solid var(--color-rarity-gold);
   background: color-mix(in oklab, var(--color-surface-500) 80%, transparent);
 }
 
@@ -739,7 +738,7 @@ html:not(.dark) .gear-tile__overlay--class.invert-on-light {
 .reroll-target {
   outline: 1px solid var(--color-accent);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: var(--radius-ui-sm);
 }
 
 html .gear-hover-card.glass-surface {
@@ -826,10 +825,10 @@ html .gear-hover-card.glass-surface {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.5rem 0.25rem;
-  border-radius: 6px;
-  border: 1px solid var(--color-glass-border);
+  gap: var(--gap-icon);
+  padding: var(--pad-control-sm-y) var(--pad-control-sm-x);
+  border-radius: var(--radius-ui);
+  border: var(--border-ui) solid var(--color-glass-border);
   cursor: pointer;
   opacity: 0.55;
   font-size: 12px;
@@ -947,7 +946,7 @@ html .gear-hover-card.glass-surface {
   width: 100%;
   aspect-ratio: 74 / 110;
   overflow: hidden;
-  border-radius: 0.45rem;
+  border-radius: var(--radius-ui-lg);
   background: color-mix(in oklab, var(--color-foreground) 8%, var(--color-glass));
 }
 
@@ -1155,7 +1154,7 @@ html .gear-piece-card.glass-surface {
   right: 2px;
   z-index: 2;
   padding: 0.12rem 0.28rem 0.14rem;
-  border-radius: 0.3rem;
+  border-radius: var(--radius-ui-sm);
   background: oklch(12% 0.02 260 / 0.92);
   font-size: 1.15rem;
   line-height: 1;

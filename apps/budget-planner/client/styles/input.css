@@ -76,7 +76,7 @@
 
   .modal {
     background: var(--color-surface-modal);
-    border: 1px solid var(--color-glass-border);
+    border: var(--border-ui) solid var(--color-glass-border);
     border-radius: var(--radius-ui-lg);
     padding: 24px;
     width: min(100%, 28rem);
@@ -117,6 +117,11 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+}
+
+.user-menu-select-trigger,
+.user-menu-select-trigger > span {
+  gap: var(--gap-icon);
 }
 
 .entry-row__name {

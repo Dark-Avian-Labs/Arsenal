@@ -148,7 +148,7 @@ function SyncFromArmoryReportBody({
 
       {cleanupRemoved > 0 || cleanupReview > 0 ? (
         <div
-          className={`mt-4 rounded-lg border px-3 py-2 text-sm ${
+          className={`rounded-ui mt-4 border px-3 py-2 text-sm ${
             cleanupReview > 0
               ? 'border-warning/40 bg-warning/10'
               : 'border-[var(--color-glass-border)] bg-[var(--color-glass)]'
@@ -470,7 +470,7 @@ export function WarframeAdminPage() {
 
   if (!isAdmin) {
     return (
-      <section className="rounded-2xl border border-[var(--color-glass-border)] bg-[var(--color-glass)] p-6">
+      <section className="rounded-ui-lg border border-[var(--color-glass-border)] bg-[var(--color-glass)] p-6">
         <h1 className="mb-2 text-2xl font-semibold">Warframe Admin</h1>
         <p className="text-muted text-sm">Admin access is required.</p>
       </section>

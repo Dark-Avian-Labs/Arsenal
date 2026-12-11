@@ -2,7 +2,7 @@ import { SelectDropdown, type SelectDropdownOption } from '@dark-avian-labs/ui';
 import { useId } from 'react';
 
 const FORM_TRIGGER_CLASS =
-  'user-menu-select-trigger flex w-full cursor-pointer items-center justify-between gap-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-50';
+  'user-menu-select-trigger flex w-full cursor-pointer items-center justify-between gap-[var(--gap-icon)] text-left text-sm disabled:cursor-not-allowed disabled:opacity-50';
 
 interface FormSelectProps {
   label: string;

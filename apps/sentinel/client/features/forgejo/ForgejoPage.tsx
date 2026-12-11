@@ -282,7 +282,7 @@ export function ForgejoPage() {
             preserveOrder
             buttonAriaLabel="Status"
             onChange={(value) => setStatus(value as (typeof STATUSES)[number])}
-            triggerClassName="user-menu-select-trigger select-dropdown-trigger flex h-10 w-full cursor-pointer items-center justify-between gap-2 text-left text-sm"
+            triggerClassName="user-menu-select-trigger select-dropdown-trigger flex h-10 w-full cursor-pointer items-center justify-between text-left text-sm"
           />
         </div>
         <label className="flex min-w-[10rem] flex-1 flex-col gap-1 text-sm">
