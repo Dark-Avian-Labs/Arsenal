@@ -184,8 +184,8 @@ settings:
 catalogs:
   default:
     '@clerk/express':
-      specifier: ^2.1.105
-      version: 2.1.105
+      specifier: ^2.1.106
+      version: 2.1.106
     '@clerk/react':
       specifier: ^6.20.1
       version: 6.20.1
@@ -238,8 +238,8 @@ catalogs:
       specifier: ^8.7.5
       version: 8.7.5
     helmet:
-      specifier: ^8.3.0
-      version: 8.3.0
+      specifier: ^9.0.0
+      version: 9.0.0
     oxfmt:
       specifier: ^0.82.0
       version: 0.82.0
@@ -306,7 +306,7 @@ importers:
     dependencies:
       '@clerk/express':
         specifier: 'catalog:'
-        version: 2.1.105(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 2.1.106(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@dark-avian-labs/server-kit':
         specifier: workspace:*
         version: link:../../packages/server-kit
@@ -403,7 +403,7 @@ importers:
     dependencies:
       '@clerk/express':
         specifier: 'catalog:'
-        version: 2.1.105(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 2.1.106(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@dark-avian-labs/sentinel-agent':
         specifier: workspace:*
         version: link:../../packages/sentinel-agent
@@ -424,7 +424,7 @@ importers:
         version: 8.7.5(express@5.3.0)
       helmet:
         specifier: 'catalog:'
-        version: 8.3.0
+        version: 9.0.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -521,7 +521,7 @@ importers:
     dependencies:
       '@clerk/express':
         specifier: 'catalog:'
-        version: 2.1.105(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 2.1.106(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@dark-avian-labs/sentinel-agent':
         specifier: workspace:*
         version: link:../../packages/sentinel-agent
@@ -576,7 +576,7 @@ importers:
     dependencies:
       '@clerk/express':
         specifier: 'catalog:'
-        version: 2.1.105(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 2.1.106(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@dark-avian-labs/sentinel-agent':
         specifier: workspace:*
         version: link:../../packages/sentinel-agent
@@ -594,7 +594,7 @@ importers:
         version: 8.7.5(express@5.3.0)
       helmet:
         specifier: 'catalog:'
-        version: 8.3.0
+        version: 9.0.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -688,7 +688,7 @@ importers:
     dependencies:
       '@clerk/express':
         specifier: 'catalog:'
-        version: 2.1.105(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 2.1.106(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@dark-avian-labs/sentinel-agent':
         specifier: workspace:*
         version: link:../../packages/sentinel-agent
@@ -709,7 +709,7 @@ importers:
         version: 8.7.5(express@5.3.0)
       helmet:
         specifier: 'catalog:'
-        version: 8.3.0
+        version: 9.0.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -815,7 +815,7 @@ importers:
     dependencies:
       '@clerk/express':
         specifier: 'catalog:'
-        version: 2.1.105(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 2.1.106(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@dark-avian-labs/sentinel-agent':
         specifier: workspace:*
         version: link:../../packages/sentinel-agent
@@ -833,7 +833,7 @@ importers:
         version: 8.7.5(express@5.3.0)
       helmet:
         specifier: 'catalog:'
-        version: 8.3.0
+        version: 9.0.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -921,7 +921,7 @@ importers:
     dependencies:
       '@clerk/express':
         specifier: 'catalog:'
-        version: 2.1.105(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 2.1.106(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@dark-avian-labs/sentinel-agent':
         specifier: workspace:*
         version: link:../../packages/sentinel-agent
@@ -939,7 +939,7 @@ importers:
         version: 8.7.5(express@5.3.0)
       helmet:
         specifier: 'catalog:'
-        version: 8.3.0
+        version: 9.0.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1067,7 +1067,7 @@ importers:
     dependencies:
       '@clerk/express':
         specifier: 'catalog:'
-        version: 2.1.105(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 2.1.106(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@dark-avian-labs/sentinel-agent':
         specifier: workspace:*
         version: link:../sentinel-agent
@@ -1082,7 +1082,7 @@ importers:
         version: 8.7.5(express@5.3.0)
       helmet:
         specifier: 'catalog:'
-        version: 8.3.0
+        version: 9.0.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1218,16 +1218,12 @@ packages:
     resolution: {integrity: sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==}
     engines: {node: '>=18'}
 
-  '@clerk/backend@3.36.2':
-    resolution: {integrity: sha512-U8HLvzyRc24ZjNKMBemdxthLptF2dvuYWsMh4GcWXvJ7AQ50jkeU2jsTrkm8bogACpyrQxNZGuAASk5J4mVPXg==}
-    engines: {node: '>=20.9.0'}
-
   '@clerk/backend@3.37.0':
     resolution: {integrity: sha512-XrC1mU6YpTd/GR/0wC80x8Z+WSFqdmo2mysIWe5OS4pdXH3U+l/PrCTdLNKp2ffATg+vAeOX19epeqtr+xJWjA==}
     engines: {node: '>=20.9.0'}
 
-  '@clerk/express@2.1.105':
-    resolution: {integrity: sha512-hI8LxUkdJfhmRKT1Vnlh8hloNyKQgpHZiF25WuozRA2jYEonefg0rWBl5jf1EYpfpWAnsZ66xUp/wkmi4kqGpQ==}
+  '@clerk/express@2.1.106':
+    resolution: {integrity: sha512-S3VLk1B2YprO//kP6E2e506LTXj43c/GuaFrNK2E5Ewyo04oa0rxl9MpM95bYTKm5xlwyz7k8UjgykKqWWa+KA==}
     engines: {node: '>=20.9.0'}
     peerDependencies:
       express: ^4.17.0 || ^5.0.0
@@ -2654,9 +2650,9 @@ packages:
     resolution: {integrity: sha512-T2UbfbBEF32wiepXIsMlTW9+dDYC6wMh/t/vYA4tuOMKqWz/n3vr1NFSxQiyP+zk2mXsoMA/i/7qV6LKut1t1A==}
     engines: {node: '>= 0.4'}
 
-  helmet@8.3.0:
-    resolution: {integrity: sha512-Qgpiaws3Sm30Av8Eah6sjMCZZwjlBu+E68rhpCWBshY1lb09HtLwj5GviX0OyQIn+ulUS0iX0AxN5n3tLZzz1w==}
-    engines: {node: '>=18.0.0'}
+  helmet@9.0.0:
+    resolution: {integrity: sha512-qUB7OsI+3U0xCSYLJZE10TwIwG+I87WtJYUhSc/A/uEiWMYW8y425Ey8OODnZXm+P8WCr8qdtWEMHnH2D/bgfg==}
+    engines: {node: '>=22.0.0'}
 
   hoist-non-react-statics@3.3.2:
     resolution: {integrity: sha512-/gGivxi8JPKWNm/W0jSmzcMPpfpPLc3dY/6GxhX2hQ9iGj3aDfklV4ET7NjKpSinLpJ5vafa9iiGIEZg10SfBw==}
@@ -3471,14 +3467,6 @@ snapshots:
 
   '@bcoe/v8-coverage@1.0.2': {}
 
-  '@clerk/backend@3.36.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      '@clerk/shared': 4.53.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      standardwebhooks: 1.1.1
-    transitivePeerDependencies:
-      - react
-      - react-dom
-
   '@clerk/backend@3.37.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@clerk/shared': 4.53.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -3487,9 +3475,9 @@ snapshots:
       - react
       - react-dom
 
-  '@clerk/express@2.1.105(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@clerk/express@2.1.106(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@clerk/backend': 3.36.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@clerk/backend': 3.37.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@clerk/shared': 4.53.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       express: 5.3.0
     transitivePeerDependencies:
@@ -4709,7 +4697,7 @@ snapshots:
     dependencies:
       function-bind: 1.1.2
 
-  helmet@8.3.0: {}
+  helmet@9.0.0: {}
 
   hoist-non-react-statics@3.3.2:
     dependencies:
