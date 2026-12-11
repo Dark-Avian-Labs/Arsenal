@@ -5,64 +5,57 @@ export type DalAppNavEntry = {
   href: string;
 };
 
-export type DalAppNavDocument = {
-  version: 1;
-  updatedAt: string;
-  apps: DalAppNavEntry[];
+type PageLocation = {
+  protocol: string;
+  hostname: string;
+  port: string;
 };
 
-export const DEFAULT_DAL_APP_NAV_URL = '/api/dal-app-nav';
-export const DAL_APP_NAV_UPSTREAM_URL = 'https://darkavianlabs.com/dal-app-nav.json';
+const PUBLIC_DOMAIN = 'darkavianlabs.com';
 
-const CACHE_KEY = 'dal.app-nav.cache.v2';
-const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+/** The fleet. Sentinel is listed here and hidden unless the account is a Sentinel admin. */
+const DAL_APPS = [
+  { id: 'codex', name: 'Codex', icon: 'menu_book', subdomain: 'codex' },
+  { id: 'armory', name: 'Armory', icon: 'shield', subdomain: 'armory' },
+  { id: 'outfitter', name: 'Outfitter', icon: 'checkroom', subdomain: 'outfitter' },
+  {
+    id: 'budget-planner',
+    name: 'BudgetPlanner',
+    icon: 'account_balance_wallet',
+    subdomain: 'budget',
+  },
+  { id: 'sentinel', name: 'Sentinel', icon: 'monitoring', subdomain: 'sentinel' },
+] as const;
 
-type CachePayload = {
-  fetchedAt: number;
-  document: DalAppNavDocument;
-};
-
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0;
+function canSwapHost(hostname: string): boolean {
+  if (hostname.includes(':') || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname)) return false;
+  const labels = hostname.split('.');
+  if (labels.some((label) => label.length === 0)) return false;
+  return labels.length >= 3 || (labels.length === 2 && labels[1] === 'localhost');
 }
 
-function isHttpUrl(value: string): boolean {
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
-  } catch {
-    return false;
+export function dalAppHref(subdomain: string, page: PageLocation): string {
+  if (!canSwapHost(page.hostname)) {
+    return `https://${subdomain}.${PUBLIC_DOMAIN}`;
   }
+  const labels = page.hostname.split('.');
+  labels[0] = subdomain;
+  const port = page.port ? `:${page.port}` : '';
+  return `${page.protocol}//${labels.join('.')}${port}`;
 }
 
-export function parseDalAppNavDocument(raw: unknown): DalAppNavDocument | null {
-  if (raw === null || typeof raw !== 'object') return null;
-  const record = raw as Record<string, unknown>;
-  if (record.version !== 1) return null;
-  if (!isNonEmptyString(record.updatedAt)) return null;
-  if (!Array.isArray(record.apps)) return null;
-
-  const apps: DalAppNavEntry[] = [];
-  for (const item of record.apps) {
-    if (item === null || typeof item !== 'object') return null;
-    const entry = item as Record<string, unknown>;
-    if (!isNonEmptyString(entry.id)) return null;
-    if (!isNonEmptyString(entry.name)) return null;
-    if (!isNonEmptyString(entry.icon)) return null;
-    if (!isNonEmptyString(entry.href) || !isHttpUrl(entry.href.trim())) return null;
-    apps.push({
-      id: entry.id.trim(),
-      name: entry.name.trim(),
-      icon: entry.icon.trim(),
-      href: entry.href.trim(),
-    });
-  }
-
-  return {
-    version: 1,
-    updatedAt: record.updatedAt.trim(),
-    apps,
-  };
+export function dalAppNavEntries(page?: PageLocation): DalAppNavEntry[] {
+  const here =
+    page ??
+    (typeof window === 'undefined'
+      ? { protocol: 'https:', hostname: PUBLIC_DOMAIN, port: '' }
+      : window.location);
+  return DAL_APPS.map((app) => ({
+    id: app.id,
+    name: app.name,
+    icon: app.icon,
+    href: dalAppHref(app.subdomain, here),
+  }));
 }
 
 export function normalizeAppId(id: string): string {
@@ -89,68 +82,4 @@ export function visibleDalAppNavApps(
 ): DalAppNavEntry[] {
   if (showSentinel) return apps;
   return apps.filter((app) => normalizeAppId(app.id) !== 'sentinel');
-}
-
-function readCache(): CachePayload | null {
-  try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (parsed === null || typeof parsed !== 'object') return null;
-    const record = parsed as Record<string, unknown>;
-    if (typeof record.fetchedAt !== 'number') return null;
-    const document = parseDalAppNavDocument(record.document);
-    if (!document) return null;
-    return { fetchedAt: record.fetchedAt, document };
-  } catch {
-    return null;
-  }
-}
-
-function writeCache(document: DalAppNavDocument): void {
-  try {
-    const payload: CachePayload = { fetchedAt: Date.now(), document };
-    localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
-  } catch {}
-}
-
-export function getDalAppNavUrl(): string {
-  const fromEnv =
-    typeof import.meta.env.VITE_DAL_APP_NAV_URL === 'string'
-      ? import.meta.env.VITE_DAL_APP_NAV_URL.trim()
-      : '';
-  return fromEnv.length > 0 ? fromEnv : DEFAULT_DAL_APP_NAV_URL;
-}
-
-export async function loadDalAppNav(): Promise<DalAppNavDocument | null> {
-  const cached = readCache();
-  if (cached) {
-    const age = Date.now() - cached.fetchedAt;
-    if (age < 0 || age >= CACHE_TTL_MS) void refreshDalAppNav().catch(() => {});
-    return cached.document;
-  }
-
-  try {
-    return await refreshDalAppNav();
-  } catch {
-    return null;
-  }
-}
-
-async function refreshDalAppNav(): Promise<DalAppNavDocument> {
-  const response = await fetch(getDalAppNavUrl(), {
-    method: 'GET',
-    credentials: 'omit',
-    headers: { Accept: 'application/json' },
-  });
-  if (!response.ok) {
-    throw new Error(`dal-app-nav HTTP ${response.status}`);
-  }
-  const json: unknown = await response.json();
-  const document = parseDalAppNavDocument(json);
-  if (!document) {
-    throw new Error('dal-app-nav invalid document');
-  }
-  writeCache(document);
-  return document;
 }

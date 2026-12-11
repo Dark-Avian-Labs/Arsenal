@@ -17,21 +17,25 @@
   "exports": {
     "./package.json": "./package.json",
     "./server": {
+      "development": "./server/app.ts",
       "types": "./server/app.ts",
       "import": "./dist/server/server/app.js",
       "default": "./dist/server/server/app.js"
     },
     "./init": {
+      "development": "./server/init.ts",
       "types": "./server/init.ts",
       "import": "./dist/server/server/init.js",
       "default": "./dist/server/server/init.js"
     },
     "./db": {
+      "development": "./server/db/connection.ts",
       "types": "./server/db/connection.ts",
       "import": "./dist/server/server/db/connection.js",
       "default": "./dist/server/server/db/connection.js"
     },
     "./users": {
+      "development": "./server/auth/armoryUsers.ts",
       "types": "./server/auth/armoryUsers.ts",
       "import": "./dist/server/server/auth/armoryUsers.js",
       "default": "./dist/server/server/auth/armoryUsers.js"
@@ -41,7 +45,7 @@
     "build:server": "tsc -p tsconfig.server.build.json",
     "build": "pnpm run typecheck && pnpm run build:server && vite build",
     "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.json --noEmit",
-    "dev": "dotenvx run --strict -f .env.config -f ../arsenal/.env.config.development -f ../arsenal/.env.development -- node --watch server/index.ts",
+    "dev": "dotenvx run --strict -f .env.config -f ../arsenal/.env.config.development -f ../arsenal/.env.development -- node ../../scripts/dev.mjs",
     "dev:client": "vite",
     "start": "node server/index.ts",
     "data:import": "node server/import/runCatalogSync.ts",

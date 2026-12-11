@@ -3,13 +3,13 @@ import path from 'node:path';
 
 const projectRoot = process.cwd();
 
-const apiTarget = process.env.VITE_DEV_API_TARGET?.trim() || 'http://127.0.0.1:3000';
 const vitePort = process.env.VITE_DEV_PORT?.trim() || '5173';
 
 const devEnv = {
   ...process.env,
   NODE_ENV: 'development',
   SECURE_COOKIES: '0',
+  BASE_DOMAIN: process.env.BASE_DOMAIN?.trim() || 'example.com',
 };
 
 const children = [];
@@ -76,10 +76,11 @@ process.on('SIGINT', () => shutdown(0));
 process.on('SIGTERM', () => shutdown(0));
 
 const viteCli = path.join(projectRoot, 'node_modules', 'vite', 'bin', 'vite.js');
+const apiPort = process.env.PORT?.trim() || '3000';
 
-console.log(`[dev] API server target: ${apiTarget}`);
+console.log(`[dev] API server: http://127.0.0.1:${apiPort}`);
 console.log(`[dev] Vite client: http://127.0.0.1:${vitePort}`);
 console.log('[dev] Press Ctrl+C to stop both processes.\n');
 
 start('server', ['--watch', 'server/index.ts']);
-start('client', [viteCli, '--port', vitePort]);
+start('client', [viteCli, '--host', '127.0.0.1', '--port', vitePort]);

@@ -28,6 +28,20 @@ These are not findings.
 
 - A missing CSRF token. Writes need a Bearer header, and a cross-site write returns 403.
 - Empty Clerk keys outside production. The request is signed out.
-- `x-arsenal-app` while `apps/arsenal/server/index.ts` enables `allowHeaderOverride` only outside production. The helper default is true. File that header when a production caller leaves the default on.
+- `x-arsenal-app` while `apps/arsenal/server/index.ts` enables `allowHeaderOverride` only outside production. The helper default is false.
 - A read of a shared catalog. User-specific rows and writes need the session user or an admin gate.
 - Sentinel storing method, route pattern, status class, and latency buckets.
+
+## Local dev and browser sign-in
+
+Seeded dev databases live at `~/.local/share/arsenal-dev/data`. Rows are remapped so User A is the admin account and User B is a regular user. Use that directory for local runs. Never point a process at a production database, and never commit a database.
+
+`pnpm --filter arsenal dev` is the process to test in a browser. It refuses `NODE_ENV=production`. When `ARSENAL_DATA_DIR` is unset and the seeded directory exists, the host uses it. The server decrypts `apps/arsenal/.env.development` with dotenvx, listens on port 3106, and loads app server TypeScript via `--conditions=development`. Production start and PM2 do not pass that flag, so they keep the `dist` build. The dev host rebuilds `@dark-avian-labs/server-kit` first, because that package is always loaded from `dist`. Client edits rebuild `dist/client` in place. `codex.localhost`, `armory.localhost`, `outfitter.localhost`, and `budget.localhost` on that port are Codex, Armory, Outfitter, and BudgetPlanner. There is no extra dev HTTP route. `x-arsenal-app` stays off unless the process is outside production.
+
+A single app is `pnpm --filter <app> dev`. That starts the API and Vite. Codex listens on 3001, Armory on 3002, BudgetPlanner on 3003, Outfitter on 3004. Vite is at `http://127.0.0.1:5173` and proxies `/api` to the API port. The dev script sets `BASE_DOMAIN` to `example.com` when it is missing. The host fills a missing `BASE_DOMAIN` with `darkavianlabs.com`. To point one app at the seeded files, set absolute `*_DB_PATH` values before the command. Codex takes `WARFRAME_DB_PATH`, `WARFRAME_CATALOG_DB_PATH`, `EPIC7_DB_PATH`, `WOR_DB_PATH`, and `WOR_CATALOG_DB_PATH`. Armory takes `ARMORY_DB_PATH`, `USER_DB_PATH` for `builds.db`, and `CODEX_WARFRAME_CATALOG_DB_PATH`. Outfitter takes `OUTFITTER_DB_PATH` and `CODEX_WOR_DB_PATH`. BudgetPlanner reads `BUDGET_DB_PATH`, then `APP_DB_PATH`. The seeded file is `budget.db`. Export `BUDGET_DB_PATH` to that file. A shell `APP_DB_PATH` is replaced by `.env.config`.
+
+`DOTENV_PRIVATE_KEY_DEVELOPMENT` has to be set or the Clerk values stay encrypted.
+
+Playwright sign-in uses `@clerk/testing/playwright`. Call `clerkSetup()`, open a page that loads Clerk, then `clerk.signIn({ page, emailAddress })`. The address is `E2E_CLERK_USER_EMAIL` or `E2E_CLERK_USER_B_EMAIL` from `apps/arsenal/.env.development`. There is no password.
+
+Launch Chromium with `--host-resolver-rules=MAP *.localhost 127.0.0.1`. Cookies are host-only, so sign in again on each subdomain. Use a separate browser context for User A and User B. Do not log tokens, cookies, or ids.

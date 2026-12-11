@@ -1,12 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { isIconName, MaterialSymbol } from '../icons';
-import {
-  appIdsMatch,
-  loadDalAppNav,
-  visibleDalAppNavApps,
-  type DalAppNavEntry,
-} from '../lib/dalAppNav';
+import { appIdsMatch, dalAppNavEntries, visibleDalAppNavApps } from '../lib/dalAppNav';
 import { DalAppNavRail } from './DalAppNavRail';
 import { CLOSED_RAIL_MIN_HEIGHT } from './dalAppNavRailGeometry';
 
@@ -39,27 +34,11 @@ export function DalAppNav({
   currentAppId: string;
   showSentinel?: boolean;
 }) {
-  const [apps, setApps] = useState<DalAppNavEntry[] | null>(null);
   const [open, setOpen] = useState(false);
   const hoverCapable = useHoverCapable();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const handleRef = useRef<HTMLButtonElement | null>(null);
   const collapseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    void loadDalAppNav().then((document) => {
-      if (cancelled) return;
-      if (!document || document.apps.length === 0) {
-        setApps(null);
-        return;
-      }
-      setApps(document.apps);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     return () => {
@@ -88,8 +67,7 @@ export function DalAppNav({
     };
   }, [open]);
 
-  if (!apps) return null;
-  const visibleApps = visibleDalAppNavApps(apps, showSentinel);
+  const visibleApps = visibleDalAppNavApps(dalAppNavEntries(), showSentinel);
   if (visibleApps.length === 0) return null;
 
   const clearCollapseTimer = () => {

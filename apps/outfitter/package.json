@@ -17,16 +17,19 @@
   "exports": {
     "./package.json": "./package.json",
     "./server": {
+      "development": "./server/app.ts",
       "types": "./server/app.ts",
       "import": "./dist/server/server/app.js",
       "default": "./dist/server/server/app.js"
     },
     "./init": {
+      "development": "./server/init.ts",
       "types": "./server/init.ts",
       "import": "./dist/server/server/init.js",
       "default": "./dist/server/server/init.js"
     },
     "./db": {
+      "development": "./server/db/appDb.ts",
       "types": "./server/db/appDb.ts",
       "import": "./dist/server/server/db/appDb.js",
       "default": "./dist/server/server/db/appDb.js"
