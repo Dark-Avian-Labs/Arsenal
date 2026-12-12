@@ -60,9 +60,9 @@ export function OutfitterPage() {
         apiFetch('/api/gear'),
         apiFetch('/api/artifacts'),
       ]);
-      if (!heroesRes.ok) throw new Error('Failed to load heroes. Import the Codex catalog first.');
-      if (!gearRes.ok) throw new Error('Failed to load gear');
-      if (!artifactsRes.ok) throw new Error('Failed to load artifacts');
+      if (!heroesRes.ok) throw new Error('Could not load heroes. Please try again.');
+      if (!gearRes.ok) throw new Error('Could not load gear. Please try again.');
+      if (!artifactsRes.ok) throw new Error('Could not load artifacts. Please try again.');
       const heroesBody = (await heroesRes.json()) as { heroes?: HeroRow[] };
       const gearBody = (await gearRes.json()) as { gear?: GearView[] };
       const artifactsBody = (await artifactsRes.json()) as {

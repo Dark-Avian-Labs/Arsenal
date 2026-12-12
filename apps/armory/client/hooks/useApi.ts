@@ -32,7 +32,9 @@ export function useApi<T>(url: string | null): ApiState<T> {
     apiFetch(url, { signal: controller.signal, cache: 'no-store' })
       .then(async (res) => {
         if (!res.ok) {
-          throw new Error(await readApiErrorMessage(res, `Request failed (${res.status})`));
+          throw new Error(
+            await readApiErrorMessage(res, 'Something went wrong. Please try again.'),
+          );
         }
         return res.json();
       })

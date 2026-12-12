@@ -15,19 +15,15 @@ export function ArtifactSlotsAdminTool() {
   const [editor, setEditor] = useState<EditorTarget | null>(null);
 
   return (
-    <div className="glass-surface space-y-3 p-4">
+    <section className="glass-surface space-y-3 p-4 sm:p-6">
       <div>
-        <h3 className="text-foreground text-sm font-semibold">Artifact slots &amp; polarity</h3>
-        <p className="text-muted mt-1 text-xs">
-          Manual editor for warframes, weapons, and companions when DE/Overframe data is wrong or
-          missing. Does not contact Overframe.
+        <h2 className="text-lg font-semibold">Artifact slots &amp; polarity</h2>
+        <p className="text-muted mt-1 text-sm">
+          Manually edit slots and polarities for warframes, weapons, and companions when the game
+          data is wrong or missing.
         </p>
       </div>
-      <button
-        type="button"
-        className="btn btn-secondary text-sm"
-        onClick={() => setPickerOpen(true)}
-      >
+      <button type="button" className="btn btn-secondary" onClick={() => setPickerOpen(true)}>
         Edit slots / polarity
       </button>
 
@@ -53,6 +49,6 @@ export function ArtifactSlotsAdminTool() {
           onClose={() => setEditor(null)}
         />
       ) : null}
-    </div>
+    </section>
   );
 }

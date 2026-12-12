@@ -247,7 +247,7 @@ export function HomePage() {
           return;
         }
         if (!res.ok) {
-          throw new Error(`Fleet request failed (${res.status})`);
+          throw new Error('Could not load the fleet. Please try again.');
         }
         const data = (await res.json()) as { apps: FleetApp[]; host: HostSnapshot | null };
         if (cancelled) return;
@@ -257,7 +257,9 @@ export function HomePage() {
         setUpdatedAt(Date.now());
       } catch (err: unknown) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to load fleet');
+          setError(
+            err instanceof Error ? err.message : 'Could not load the fleet. Please try again.',
+          );
         }
       }
     }
@@ -325,7 +327,7 @@ export function HomePage() {
       {apps && apps.length === 0 ? (
         <ProcessList
           apps={[]}
-          emptyMessage="No samples yet. Start the PM2 bridge on the server host, or point an in-app agent at /api/ingest."
+          emptyMessage="No samples yet. Apps will appear here once they start reporting."
         />
       ) : null}
       {apps && apps.length > 0 ? (

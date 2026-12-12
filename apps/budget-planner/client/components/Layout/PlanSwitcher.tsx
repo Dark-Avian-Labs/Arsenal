@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 
 import { APP_PATHS, planPath } from '../../app/paths';
+import { SHOW_ALL_PLANS_STATE } from '../../lib/planSelection';
 import type { PlanSummary } from '../../lib/types';
 
 export const PLANS_CHANGED_EVENT = 'budgetplanner:plans-changed';
@@ -43,7 +44,7 @@ export function PlanSwitcher() {
         ...plans.map((plan) => ({ value: plan.id, label: plan.name })),
       ]}
       onChange={(value) => {
-        if (!value) navigate(APP_PATHS.home);
+        if (!value) navigate(APP_PATHS.home, { state: SHOW_ALL_PLANS_STATE });
         else navigate(planPath(value));
       }}
       open={open}

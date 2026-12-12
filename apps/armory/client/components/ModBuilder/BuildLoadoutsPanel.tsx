@@ -23,7 +23,7 @@ export function BuildLoadoutsPanel({ buildId }: { buildId: string }) {
       try {
         const res = await apiFetch(`/api/builds/${buildId}/loadouts`);
         if (!res.ok) {
-          throw new Error(`Failed to load (${res.status})`);
+          throw new Error('Could not load loadouts. Please try again.');
         }
         const body = (await res.json()) as { loadouts?: LoadoutRow[] };
         if (!alive) return;
@@ -31,7 +31,7 @@ export function BuildLoadoutsPanel({ buildId }: { buildId: string }) {
         setError(null);
       } catch (e) {
         if (!alive) return;
-        setError(e instanceof Error ? e.message : 'Failed to load loadouts');
+        setError(e instanceof Error ? e.message : 'Could not load loadouts. Please try again.');
       } finally {
         if (alive) setLoading(false);
       }

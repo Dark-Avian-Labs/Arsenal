@@ -393,7 +393,7 @@ export function Layout() {
                             void clerk.signOut({ redirectUrl: APP_PATHS.home });
                           }}
                         >
-                          Logout
+                          Sign out
                         </button>
                       </>
                     ) : (

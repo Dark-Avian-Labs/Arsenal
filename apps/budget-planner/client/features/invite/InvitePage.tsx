@@ -75,9 +75,7 @@ function InviteInner() {
     <div className="glass-surface mx-auto mt-8 flex max-w-md flex-col gap-4 p-6">
       <h1 className="text-xl font-semibold">{t('invite.acceptTitle')}</h1>
       <p className="text-sm">
-        {t('invite.acceptHint', {
-          role: preview.role === 'editor' ? t('invite.editor') : t('invite.viewer'),
-        })}
+        {t(preview.role === 'editor' ? 'invite.acceptHint_editor' : 'invite.acceptHint_viewer')}
       </p>
       <div className="text-muted text-sm">
         <div className="text-foreground text-base font-medium">{preview.planName}</div>

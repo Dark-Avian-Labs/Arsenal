@@ -24,7 +24,7 @@ async function fetchAllModPages(url: string): Promise<Mod[]> {
     const pageUrl = withPagination(url, PAGE_LIMIT, offset);
     const response = await apiFetch(pageUrl);
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+      throw new Error('Could not load mods. Please try again.');
     }
     const body = (await response.json()) as { items?: Mod[] };
     const items = Array.isArray(body.items) ? body.items : [];
@@ -83,7 +83,8 @@ export function useModCatalog(url: string | null): ModCatalogState {
           setState({
             data: null,
             loading: false,
-            error: error instanceof Error ? error.message : 'Failed to load mods',
+            error:
+              error instanceof Error ? error.message : 'Could not load mods. Please try again.',
           });
         }
       });

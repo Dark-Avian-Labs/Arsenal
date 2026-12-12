@@ -97,8 +97,8 @@ function SyncFromArmoryReportBody({
     <>
       <h2 id="warframe-sync-report-title">Catalog sync complete</h2>
       <p className="text-muted mt-2 text-sm leading-relaxed">
-        Worksheet rows were reconciled against the Warframe catalog database (same item names your
-        tracker uses). Totals below are across all Codex users who own these worksheets.
+        Worksheet rows were reconciled against the latest Warframe catalog. Totals below are across
+        all Codex users who own these worksheets.
       </p>
 
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
@@ -157,8 +157,8 @@ function SyncFromArmoryReportBody({
           <ul className="text-muted mt-1 list-inside list-disc space-y-0.5">
             {cleanupRemoved > 0 ? (
               <li>
-                Removed {cleanupRemoved} duplicate row{cleanupRemoved === 1 ? '' : 's'} that had no
-                progress.
+                Removed {cleanupRemoved} duplicate row
+                {cleanupRemoved === 1 ? '' : 's'} that had no progress.
               </li>
             ) : null}
             {cleanupReview > 0 ? (
@@ -223,7 +223,8 @@ function SyncFromArmoryReportBody({
                         {ws.markedUnavailable.length > 0 ? (
                           <li>
                             <span className="text-[var(--color-foreground)]">
-                              Marked unavailable ({ws.markedUnavailable.length}):
+                              Marked unavailable ({ws.markedUnavailable.length}
+                              ):
                             </span>{' '}
                             {unavailableLine}
                           </li>
@@ -377,7 +378,9 @@ export function WarframeAdminPage() {
 
   const loadPreview = useCallback(async (): Promise<void> => {
     try {
-      const response = await apiFetch('/api/warframe/admin/sync-preview', { method: 'POST' });
+      const response = await apiFetch('/api/warframe/admin/sync-preview', {
+        method: 'POST',
+      });
       if (!response.ok) throw new Error('Failed to load sync preview');
       const body = (await response.json()) as SyncResult;
       setSummary(body.summary ?? null);
@@ -469,7 +472,7 @@ export function WarframeAdminPage() {
 
   if (!isAdmin) {
     return (
-      <section className="rounded-ui-lg border border-[var(--color-glass-border)] bg-[var(--color-glass)] p-6">
+      <section className="glass-shell p-6">
         <h1 className="mb-2 text-2xl font-semibold">Warframe Admin</h1>
         <p className="text-muted text-sm">Admin access is required.</p>
       </section>
@@ -491,15 +494,15 @@ export function WarframeAdminPage() {
         result={lastSyncReport}
         onClose={closeSyncReport}
       />
-      <h1 className="text-2xl font-semibold">Warframe Admin</h1>
-      <p className="text-muted text-sm">
-        The catalog refreshes nightly from the catalog-sync workflow. Preview and sync worksheet
-        rows for each user.
-      </p>
+      <header>
+        <h1 className="text-2xl font-semibold">Warframe Admin</h1>
+        <p className="text-muted mt-1 text-sm">
+          The catalog refreshes nightly. Review pending worksheet changes and sync them for every
+          user.
+        </p>
+      </header>
       <WarframeSyncAdminTool
         onSyncComplete={async (result) => {
-          setSummary(result.summary ?? null);
-          setCleanup(result.cleanup ?? null);
           setLastSyncReport(result);
           setSyncReportOpen(true);
           await handleSyncComplete();
@@ -511,7 +514,8 @@ export function WarframeAdminPage() {
         </p>
       ) : null}
       {summary ? (
-        <div className="sync-summary">
+        <div className="sync-summary" aria-label="Pending worksheet changes">
+          <span className="text-muted">Pending changes</span>
           <span>Added: {summary.added}</span>
           <span>Deleted: {summary.deleted}</span>
           <span>Unavailable: {summary.markedUnavailable}</span>
@@ -520,10 +524,7 @@ export function WarframeAdminPage() {
           {cleanup && cleanup.requiresConfirmation > 0 ? (
             <span>Cleanup Review Needed: {cleanup.requiresConfirmation}</span>
           ) : null}
-          <span className="text-muted">
-            Market links: catalog URLs are written only when you run full &quot;Sync From
-            Catalog&quot; (not this preview).
-          </span>
+          <span className="text-muted">Market links are only refreshed when you run the sync.</span>
         </div>
       ) : null}
       {cleanup && cleanup.requiresConfirmationRows.length > 0 ? (

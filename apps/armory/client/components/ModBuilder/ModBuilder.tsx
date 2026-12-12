@@ -523,7 +523,7 @@ export function ModBuilder() {
       const response = await apiFetch(`/api/builds/${targetBuildId}${shareTokenQuery}`);
       if (!response.ok) {
         if (alive) {
-          setEquipmentLoadError(`Failed to load build (${response.status})`);
+          setEquipmentLoadError('This build could not be loaded.');
         }
         return;
       }
@@ -546,7 +546,7 @@ export function ModBuilder() {
       };
       if (!body.build) {
         if (alive) {
-          setEquipmentLoadError('Build payload was missing expected data');
+          setEquipmentLoadError('This build could not be loaded.');
         }
         return;
       }
@@ -2074,7 +2074,7 @@ export function ModBuilder() {
                 <h2 className="empty-state__title">Preparing equipment</h2>
                 <p className="empty-state__body">
                   {equipmentLoadError
-                    ? `Failed to load equipment: ${equipmentLoadError}`
+                    ? `Could not load equipment: ${equipmentLoadError}`
                     : 'Loading equipment and assembling the builder surface.'}
                 </p>
               </div>
@@ -2313,7 +2313,7 @@ export function ModBuilder() {
             Unsaved changes
           </h3>
           <p className="text-muted mt-2 text-sm">
-            You have not saved this build. If you leave now, your changes will be lost.
+            If you leave now, your changes to this build will be lost.
           </p>
           <div className="mt-5 flex justify-end gap-2">
             <button

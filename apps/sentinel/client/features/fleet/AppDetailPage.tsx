@@ -197,13 +197,16 @@ export function AppDetailPage() {
           setError('App not found.');
           return;
         }
-        if (!res.ok) throw new Error(`Detail request failed (${res.status})`);
+        if (!res.ok) throw new Error('Could not load this app. Please try again.');
         const payload = (await res.json()) as DetailPayload;
         if (cancelled) return;
         setError(null);
         setData(payload);
       } catch (err: unknown) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load app');
+        if (!cancelled)
+          setError(
+            err instanceof Error ? err.message : 'Could not load this app. Please try again.',
+          );
       }
     }
 

@@ -711,7 +711,6 @@ export function WarframePage() {
               }}
               aria-pressed={hideCompleted}
               className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui inline-flex cursor-pointer items-center gap-[var(--gap-icon)] border px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-sm transition-[color,background-color,border-color,box-shadow] duration-200"
-              title='Toggle "Hide completed"'
             >
               <span>Hide completed</span>
               <span
@@ -781,7 +780,6 @@ export function WarframePage() {
                 }}
                 aria-pressed={marketLinks}
                 className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui inline-flex cursor-pointer items-center gap-[var(--gap-icon)] border px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-sm transition-[color,background-color,border-color,box-shadow] duration-200"
-                title='Toggle "Market links"'
               >
                 <span>Market links</span>
                 <span
@@ -816,7 +814,6 @@ export function WarframePage() {
               }}
               aria-pressed={advancedMode}
               className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui inline-flex cursor-pointer items-center gap-[var(--gap-icon)] border px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-sm transition-[color,background-color,border-color,box-shadow] duration-200"
-              title='Toggle "Advanced"'
             >
               <span>Advanced</span>
               <span

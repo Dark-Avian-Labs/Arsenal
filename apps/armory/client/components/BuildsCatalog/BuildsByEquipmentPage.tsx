@@ -147,7 +147,7 @@ export function BuildsByEquipmentPage() {
         });
         const res = await apiFetch(`/api/builds/by-equipment?${qs.toString()}`);
         if (!res.ok) {
-          throw new Error(`Failed to load builds (${res.status})`);
+          throw new Error('Could not load builds. Please try again.');
         }
         const body = (await res.json()) as {
           builds?: BuildListItem[];
@@ -165,7 +165,7 @@ export function BuildsByEquipmentPage() {
         }
       } catch (e) {
         if (!alive) return;
-        setError(e instanceof Error ? e.message : 'Failed to load builds');
+        setError(e instanceof Error ? e.message : 'Could not load builds. Please try again.');
       } finally {
         if (alive) setLoading(false);
       }
@@ -283,7 +283,7 @@ export function BuildsByEquipmentPage() {
         </div>
         {loading ? (
           <div className="flex h-48 items-center justify-center">
-            <p className="text-muted text-sm">Loading builds...</p>
+            <p className="text-muted text-sm">Loading builds…</p>
           </div>
         ) : error ? (
           <div className="flex h-48 items-center justify-center">
