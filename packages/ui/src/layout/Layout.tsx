@@ -9,6 +9,9 @@ import { ChunkErrorBoundary } from '../components/ChunkErrorBoundary';
 import { Menu } from '../components/Menu';
 import { UiStyleSelector } from '../components/UiStyleSelector';
 import { useRovingMenu } from '../components/useRovingMenu';
+import { useUiTranslation } from '../i18n/instance';
+import type { Locale } from '../i18n/locale';
+import { LocaleSwitcher } from '../i18n/LocaleSwitcher';
 import { MaterialSymbol } from '../icons';
 import { isSentinelAdmin } from '../lib/dalAppNav';
 import { useAppShell } from '../shell/appShell';
@@ -25,9 +28,29 @@ export interface LayoutProps {
   showSearch?: boolean;
   adminPath?: string;
   reloadHome?: boolean;
+  /** Show the shared language selector in the user menu. Defaults to true. */
+  showLocaleSwitcher?: boolean;
+  /** Runs after the user picks a language (e.g. to save it on the server). */
+  onLocaleChange?: (locale: Locale) => void | Promise<void>;
+}
+
+function MenuPreferences({
+  showLocaleSwitcher,
+  onLocaleChange,
+}: {
+  showLocaleSwitcher: boolean;
+  onLocaleChange?: (locale: Locale) => void | Promise<void>;
+}) {
+  return (
+    <>
+      {showLocaleSwitcher ? <LocaleSwitcher onLocaleChange={onLocaleChange} /> : null}
+      <UiStyleSelector />
+    </>
+  );
 }
 
 function LegalMenuItem({ href }: { href: string }) {
+  const { t } = useUiTranslation();
   const external = href.startsWith('http');
   return (
     <a
@@ -38,7 +61,7 @@ function LegalMenuItem({ href }: { href: string }) {
       target={external ? '_blank' : undefined}
       rel={external ? 'noreferrer' : undefined}
     >
-      Legal
+      {t('layout.legal')}
     </a>
   );
 }
@@ -47,11 +70,16 @@ function ClerkUserMenuItems({
   onClose,
   adminPath,
   legalPageUrl,
+  showLocaleSwitcher,
+  onLocaleChange,
 }: {
   onClose: () => void;
   adminPath?: string;
   legalPageUrl: string;
+  showLocaleSwitcher: boolean;
+  onLocaleChange?: (locale: Locale) => void | Promise<void>;
 }) {
+  const { t } = useUiTranslation();
   const { paths } = useAppShell();
   const { mode } = useTheme();
   const { auth } = useAuth();
@@ -68,10 +96,10 @@ function ClerkUserMenuItems({
           tabIndex={-1}
           onClick={onClose}
         >
-          Sign in
+          {t('layout.signIn')}
         </Link>
         <div className="user-menu-divider" role="separator" />
-        <UiStyleSelector />
+        <MenuPreferences showLocaleSwitcher={showLocaleSwitcher} onLocaleChange={onLocaleChange} />
         <LegalMenuItem href={legalPageUrl} />
       </>
     );
@@ -91,10 +119,10 @@ function ClerkUserMenuItems({
           });
         }}
       >
-        Profile
+        {t('layout.profile')}
       </button>
       <div className="user-menu-divider" role="separator" />
-      <UiStyleSelector />
+      <MenuPreferences showLocaleSwitcher={showLocaleSwitcher} onLocaleChange={onLocaleChange} />
       <LegalMenuItem href={legalPageUrl} />
       {adminPath && auth.status === 'authenticated' && auth.isAdmin === true ? (
         <Link
@@ -104,7 +132,7 @@ function ClerkUserMenuItems({
           tabIndex={-1}
           onClick={onClose}
         >
-          Admin
+          {t('layout.admin')}
         </Link>
       ) : null}
       <button
@@ -117,7 +145,7 @@ function ClerkUserMenuItems({
           void clerk.signOut({ redirectUrl: paths.home });
         }}
       >
-        Sign out
+        {t('layout.signOut')}
       </button>
     </>
   );
@@ -141,7 +169,10 @@ export function Layout({
   showSearch = true,
   adminPath,
   reloadHome = true,
+  showLocaleSwitcher = true,
+  onLocaleChange,
 }: LayoutProps = {}) {
+  const { t } = useUiTranslation();
   const location = useLocation();
   const { appName, appId, version, clerkEnabled, legalPageUrl, paths } = useAppShell();
   const { mode, toggleMode } = useTheme();
@@ -153,7 +184,7 @@ export function Layout({
   return (
     <div className="flex min-h-screen flex-col">
       <a href="#main-content" className="skip-link">
-        Skip to main content
+        {t('layout.skipToContent')}
       </a>
       {clerkEnabled ? <ClerkDalAppNav currentAppId={appId} /> : <DalAppNav currentAppId={appId} />}
       <header className="relative z-30 min-h-14 px-6">
@@ -180,16 +211,12 @@ export function Layout({
                 window.location.reload();
               }}
             >
-              <img
-                src={feathers}
-                alt="Dark Avian Labs feather mark"
-                className="brand-lockup__icon"
-              />
+              <img src={feathers} alt={t('layout.brandAlt')} className="brand-lockup__icon" />
               <span className="brand-lockup__title">{appName}</span>
             </Link>
             <span
               className="text-muted font-mono text-[11px] leading-none"
-              title={`Client ${version}`}
+              title={t('layout.clientVersion', { version })}
             >
               v{version}
             </span>
@@ -205,8 +232,8 @@ export function Layout({
               type="button"
               className="icon-toggle-btn"
               onClick={toggleMode}
-              aria-label={`Switch to ${mode === 'dark' ? 'light' : 'dark'} mode`}
-              title={`Switch to ${mode === 'dark' ? 'light' : 'dark'} mode`}
+              aria-label={mode === 'dark' ? t('layout.switchToLight') : t('layout.switchToDark')}
+              title={mode === 'dark' ? t('layout.switchToLight') : t('layout.switchToDark')}
             >
               {mode === 'dark' ? (
                 <MaterialSymbol name="light_mode" filled />
@@ -222,7 +249,7 @@ export function Layout({
                 aria-haspopup="menu"
                 aria-expanded={userMenuOpen}
                 aria-controls={userMenuOpen ? userMenuId : undefined}
-                aria-label="Open user menu"
+                aria-label={t('layout.userMenu')}
                 onClick={() => setUserMenuOpen((prev) => !prev)}
               >
                 <MaterialSymbol name="person" filled />
@@ -239,11 +266,16 @@ export function Layout({
                       <ClerkUserMenuItems
                         adminPath={adminPath}
                         legalPageUrl={legalPageUrl}
+                        showLocaleSwitcher={showLocaleSwitcher}
+                        onLocaleChange={onLocaleChange}
                         onClose={() => setUserMenuOpen(false)}
                       />
                     ) : (
                       <>
-                        <UiStyleSelector />
+                        <MenuPreferences
+                          showLocaleSwitcher={showLocaleSwitcher}
+                          onLocaleChange={onLocaleChange}
+                        />
                         <LegalMenuItem href={legalPageUrl} />
                       </>
                     )}
@@ -261,7 +293,7 @@ export function Layout({
             <Suspense
               fallback={
                 <p className="text-muted py-6 text-sm" role="status">
-                  Loading…
+                  {t('common.loading')}
                 </p>
               }
             >

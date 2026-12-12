@@ -1,3 +1,5 @@
+import { useUiTranslation } from '../i18n/instance';
+
 type ToastTone = 'success' | 'error' | 'warning';
 
 export function Toast({
@@ -9,6 +11,7 @@ export function Toast({
   tone?: ToastTone;
   onDismiss?: () => void;
 }) {
+  const { t } = useUiTranslation();
   if (!message) return null;
   return (
     <div
@@ -20,7 +23,12 @@ export function Toast({
     >
       <span>{message}</span>
       {onDismiss ? (
-        <button type="button" className="toast-dismiss" aria-label="Dismiss" onClick={onDismiss}>
+        <button
+          type="button"
+          className="toast-dismiss"
+          aria-label={t('common.dismiss')}
+          onClick={onDismiss}
+        >
           ×
         </button>
       ) : null}

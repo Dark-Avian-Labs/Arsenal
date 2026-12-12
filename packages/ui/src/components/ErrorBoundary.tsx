@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 
+import { useUiTranslation } from '../i18n/instance';
 import { Button } from './Button';
 
 interface ErrorBoundaryProps {
@@ -7,6 +8,29 @@ interface ErrorBoundaryProps {
   fallbackTitle?: string;
   fallbackHint?: string;
   fallbackReloadLabel?: string;
+}
+
+function ErrorFallback({
+  title,
+  hint,
+  reloadLabel,
+}: {
+  title?: string;
+  hint?: string;
+  reloadLabel?: string;
+}) {
+  const { t } = useUiTranslation();
+  return (
+    <div className="glass-surface mx-auto mt-8 max-w-md p-6">
+      <h1 className="text-lg font-semibold">{title ?? t('errorBoundary.title')}</h1>
+      <p className="text-muted mt-2 text-sm">{hint ?? t('errorBoundary.hint')}</p>
+      <div className="modal-actions mt-4">
+        <Button variant="accent" onClick={() => window.location.reload()}>
+          {reloadLabel ?? t('common.reload')}
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 interface ErrorBoundaryState {
@@ -27,20 +51,11 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="glass-surface mx-auto mt-8 max-w-md p-6">
-          <h1 className="text-lg font-semibold">
-            {this.props.fallbackTitle ?? 'Something went wrong'}
-          </h1>
-          <p className="text-muted mt-2 text-sm">
-            {this.props.fallbackHint ??
-              'Reload the page. If this keeps happening, sign out and back in.'}
-          </p>
-          <div className="modal-actions mt-4">
-            <Button variant="accent" onClick={() => window.location.reload()}>
-              {this.props.fallbackReloadLabel ?? 'Reload'}
-            </Button>
-          </div>
-        </div>
+        <ErrorFallback
+          title={this.props.fallbackTitle}
+          hint={this.props.fallbackHint}
+          reloadLabel={this.props.fallbackReloadLabel}
+        />
       );
     }
     return this.props.children;

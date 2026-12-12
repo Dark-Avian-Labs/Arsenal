@@ -1,10 +1,12 @@
 import { useStaleBundlePrompt } from '../hooks/useStaleBundlePrompt';
+import { useUiTranslation } from '../i18n/instance';
 
 type StaleClientUpdateBannerProps = {
   appVersion: string;
 };
 
 export function StaleClientUpdateBanner({ appVersion }: StaleClientUpdateBannerProps) {
+  const { t } = useUiTranslation();
   const bundleStale = useStaleBundlePrompt(appVersion);
 
   if (!bundleStale) {
@@ -26,10 +28,10 @@ export function StaleClientUpdateBanner({ appVersion }: StaleClientUpdateBannerP
               window.location.reload();
             }}
           >
-            <span className="stale-update-cta__label">Refresh</span>
+            <span className="stale-update-cta__label">{t('staleUpdate.refresh')}</span>
           </button>
           <p className="text-foreground pr-1 text-sm font-medium tracking-tight">
-            New version available
+            {t('staleUpdate.message')}
           </p>
         </div>
       </div>

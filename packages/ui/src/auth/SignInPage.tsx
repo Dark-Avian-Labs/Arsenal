@@ -2,13 +2,14 @@ import { SignIn } from '@clerk/react';
 import { Navigate, useSearchParams } from 'react-router';
 
 import { buildClerkAppearance, ClerkAuthShell } from '../clerk/index';
+import { useUiTranslation } from '../i18n/instance';
 import { useAppShell } from '../shell/appShell';
 import { useTheme } from '../theme/ThemeContext';
 import { buildAuthPagePath, getAuthRedirectUrl } from './authRedirect';
 
 export function SignInPage({
   routing = 'path',
-  title = 'Sign in',
+  title,
   subtitle,
   fallbackPath,
 }: {
@@ -17,6 +18,7 @@ export function SignInPage({
   subtitle?: string;
   fallbackPath?: string;
 } = {}) {
+  const { t } = useUiTranslation();
   const { appName, clerkEnabled, paths } = useAppShell();
   const { mode } = useTheme();
   const [searchParams] = useSearchParams();
@@ -28,8 +30,8 @@ export function SignInPage({
 
   const appearance = buildClerkAppearance(mode);
   const signUpUrl = buildAuthPagePath(paths.signUp, redirectUrl);
-  const shellTitle = title;
-  const shellSubtitle = subtitle ?? `Access your ${appName} account.`;
+  const shellTitle = title ?? t('auth.signIn');
+  const shellSubtitle = subtitle ?? t('auth.signInSubtitle', { appName });
 
   if (routing === 'hash') {
     return (

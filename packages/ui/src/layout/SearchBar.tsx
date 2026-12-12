@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import { useUiTranslation } from '../i18n/instance';
 import { MaterialSymbol } from '../icons';
 import { searchScaffoldPages, type SearchItem } from '../lib/scaffoldSearch';
 import { useAppShell } from '../shell/appShell';
 
 export function SearchBar() {
   const { searchPlaceholder, paths } = useAppShell();
+  const { t } = useUiTranslation();
   const navigate = useNavigate();
   const resultsId = 'appbase-search-results';
   const [query, setQuery] = useState('');
@@ -59,7 +61,7 @@ export function SearchBar() {
           autoComplete="off"
           className="search-box w-52"
           placeholder={searchPlaceholder}
-          aria-label="Search"
+          aria-label={t('search.label')}
           aria-controls={resultsId}
           value={query}
           onChange={(event) => {
@@ -80,7 +82,7 @@ export function SearchBar() {
               setResults([]);
               setOpen(false);
             }}
-            aria-label="Clear search"
+            aria-label={t('search.clear')}
           >
             <MaterialSymbol name="close" style={{ fontSize: 20 }} />
           </button>
@@ -91,11 +93,11 @@ export function SearchBar() {
         <div
           id={resultsId}
           role="region"
-          aria-label="Search results"
+          aria-label={t('search.results')}
           className="search-results absolute top-full right-0 z-50 mt-1 w-72"
         >
           {results.length === 0 ? (
-            <div className="search-results__empty text-muted text-sm">No matches</div>
+            <div className="search-results__empty text-muted text-sm">{t('search.noMatches')}</div>
           ) : (
             <ul className="custom-scroll max-h-80 overflow-y-auto">
               {results.map((item) => (

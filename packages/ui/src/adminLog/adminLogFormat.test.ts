@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
+import { setLocale } from '../i18n/instance';
 import {
   appendPage,
   buildAdminLogUrl,
@@ -47,6 +48,10 @@ const run: AdminLogRun = {
   summary: null,
   error: 'Upstream timed out',
 };
+
+beforeEach(async () => {
+  await setLocale('en');
+});
 
 describe('admin log helpers', () => {
   it('builds query strings without empty params', () => {
@@ -120,5 +125,16 @@ describe('admin log labels', () => {
     expect(levelLabel('warn')).toBe('Warning');
     expect(runStatusLabel('succeeded')).toBe('Succeeded');
     expect(runStatusLabel('failed')).toBe('Failed');
+  });
+
+  it('translates labels and relative times for German', () => {
+    const now = Date.parse('2026-12-12T10:05:00.000Z');
+    expect(levelLabel('warn', 'de')).toBe('Warnung');
+    expect(runStatusLabel('failed', 'de')).toBe('Fehlgeschlagen');
+    expect(humanizeRunKind('catalog.boot_sync', 'de')).toBe('Katalog-Sync beim Start');
+    expect(humanizeRunKind('importCatalog', 'de')).toBe('Import catalog');
+    expect(formatRelativeTime('2026-12-12T10:04:50.000Z', now, 'de')).toBe('gerade eben');
+    expect(formatRelativeTime('2026-12-12T10:00:00.000Z', now, 'de')).toBe('vor 5 Minuten');
+    expect(formatRelativeTime('2026-12-12T08:05:00.000Z', now, 'en')).toBe('2 hours ago');
   });
 });

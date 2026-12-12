@@ -5,6 +5,32 @@ export {
   apiJson,
   setClerkTokenGetter,
 } from './api/apiFetch';
+export {
+  DEFAULT_LOCALE,
+  LOCALE_LABELS,
+  LOCALE_STORAGE_KEY,
+  SUPPORTED_LOCALES,
+  detectLocale,
+  isLocale,
+  normalizeLocale,
+  type Locale,
+} from './i18n/locale';
+export {
+  APP_NAMESPACE,
+  UI_NAMESPACE,
+  getLocale,
+  i18n,
+  initAppI18n,
+  setLocale,
+  useLocale,
+  type AppI18nOptions,
+} from './i18n/instance';
+export { LocaleSwitcher, type LocaleSwitcherProps } from './i18n/LocaleSwitcher';
+export {
+  translateApiError,
+  type TranslateApiErrorOptions,
+  type TranslateFn,
+} from './i18n/translateApiError';
 export { AdminLogPanel, type AdminLogPanelProps } from './adminLog/AdminLogPanel';
 export { AccountRequired } from './auth/AccountRequired';
 export { AuthProvider, DisabledAuthProvider, useAuth } from './auth/AuthContext';

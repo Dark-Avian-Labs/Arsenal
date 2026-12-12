@@ -16,7 +16,9 @@
   },
   "dependencies": {
     "@fontsource-variable/geist": "catalog:",
-    "@fontsource-variable/geist-mono": "catalog:"
+    "@fontsource-variable/geist-mono": "catalog:",
+    "i18next": "^27.2.11",
+    "react-i18next": "^18.0.3"
   },
   "devDependencies": {
     "@dark-avian-labs/config": "workspace:*",
