@@ -40,7 +40,3 @@ authRouter.get('/me', requireAuthApi, (req, res) => {
     apps,
   });
 });
-
-authRouter.post('/logout', (_req, res) => {
-  res.json({ ok: true, next: '/' });
-});

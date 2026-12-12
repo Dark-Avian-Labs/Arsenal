@@ -59,15 +59,19 @@ jobs:
 
       - name: Playwright browser and OS deps
         if: >-
+          steps.changes.outputs.arsenal == 'true' ||
           steps.changes.outputs.armory == 'true' ||
           steps.changes.outputs.budget-planner == 'true' ||
           steps.changes.outputs.codex == 'true' ||
           steps.changes.outputs.outfitter == 'true' ||
-          steps.changes.outputs.sentinel == 'true' ||
-          steps.changes.outputs.template == 'true'
+          steps.changes.outputs.sentinel == 'true'
         run: |
           pnpm exec playwright install chromium
           pnpm exec playwright install-deps chromium
+
+      - name: E2E arsenal host smoke
+        if: steps.changes.outputs.arsenal == 'true'
+        run: pnpm --filter arsenal run test:e2e
 
       - name: E2E armory
         if: steps.changes.outputs.armory == 'true'
@@ -100,10 +104,3 @@ jobs:
       - name: E2E sentinel
         if: steps.changes.outputs.sentinel == 'true'
         run: pnpm --filter sentinel run test:e2e
-
-      - name: E2E template
-        if: steps.changes.outputs.template == 'true'
-        run: pnpm --filter dal-template run test:e2e
-        env:
-          DOTENV_PRIVATE_KEY_DEVELOPMENT: ${{ secrets.DOTENV_PRIVATE_KEY_DEVELOPMENT }}
-          E2E_CLERK_USER_EMAIL: ${{ secrets.E2E_CLERK_USER_EMAIL }}

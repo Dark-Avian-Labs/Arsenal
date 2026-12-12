@@ -1,8 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 
-const SUB_APPS = ['armory', 'budget-planner', 'codex', 'outfitter', 'sentinel', 'template'];
-const SUB_APP_DIR = { template: '_template' };
+const SUB_APPS = ['armory', 'budget-planner', 'codex', 'outfitter', 'sentinel'];
 const DEPLOY_SERVICES = ['arsenal', 'sentinel'];
 const ARSENAL_MEMBERS = ['arsenal', 'armory', 'budget-planner', 'codex', 'outfitter'];
 
@@ -86,8 +85,7 @@ function classifyChanges(files) {
     }
 
     for (const app of SUB_APPS) {
-      const dir = SUB_APP_DIR[app] ?? app;
-      if (file.startsWith(`apps/${dir}/`)) {
+      if (file.startsWith(`apps/${app}/`)) {
         affected[app] = true;
       }
     }
@@ -138,15 +136,6 @@ function selfCheck() {
   const sentinelOnly = classifyChanges(['apps/sentinel/server/index.ts']);
   if (sentinelOnly.deploy.arsenal || !sentinelOnly.deploy.sentinel) {
     throw new Error(`sentinel-only wrong: ${JSON.stringify(sentinelOnly.deploy)}`);
-  }
-
-  const templateOnly = classifyChanges(['apps/_template/server/app.ts']);
-  if (
-    !templateOnly.affected.template ||
-    templateOnly.deploy.arsenal ||
-    templateOnly.deploy.sentinel
-  ) {
-    throw new Error(`template-only wrong: ${JSON.stringify(templateOnly)}`);
   }
 
   const arsenalOnly = classifyChanges(['apps/arsenal/server/hostRouter.ts']);

@@ -3,7 +3,6 @@ import path from 'path';
 import { createApp as createKitApp, log } from '@dark-avian-labs/server-kit';
 import type { SqliteDatabase } from '@dark-avian-labs/server-kit';
 import express from 'express';
-import { rateLimit } from 'express-rate-limit';
 
 import {
   APP_ID,
@@ -20,7 +19,6 @@ import {
 import { getCatalogDb, getUserDb } from './db/connection.ts';
 import { apiRouter } from './routes/api.ts';
 import { authRouter } from './routes/auth.ts';
-import { clerkWebhookRouter } from './routes/webhooks.ts';
 import { buildSharePreview } from './sharePreview.ts';
 
 export interface AppBundle {
@@ -35,7 +33,6 @@ export interface CreateAppOptions {
 }
 
 const GAME_ASSET_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
-const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 
 export function createApp(options: CreateAppOptions = {}): AppBundle {
   ensureDataDirs();
@@ -44,13 +41,6 @@ export function createApp(options: CreateAppOptions = {}): AppBundle {
   const userDb = options.userDb ?? null;
   const resolveCatalogDb = (): SqliteDatabase => catalogDb ?? getCatalogDb();
   const resolveUserDb = (): SqliteDatabase => userDb ?? getUserDb();
-
-  const webhookLimiter = rateLimit({
-    windowMs: RATE_LIMIT_WINDOW_MS,
-    max: 600,
-    standardHeaders: true,
-    legacyHeaders: false,
-  });
 
   const bundle = createKitApp({
     appName: APP_NAME,
@@ -76,14 +66,6 @@ export function createApp(options: CreateAppOptions = {}): AppBundle {
         });
         throw err;
       }
-    },
-    mountBeforeApi(app) {
-      app.use(
-        '/api/webhooks/clerk',
-        webhookLimiter,
-        express.raw({ type: 'application/json' }),
-        clerkWebhookRouter,
-      );
     },
     mount(app) {
       app.get('/builder/:buildId', (req, res, next) => {

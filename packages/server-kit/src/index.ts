@@ -99,6 +99,7 @@ export {
   type SqliteTransaction,
 } from './db/sqlite.ts';
 export { requireAbsoluteSqlitePath } from './db/sqlitePath.ts';
+export { sha256File, snapshotSyncState, type SnapshotSyncState } from './db/snapshotSyncState.ts';
 export { DEFAULT_SQLITE_PRAGMAS } from './db/sqlitePragmas.ts';
 export { isEncryptedEnvValue, normalizeClerkEnv } from './env/clerkEnv.ts';
 export {

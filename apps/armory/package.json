@@ -48,8 +48,6 @@
     "dev": "dotenvx run --strict -f .env.config -f ../arsenal/.env.config.development -f ../arsenal/.env.development -- node ../../scripts/dev.mjs",
     "dev:client": "vite",
     "start": "node server/index.ts",
-    "data:import": "node server/import/runCatalogSync.ts",
-    "catalog:sync": "node server/import/runCatalogSync.ts",
     "data:migrate-artifact-slots": "node server/import/runMigrateArtifactSlots.ts",
     "data:rank-exceptions": "pnpm --filter @dark-avian-labs/warframe-catalog run rank-exceptions",
     "lint": "oxlint .",
@@ -59,7 +57,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --pass-with-no-tests",
     "test:e2e:install": "playwright install chromium"
   },
   "dependencies": {

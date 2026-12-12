@@ -1,7 +1,7 @@
 import path from 'path';
 
 import { createApp as createKitApp } from '@dark-avian-labs/server-kit';
-import express, { type Request, type RequestHandler, type Response } from 'express';
+import express, { type RequestHandler } from 'express';
 
 import {
   APP_ID,
@@ -46,58 +46,6 @@ export function createApp(options: CreateAppOptions = {}): AppBundle {
       return true;
     },
     mount(app) {
-      const isDevEnv = NODE_ENV !== 'production';
-      const defaultDevOrigins = isDevEnv
-        ? [
-            'http://localhost',
-            'http://127.0.0.1',
-            'http://localhost:3000',
-            'http://127.0.0.1:3000',
-            'http://localhost:4173',
-            'http://127.0.0.1:4173',
-            'http://localhost:5173',
-            'http://127.0.0.1:5173',
-            'http://localhost:8080',
-            'http://127.0.0.1:8080',
-          ]
-        : [];
-      const configuredOrigins = [process.env.ALLOWED_APP_ORIGINS]
-        .filter((value): value is string => typeof value === 'string' && value.length > 0)
-        .join(',');
-      const originCandidates = configuredOrigins
-        .split(',')
-        .map((value) => value.trim())
-        .filter(Boolean);
-      const excludedOrigins: string[] = [];
-      const allowedAppOrigins = [...new Set([...originCandidates, ...defaultDevOrigins])].filter(
-        (value) => {
-          const isHttps = value.startsWith('https://');
-          const isDevHttp = isDevEnv && value.startsWith('http://');
-          const allowed = isHttps || isDevHttp;
-          if (!allowed) excludedOrigins.push(value);
-          return allowed;
-        },
-      );
-      if (excludedOrigins.length > 0) {
-        console.warn('[CORS] Excluded app origins from ALLOWED_APP_ORIGINS:', excludedOrigins);
-      }
-
-      app.use((req: Request, res: Response, next) => {
-        const origin = req.headers.origin;
-        if (typeof origin === 'string' && allowedAppOrigins.includes(origin)) {
-          res.setHeader('Access-Control-Allow-Origin', origin);
-          res.setHeader('Vary', 'Origin');
-          res.setHeader('Access-Control-Allow-Credentials', 'true');
-          res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-          res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,PUT,DELETE,OPTIONS');
-        }
-        if (req.method === 'OPTIONS') {
-          res.status(204).end();
-          return;
-        }
-        next();
-      });
-
       app.use('/api', (_req, res, next) => {
         res.setHeader('Cache-Control', 'no-store');
         next();

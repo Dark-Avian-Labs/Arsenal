@@ -33,7 +33,6 @@ import {
   SyncAlreadyRunningError,
 } from '../services/warframeSyncState.ts';
 import { openWarframeDbOrFail, runWithWarframeDb } from './routeHelpers.ts';
-import { warframeAdminImportRouter } from './warframeAdminImportApi.ts';
 
 export const warframeApiRouter = Router();
 
@@ -417,5 +416,3 @@ warframeApiRouter.post('/admin/sync-source', requireCodexAdmin, (req, res) => {
     })();
   })();
 });
-
-warframeApiRouter.use('/admin', warframeAdminImportRouter);

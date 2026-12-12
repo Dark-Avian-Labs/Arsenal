@@ -26,7 +26,6 @@ const WarframeAdminPage = lazyNamed(
   () => import('../features/admin/WarframeAdminPage'),
   'WarframeAdminPage',
 );
-const WorAdminPage = lazyNamed(() => import('../features/admin/WorAdminPage'), 'WorAdminPage');
 const NotFoundPage = lazyNamed(() => import('../features/not-found/NotFoundPage'), 'NotFoundPage');
 const CodexLandingPage = lazyNamed(
   () => import('../features/auth/CodexLandingPage'),
@@ -88,14 +87,6 @@ export const router = createBrowserRouter(
           element={
             <RequireAuth>
               <WarframeAdminPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path={APP_PATHS.worAdmin}
-          element={
-            <RequireAuth>
-              <WorAdminPage />
             </RequireAuth>
           }
         />
