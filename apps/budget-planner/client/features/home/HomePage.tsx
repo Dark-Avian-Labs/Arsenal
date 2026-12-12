@@ -3,7 +3,7 @@ import { Button, Input, MaterialSymbol } from '@dark-avian-labs/ui';
 import { apiJson } from '@dark-avian-labs/ui';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 
 import { CURRENCIES } from '../../../shared/currencies';
 import { planPath } from '../../app/paths';
@@ -11,11 +11,13 @@ import { PLANS_CHANGED_EVENT } from '../../components/Layout/PlanSwitcher';
 import { FormSelect } from '../../components/ui/FormSelect';
 import { RequireAuth } from '../../features/auth/RequireAuth';
 import { apiErrorMessage } from '../../lib/apiError';
+import { autoSelectPlanPath } from '../../lib/planSelection';
 import type { Me, PlanSummary } from '../../lib/types';
 
 function HomeInner() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const { isLoaded, isSignedIn } = useAuth();
   const [plans, setPlans] = useState<PlanSummary[]>([]);
   const [me, setMe] = useState<Me | null>(null);
@@ -53,13 +55,17 @@ function HomeInner() {
         body: JSON.stringify({ name, currency }),
       });
       window.dispatchEvent(new Event(PLANS_CHANGED_EVENT));
-      navigate(planPath(result.plan.id));
+      // The first plan replaces the home entry, so Back does not land on a page that redirects here.
+      navigate(planPath(result.plan.id), { replace: plans.length === 0 });
     } catch (err) {
       setError(apiErrorMessage(err, 'errors.createFailed'));
     } finally {
       setCreating(false);
     }
   }
+
+  const autoSelectedPath = loading ? null : autoSelectPlanPath(plans, location.state);
+  if (autoSelectedPath) return <Navigate to={autoSelectedPath} replace />;
 
   return (
     <div className="flex flex-col gap-6 py-4">
