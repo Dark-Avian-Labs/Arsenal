@@ -22,7 +22,3 @@ export const authRouter = createAuthMeRouter({
     }),
   }),
 });
-
-authRouter.post('/logout', (_req, res) => {
-  res.json({ ok: true, next: '/' });
-});
