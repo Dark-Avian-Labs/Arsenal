@@ -699,7 +699,7 @@ function ShareSkillsPanel({
                 />
               ) : (
                 <span
-                  className={`text-sm font-bold ${isReplaced ? 'text-red-300/90' : 'text-white/45'}`}
+                  className={`text-sm font-bold ${isReplaced ? 'text-danger' : 'text-white/45'}`}
                 >
                   {initial}
                 </span>
@@ -1286,10 +1286,7 @@ export function BuildShareModal({
           <h3 id="share-build-title" className="text-foreground text-lg font-semibold">
             Export Share Image
           </h3>
-          <p className="text-muted text-sm">
-            Your uploaded image stays local in the browser and is only used for this rendered
-            export.
-          </p>
+          <p className="text-muted text-sm">Uploaded images stay in your browser.</p>
 
           <div className="glass-panel space-y-3 p-3">
             <p className="text-muted text-xs tracking-[0.16em] uppercase">Partial Background</p>
@@ -1321,7 +1318,7 @@ export function BuildShareModal({
             {bgDataUrl && bgNaturalW > 0 ? (
               <>
                 <label className="text-muted block text-xs">
-                  Zoom: {bgImageScale.toFixed(2)}× (uniform; no crop)
+                  Zoom: {bgImageScale.toFixed(2)}×
                   <input
                     type="range"
                     min={0.12}

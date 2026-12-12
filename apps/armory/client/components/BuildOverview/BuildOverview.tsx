@@ -401,7 +401,6 @@ export function BuildOverview({
       {favoritesMode && (
         <div className="glass-shell px-4 py-3 sm:px-5">
           <h1 className="display-title text-foreground text-2xl">Favorites</h1>
-          <p className="text-muted mt-1 text-sm">Builds you have saved for quick access.</p>
         </div>
       )}
       {viewingUserBuilds && (
@@ -409,7 +408,6 @@ export function BuildOverview({
           <h1 className="display-title text-foreground text-2xl">
             {ownerUsername ? `Builds by ${ownerUsername}` : 'Public builds'}
           </h1>
-          <p className="text-muted mt-1 text-sm">Public builds shared by this user.</p>
         </div>
       )}
       <div className="flex gap-6">
@@ -554,9 +552,6 @@ export function BuildOverview({
           <div className="hidden w-80 shrink-0 space-y-4 lg:block">
             <div className="glass-surface p-4">
               <h3 className="text-foreground mb-3 text-sm font-semibold">Loadouts</h3>
-              <p className="text-muted mb-3 text-xs">
-                Group builds into complete character setups.
-              </p>
               {showNewLoadout ? (
                 <div className="space-y-2">
                   <div className="flex gap-2">
