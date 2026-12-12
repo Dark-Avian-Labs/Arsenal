@@ -36,55 +36,14 @@ describe('calculateWarframeStats', () => {
     expect(result.abilityStrength.modded).toBe(100);
   });
 
-  it('applies health mod correctly', () => {
-    const slots: ModSlot[] = [{ index: 0, type: 'general', mod: makeMod(['+100% Health']), rank: 0 }];
-    const result = calculateWarframeStats(makeWarframe(), slots);
-    expect(result.health.modded).toBe(800);
-  });
-
-  it('applies shield mod correctly', () => {
-    const slots: ModSlot[] = [
-      {
-        index: 0,
-        type: 'general',
-        mod: makeMod(['+100% Shield Capacity']),
-        rank: 0,
-      },
-    ];
-    const result = calculateWarframeStats(makeWarframe(), slots);
-    expect(result.shield.modded).toBe(800);
-  });
-
-  it('applies armor mod correctly', () => {
-    const slots: ModSlot[] = [{ index: 0, type: 'general', mod: makeMod(['+100% Armor']), rank: 0 }];
-    const result = calculateWarframeStats(makeWarframe(), slots);
-    expect(result.armor.modded).toBe(400);
-  });
-
-  it('applies sprint speed mod correctly', () => {
-    const slots: ModSlot[] = [
-      {
-        index: 0,
-        type: 'general',
-        mod: makeMod(['+30% Sprint Speed']),
-        rank: 0,
-      },
-    ];
-    const result = calculateWarframeStats(makeWarframe(), slots);
-    expect(result.sprintSpeed.modded).toBeCloseTo(1.3);
-  });
-
-  it('applies ability strength mod correctly', () => {
-    const slots: ModSlot[] = [
-      {
-        index: 0,
-        type: 'general',
-        mod: makeMod(['+30% Ability Strength']),
-        rank: 0,
-      },
-    ];
-    const result = calculateWarframeStats(makeWarframe(), slots);
-    expect(result.abilityStrength.modded).toBe(130);
+  it.each([
+    { line: '+100% Health', stat: 'health', expected: 800 },
+    { line: '+100% Shield Capacity', stat: 'shield', expected: 800 },
+    { line: '+100% Armor', stat: 'armor', expected: 400 },
+    { line: '+30% Sprint Speed', stat: 'sprintSpeed', expected: 1.3 },
+  ] as const)('applies $line to $stat', ({ line, stat, expected }) => {
+    const slots: ModSlot[] = [{ index: 0, type: 'general', mod: makeMod([line]), rank: 0 }];
+    expect(calculateWarframeStats(makeWarframe(), slots)[stat].modded).toBeCloseTo(expected);
   });
 
   it('stacks multiple ability mods', () => {

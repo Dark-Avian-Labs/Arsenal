@@ -37,29 +37,13 @@ describe('calculateWeaponDps', () => {
     expect(result.isMelee).toBe(false);
   });
 
-  it('applies base damage mod', () => {
-    const slots: ModSlot[] = [{ index: 0, type: 'general', mod: makeMod(['+165% Damage']), rank: 0 }];
-    const result = calculateWeaponDps(makeWeapon(), slots);
-    expect(result.modded.totalDamage).toBeCloseTo(265);
-  });
-
-  it('applies multishot mod', () => {
-    const slots: ModSlot[] = [{ index: 0, type: 'general', mod: makeMod(['+90% Multishot']), rank: 0 }];
-    const result = calculateWeaponDps(makeWeapon(), slots);
-    expect(result.modded.multishot).toBeCloseTo(1.9);
-  });
-
-  it('applies critical chance mod', () => {
-    const slots: ModSlot[] = [
-      {
-        index: 0,
-        type: 'general',
-        mod: makeMod(['+150% Critical Chance']),
-        rank: 0,
-      },
-    ];
-    const result = calculateWeaponDps(makeWeapon(), slots);
-    expect(result.modded.critChance).toBeCloseTo(0.5);
+  it.each([
+    { line: '+165% Damage', stat: 'totalDamage', expected: 265 },
+    { line: '+90% Multishot', stat: 'multishot', expected: 1.9 },
+    { line: '+150% Critical Chance', stat: 'critChance', expected: 0.5 },
+  ] as const)('applies $line to modded $stat', ({ line, stat, expected }) => {
+    const slots: ModSlot[] = [{ index: 0, type: 'general', mod: makeMod([line]), rank: 0 }];
+    expect(calculateWeaponDps(makeWeapon(), slots).modded[stat]).toBeCloseTo(expected);
   });
 
   it('derives burst and sustained DPS consistently from the same modded stats', () => {
