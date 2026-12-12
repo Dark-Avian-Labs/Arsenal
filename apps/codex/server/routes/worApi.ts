@@ -1,8 +1,7 @@
-import { log } from '@dark-avian-labs/server-kit';
+import { log, requireUserId } from '@dark-avian-labs/server-kit';
 import { positiveInt, validateBody } from '@dark-avian-labs/server-kit';
 import { Router, type Request, type Response } from 'express';
 
-import { requireClerkUserId } from '../auth/clerkUser.ts';
 import {
   ARTIFACT_PROMOTION_MAX,
   getWorDb,
@@ -60,7 +59,7 @@ function activeWorAccountId(db: WorDatabase, clerkUserId: string): number | null
 const EMPTY_COLLECTION_STATS = { total: 0, owned: 0, maxed: 0 };
 
 function readAccountId(db: WorDatabase, req: Request): number | null {
-  return activeWorAccountId(db, requireClerkUserId(req));
+  return activeWorAccountId(db, requireUserId(req));
 }
 
 async function requireAccountId(
@@ -209,7 +208,7 @@ worApiRouter.get('/roster', (req, res) => {
       rarityParsed != null && Number.isInteger(rarityParsed) ? rarityParsed : null;
 
     const account = q
-      .getUserAccountsForApi(db, requireClerkUserId(req))
+      .getUserAccountsForApi(db, requireUserId(req))
       .find((row) => row.id === accountId);
 
     const payload: {
@@ -367,7 +366,7 @@ worApiRouter.patch('/demons/:demonId/gauge', (req, res) => {
 
 worApiRouter.get('/accounts', (req, res) => {
   runWithDb(res, async (db) => {
-    const clerkUserId = requireClerkUserId(req);
+    const clerkUserId = requireUserId(req);
     const accounts = q.getUserAccountsForApi(db, clerkUserId);
     const currentAccountId = activeWorAccountId(db, clerkUserId);
     json(res, { accounts, current_account_id: currentAccountId });
@@ -376,7 +375,7 @@ worApiRouter.get('/accounts', (req, res) => {
 
 worApiRouter.post('/accounts/switch', (req, res) => {
   runWithDb(res, async (db) => {
-    const clerkUserId = requireClerkUserId(req);
+    const clerkUserId = requireUserId(req);
     const data = validateBody(worSwitchAccountSchema, req.body, res);
     if (!data) return;
     const account = q.getGameAccountByIdAndUser(db, data.account_id, clerkUserId);
@@ -391,7 +390,7 @@ worApiRouter.post('/accounts/switch', (req, res) => {
 
 worApiRouter.post('/accounts', (req, res) => {
   runWithDb(res, async (db) => {
-    const clerkUserId = requireClerkUserId(req);
+    const clerkUserId = requireUserId(req);
     const data = validateBody(worAddAccountSchema, req.body, res);
     if (!data) return;
     const existing = q.getAccountByNameAndUser(db, clerkUserId, data.account_name);
@@ -414,7 +413,7 @@ worApiRouter.post('/accounts', (req, res) => {
 
 worApiRouter.patch('/accounts/:accountId', (req, res) => {
   runWithDb(res, async (db) => {
-    const clerkUserId = requireClerkUserId(req);
+    const clerkUserId = requireUserId(req);
     const data = validateBody(
       worUpdateAccountSchema,
       { ...req.body, account_id: Number(req.params.accountId) },
@@ -442,7 +441,7 @@ worApiRouter.patch('/accounts/:accountId', (req, res) => {
 
 worApiRouter.delete('/accounts/:accountId', (req, res) => {
   runWithDb(res, async (db) => {
-    const clerkUserId = requireClerkUserId(req);
+    const clerkUserId = requireUserId(req);
     const data = validateBody(
       worDeleteAccountSchema,
       { account_id: Number(req.params.accountId) },
@@ -471,7 +470,7 @@ worApiRouter.delete('/accounts/:accountId', (req, res) => {
 
 worApiRouter.get('/user', (req, res) => {
   runWithDb(res, async (db) => {
-    const clerkUserId = requireClerkUserId(req);
+    const clerkUserId = requireUserId(req);
     const accounts = q.getUserAccountsForApi(db, clerkUserId);
     const currentAccountId = activeWorAccountId(db, clerkUserId);
     const current = accounts.find((account) => account.id === currentAccountId);

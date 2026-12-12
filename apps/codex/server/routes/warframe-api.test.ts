@@ -36,7 +36,7 @@ import { apiRouter } from './api.ts';
 const auth = withTestAuth();
 
 function createTestApp() {
-  return testRouteApp({ auth, routes: { '/api': apiRouter } });
+  return testRouteApp({ auth, locals: { appId: 'codex' }, routes: { '/api': apiRouter } });
 }
 
 function cleanupTempDb(clearState = false): void {

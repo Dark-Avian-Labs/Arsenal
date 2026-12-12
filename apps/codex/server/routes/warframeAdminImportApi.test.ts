@@ -7,7 +7,11 @@ import { warframeAdminImportRouter } from './warframeAdminImportApi.ts';
 const auth = withTestAuth();
 
 function createApp() {
-  return testRouteApp({ auth, routes: { '/api/warframe/admin': warframeAdminImportRouter } });
+  return testRouteApp({
+    auth,
+    locals: { appId: 'codex' },
+    routes: { '/api/warframe/admin': warframeAdminImportRouter },
+  });
 }
 
 describe('warframeAdminImportRouter CI catalog mode', () => {

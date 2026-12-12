@@ -62,6 +62,7 @@ export function createApp(options: CreateAppOptions = {}): AppBundle {
     trustProxy: TRUST_PROXY,
     secureCookies: SECURE_COOKIES,
     legalPageUrl: LEGAL_PAGE_URL,
+    signInRedirects: true,
     jsonLimit: '1mb',
     rateLimits: { write: 120 },
     metricsMiddleware: options.metricsMiddleware,
@@ -115,18 +116,6 @@ export function createApp(options: CreateAppOptions = {}): AppBundle {
         '/icons',
         express.static(path.join(PROJECT_ROOT, 'icons'), { maxAge: GAME_ASSET_MAX_AGE_MS }),
       );
-      app.get('/auth/profile', (_req, res) => {
-        res.redirect('/sign-in');
-      });
-      app.get('/profile', (_req, res) => {
-        res.redirect('/sign-in');
-      });
-      app.get('/auth/legal', (_req, res) => {
-        res.redirect(LEGAL_PAGE_URL);
-      });
-      app.get('/login', (_req, res) => {
-        res.redirect('/sign-in');
-      });
     },
   });
 
