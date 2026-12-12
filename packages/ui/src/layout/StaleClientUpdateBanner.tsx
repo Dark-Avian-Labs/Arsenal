@@ -29,7 +29,7 @@ export function StaleClientUpdateBanner({ appVersion }: StaleClientUpdateBannerP
             <span className="stale-update-cta__label">Refresh</span>
           </button>
           <p className="text-foreground pr-1 text-sm font-medium tracking-tight">
-            Client out of date
+            New version available
           </p>
         </div>
       </div>

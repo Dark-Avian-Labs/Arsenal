@@ -2313,7 +2313,7 @@ export function ModBuilder() {
             Unsaved changes
           </h3>
           <p className="text-muted mt-2 text-sm">
-            You have not saved this build. If you leave now, your changes will be lost.
+            If you leave now, your changes to this build will be lost.
           </p>
           <div className="mt-5 flex justify-end gap-2">
             <button
