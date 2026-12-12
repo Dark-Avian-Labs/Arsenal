@@ -291,7 +291,7 @@ export function HomePage() {
         trailing={
           <>
             {updatedAt ? (
-              <span className="text-muted ml-auto text-xs">
+              <span className="text-muted mr-3 ml-auto text-xs">
                 Updated {new Date(updatedAt).toLocaleTimeString()}
               </span>
             ) : null}
