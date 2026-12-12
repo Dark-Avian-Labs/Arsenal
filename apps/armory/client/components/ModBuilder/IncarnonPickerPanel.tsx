@@ -1,4 +1,5 @@
 import { MaterialSymbol } from '@dark-avian-labs/ui';
+import { useTranslation } from 'react-i18next';
 
 import type { IncarnonData, IncarnonPerkOption } from '../../types/incarnon';
 import { DamageTypeInlineText } from '../DamageTypeInlineText';
@@ -47,6 +48,7 @@ export function IncarnonPickerPanel({
   onTurnOff,
   onClose,
 }: IncarnonPickerPanelProps) {
+  const { t } = useTranslation();
   const evolution = incarnonData.evolutions.find((e) => e.tier === tier);
   const options = evolution?.options ?? [];
 
@@ -54,7 +56,7 @@ export function IncarnonPickerPanel({
     <div className="mod-builder-side-panel flex min-h-0 flex-col">
       <div className="mb-3 flex items-center justify-between">
         <div>
-          <h2 className="text-foreground text-lg font-semibold">Incarnon Upgrade</h2>
+          <h2 className="text-foreground text-lg font-semibold">{t('builder.incarnonUpgrade')}</h2>
           <p className="text-muted text-xs">Select Evolution {tier} perk</p>
         </div>
         <button
@@ -62,7 +64,7 @@ export function IncarnonPickerPanel({
           onClick={onClose}
           className="border-glass-border text-muted hover:bg-glass-hover hover:text-foreground rounded-ui border px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-xs transition-[color,background-color,border-color] duration-200"
         >
-          Back to Mods
+          {t('builder.backToMods')}
         </button>
       </div>
 
@@ -81,9 +83,9 @@ export function IncarnonPickerPanel({
               <MaterialSymbol name="hide_source" style={{ fontSize: 24 }} />
             </div>
             <div className="min-w-0 pt-0.5">
-              <div className="text-foreground text-sm font-medium">Not unlocked</div>
+              <div className="text-foreground text-sm font-medium">{t('builder.notUnlocked')}</div>
               <div className="text-muted/50 mt-0.5 text-[11px] leading-tight">
-                Exclude this evolution and higher tiers from stats
+                {t('builder.excludeEvolution')}
               </div>
             </div>
           </button>

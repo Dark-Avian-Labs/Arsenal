@@ -1,5 +1,6 @@
 import { MaterialSymbol } from '@dark-avian-labs/ui';
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
   AP_ANY,
@@ -428,6 +429,7 @@ function SlotCell({
   label,
   readOnly = false,
 }: SlotCellProps) {
+  const { t } = useTranslation();
   const [isDragging, setIsDragging] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
   const slotRef = useRef<HTMLDivElement>(null);
@@ -577,7 +579,7 @@ function SlotCell({
                     <button
                       onClick={() => onRankChange(Math.max(0, (slot.rank ?? 0) - 1))}
                       className="border-glass-border bg-glass-active text-foreground hover:bg-glass-hover absolute left-[32px] flex h-[14px] w-[22px] items-center justify-center rounded-full border text-[9px] font-bold backdrop-blur-md transition-colors"
-                      title="Decrease rank"
+                      title={t('builder.decreaseRank')}
                     >
                       −
                     </button>
@@ -588,7 +590,7 @@ function SlotCell({
                         onRankChange(Math.min(slot.mod!.fusion_limit ?? 0, (slot.rank ?? 0) + 1))
                       }
                       className="border-glass-border bg-glass-active text-foreground hover:bg-glass-hover absolute right-[32px] flex h-[14px] w-[22px] items-center justify-center rounded-full border text-[9px] font-bold backdrop-blur-md transition-colors"
-                      title="Increase rank"
+                      title={t('builder.increaseRank')}
                     >
                       +
                     </button>
@@ -600,7 +602,7 @@ function SlotCell({
                         <button
                           onClick={() => onSetRankChange(Math.max(1, (slot.setRank ?? 1) - 1))}
                           className="border-warning/30 bg-glass-active text-warning hover:bg-glass-hover absolute left-[52px] flex h-[14px] w-[16px] items-center justify-center rounded-full border text-[9px] font-bold backdrop-blur-md transition-colors"
-                          title="Decrease set rank"
+                          title={t('builder.decreaseSetRank')}
                         >
                           −
                         </button>
@@ -611,7 +613,7 @@ function SlotCell({
                             )
                           }
                           className="border-warning/30 bg-glass-active text-warning hover:bg-glass-hover absolute right-[52px] flex h-[14px] w-[16px] items-center justify-center rounded-full border text-[9px] font-bold backdrop-blur-md transition-colors"
-                          title="Increase set rank"
+                          title={t('builder.increaseSetRank')}
                         >
                           +
                         </button>
@@ -625,14 +627,14 @@ function SlotCell({
                     className={`border-glass-border bg-glass-active text-foreground hover:text-accent absolute left-[12px] flex h-[15px] w-[15px] items-center justify-center rounded-full border text-[7px] font-bold backdrop-blur-md transition-colors ${
                       isRivenMod(slot.mod) ? '' : 'hidden'
                     }`}
-                    title="Edit Riven"
+                    title={t('builder.editRiven')}
                   >
                     E
                   </button>
                   <button
                     onClick={onRemove}
                     className="border-glass-border bg-glass-active text-foreground hover:text-danger absolute right-[12px] flex h-[15px] w-[15px] items-center justify-center rounded-full border text-[7px] font-bold backdrop-blur-md transition-colors"
-                    title="Remove"
+                    title={t('common.remove')}
                   >
                     <MaterialSymbol name="close" style={{ fontSize: 10 }} />
                   </button>

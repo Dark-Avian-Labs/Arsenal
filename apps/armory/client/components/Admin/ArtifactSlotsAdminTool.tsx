@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { EquipmentType } from '../../types/warframe';
 import { EquipmentGridModal } from '../Layout/EquipmentGridModal';
@@ -11,20 +12,18 @@ type EditorTarget = {
 };
 
 export function ArtifactSlotsAdminTool() {
+  const { t } = useTranslation();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [editor, setEditor] = useState<EditorTarget | null>(null);
 
   return (
     <section className="glass-surface space-y-3 p-4 sm:p-6">
       <div>
-        <h2 className="text-lg font-semibold">Artifact slots &amp; polarity</h2>
-        <p className="text-muted mt-1 text-sm">
-          Manually edit slots and polarities for warframes, weapons, and companions when the game
-          data is wrong or missing.
-        </p>
+        <h2 className="text-lg font-semibold">{t('admin.slots.title')}</h2>
+        <p className="text-muted mt-1 text-sm">{t('admin.slots.description')}</p>
       </div>
       <button type="button" className="btn btn-secondary" onClick={() => setPickerOpen(true)}>
-        Edit slots / polarity
+        {t('admin.slots.edit')}
       </button>
 
       {pickerOpen ? (

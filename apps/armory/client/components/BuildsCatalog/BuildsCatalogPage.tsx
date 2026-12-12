@@ -1,9 +1,12 @@
 import { apiFetch } from '@dark-avian-labs/ui';
+import { useLocale } from '@dark-avian-labs/ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { buildEquipmentBuildsListPath } from '../../app/paths';
 import type { EquipmentType } from '../../types/warframe';
+import { localizedName } from '../../utils/localizedText';
 import { normalizeEquipmentName } from '../../utils/specialItems';
 import {
   catalogKeyForItem,
@@ -27,6 +30,8 @@ type CatalogEntry = {
 };
 
 export function BuildsCatalogPage() {
+  const { t } = useTranslation();
+  const locale = useLocale();
   const navigate = useNavigate();
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
@@ -52,7 +57,7 @@ export function BuildsCatalogPage() {
       try {
         const res = await apiFetch('/api/builds/catalog');
         if (!res.ok) {
-          throw new Error('Could not load the catalog. Please try again.');
+          throw new Error(t('catalog.loadFailed'));
         }
         const body = (await res.json()) as { entries?: CatalogEntry[] };
         if (!alive) return;
@@ -60,9 +65,7 @@ export function BuildsCatalogPage() {
         setCatalogError(null);
       } catch (e) {
         if (!alive) return;
-        setCatalogError(
-          e instanceof Error ? e.message : 'Could not load the catalog. Please try again.',
-        );
+        setCatalogError(e instanceof Error ? e.message : t('catalog.loadFailed'));
       } finally {
         if (alive) setCatalogLoading(false);
       }
@@ -101,7 +104,7 @@ export function BuildsCatalogPage() {
         setItems(list);
       } catch (e) {
         if (!alive) return;
-        setItemsError(e instanceof Error ? e.message : 'Failed to load equipment');
+        setItemsError(e instanceof Error ? e.message : t('catalog.equipmentLoadFailed'));
       } finally {
         if (alive) setItemsLoading(false);
       }
@@ -137,7 +140,7 @@ export function BuildsCatalogPage() {
 
   return (
     <div className="mx-auto max-w-[2000px]">
-      <div className="tabs" role="tablist" aria-label="Equipment categories">
+      <div className="tabs" role="tablist" aria-label={t('catalog.categories')}>
         {visibleTabs.map((t) => {
           const tabId = `builds-catalog-tab-${t}`;
           const panelId = `builds-catalog-panel-${t}`;
@@ -167,7 +170,7 @@ export function BuildsCatalogPage() {
       >
         {catalogLoading ? (
           <div className="flex h-40 items-center justify-center">
-            <p className="text-muted text-sm">Loading catalog…</p>
+            <p className="text-muted text-sm">{t('catalog.loading')}</p>
           </div>
         ) : catalogError ? (
           <div className="flex h-40 items-center justify-center">
@@ -175,7 +178,7 @@ export function BuildsCatalogPage() {
           </div>
         ) : itemsLoading ? (
           <div className="flex h-40 items-center justify-center">
-            <p className="text-muted text-sm">Loading equipment…</p>
+            <p className="text-muted text-sm">{t('catalog.loadingEquipment')}</p>
           </div>
         ) : itemsError ? (
           <div className="flex h-40 items-center justify-center">
@@ -183,7 +186,7 @@ export function BuildsCatalogPage() {
           </div>
         ) : withBuilds.length === 0 ? (
           <div className="flex h-40 items-center justify-center">
-            <p className="text-muted text-sm">No builds in this category yet.</p>
+            <p className="text-muted text-sm">{t('catalog.emptyCategory')}</p>
           </div>
         ) : (
           <div className={EQUIPMENT_PICKER_GRID_CLASS}>
@@ -197,7 +200,9 @@ export function BuildsCatalogPage() {
                   type="button"
                   onClick={() => handleSelect(item)}
                   className={`${EQUIPMENT_PICKER_TILE_INTERACTIVE_CLASS} ${EQUIPMENT_PICKER_TILE_BUTTON_CLASS}`}
-                  aria-label={`View builds for ${normalizeEquipmentName(item.name)}`}
+                  aria-label={t('catalog.viewBuildsFor', {
+                    name: normalizeEquipmentName(localizedName(item, locale)),
+                  })}
                 >
                   <div
                     className={`bg-glass relative flex items-center justify-center overflow-hidden ${EQUIPMENT_PICKER_TILE_SIZE_CLASS}`}
@@ -216,7 +221,7 @@ export function BuildsCatalogPage() {
                       {n}
                     </span>
                     <span className="text-shadow-soft absolute inset-x-0 bottom-0 truncate bg-black/35 px-3 py-2 text-[11px] tracking-[0.12em] text-white uppercase">
-                      {normalizeEquipmentName(item.name)}
+                      {normalizeEquipmentName(localizedName(item, locale))}
                     </span>
                   </div>
                 </button>

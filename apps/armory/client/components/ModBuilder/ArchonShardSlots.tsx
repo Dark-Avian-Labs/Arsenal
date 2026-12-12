@@ -1,5 +1,6 @@
 import { MaterialSymbol } from '@dark-avian-labs/ui';
 import { parseArchonShardKey } from '@dark-avian-labs/warframe-catalog';
+import { useTranslation } from 'react-i18next';
 
 import { isShardSlotV2 } from '../../../shared/buildReference.js';
 import { shardSlotTauforged } from '../../utils/buildConfigPersist';
@@ -51,6 +52,7 @@ export function ArchonShardSlots({
   onRemove,
   readOnly = false,
 }: ArchonShardSlotsProps) {
+  const { t } = useTranslation();
   const getShardInfo = (slot: ShardSlotConfig) => {
     if (isShardSlotV2(slot)) {
       const parsed = parseArchonShardKey(slot.armory_shard_key);
@@ -75,7 +77,7 @@ export function ArchonShardSlots({
   return (
     <div className="overflow-visible">
       <h3 className="text-muted mb-2 text-right text-xs font-semibold tracking-wider uppercase">
-        Archon Shards
+        {t('builder.archonShards')}
       </h3>
       <div className="flex items-start justify-end gap-0.5">
         {Array.from({ length: 5 }, (_, i) => {
@@ -148,7 +150,7 @@ export function ArchonShardSlots({
                       onRemove(i);
                     }}
                     className="border-muted/30 text-muted/30 hover:border-danger/50 hover:text-danger absolute -right-1 -bottom-1 flex h-3.25 w-3.25 items-center justify-center rounded-full border text-[7px] transition-colors"
-                    title="Remove"
+                    title={t('common.remove')}
                   >
                     <MaterialSymbol name="close" style={{ fontSize: 10 }} />
                   </button>

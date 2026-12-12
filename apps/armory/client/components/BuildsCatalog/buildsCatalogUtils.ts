@@ -18,6 +18,7 @@ import {
 export interface EquipmentItem {
   unique_name: string;
   name: string;
+  name_de?: string | null;
   image_path?: string;
   mastery_req: number;
   product_category?: string;

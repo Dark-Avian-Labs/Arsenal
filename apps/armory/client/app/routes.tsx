@@ -1,4 +1,7 @@
 import { Component, lazy, type ErrorInfo, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { tr } from '../i18n/tr';
 
 export const BuildOverview = lazy(() =>
   import('../components/BuildOverview/BuildOverview').then((mod) => ({
@@ -86,14 +89,14 @@ export class ChunkErrorBoundary extends Component<
         <div className="flex min-h-screen items-center justify-center p-6">
           <div className="space-y-4 text-center">
             <p className="text-muted text-sm" role="alert">
-              We could not load this page. Please try again.
+              {tr('errors.pageLoad')}
             </p>
             <button
               type="button"
               onClick={this.handleRetry}
               className="btn btn-accent inline-flex items-center justify-center text-sm"
             >
-              Retry
+              {tr('common.retry')}
             </button>
           </div>
         </div>
@@ -105,6 +108,7 @@ export class ChunkErrorBoundary extends Component<
 }
 
 export function RouteFallback() {
+  const { t } = useTranslation();
   return (
     <div
       className="flex min-h-[120px] items-center justify-center p-6"
@@ -113,7 +117,7 @@ export function RouteFallback() {
       aria-busy="true"
       aria-atomic="true"
     >
-      <p className="text-muted text-sm">Loading…</p>
+      <p className="text-muted text-sm">{t('common.loading')}</p>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import type { Arcane } from '../components/ModBuilder/ArcaneSlots';
 import { sanitizeDisplayTextKeepDamageTokens } from './damageTypeTokens';
+import { pickLocalizedJson, type DisplayLocale } from './localizedText';
 
 export function getMaxRank(arcane: Arcane): number {
   try {
@@ -11,10 +12,16 @@ export function getMaxRank(arcane: Arcane): number {
   return 5;
 }
 
-export function getArcaneDescription(arcane: Arcane, rank?: number): string {
+/** Display text for an arcane rank; German level_stats_de when available (display only). */
+export function getArcaneDescription(
+  arcane: Arcane,
+  rank?: number,
+  locale: DisplayLocale = 'en',
+): string {
   try {
-    if (arcane.level_stats) {
-      const stats = JSON.parse(arcane.level_stats);
+    const levelStats = pickLocalizedJson(arcane.level_stats, arcane.level_stats_de, locale);
+    if (levelStats) {
+      const stats = JSON.parse(levelStats);
       if (Array.isArray(stats) && stats.length > 0) {
         const idx = rank != null ? Math.min(rank, stats.length - 1) : stats.length - 1;
         const entry = stats[idx];

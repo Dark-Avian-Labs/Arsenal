@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 type SaveToast = { tone: 'success' | 'error'; message: string };
 
@@ -17,6 +18,7 @@ export const ModBuilderToasts = memo(function ModBuilderToasts({
   rivenToastMessage,
   pipToastMessage,
 }: ModBuilderToastsProps) {
+  const { t } = useTranslation();
   return (
     <>
       {saveToast ? (
@@ -31,7 +33,8 @@ export const ModBuilderToasts = memo(function ModBuilderToasts({
       ) : null}
       {compareToast ? (
         <div className="toast-pill" role="status" aria-live="polite">
-          Added to comparison ({compareCount}/3)
+          {t('compare.added')}
+          {compareCount}/3)
         </div>
       ) : null}
       {rivenToastMessage ? (

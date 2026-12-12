@@ -8,6 +8,9 @@ export interface Warframe {
   power?: number;
   sprint_speed?: number;
   passive_description?: string;
+  name_de?: string | null;
+  description_de?: string | null;
+  passive_description_de?: string | null;
   passive_description_wiki?: string;
   product_category?: string;
   abilities?: string;
@@ -53,6 +56,8 @@ export interface Weapon {
   fire_behaviors?: string;
   has_incarnon?: number;
   incarnon_data?: string;
+  name_de?: string | null;
+  description_de?: string | null;
 }
 
 export interface Companion {
@@ -67,6 +72,8 @@ export interface Companion {
   mastery_req: number;
   image_path?: string;
   artifact_slots?: string;
+  name_de?: string | null;
+  description_de?: string | null;
 }
 
 export type ModRarity = 'COMMON' | 'UNCOMMON' | 'RARE' | 'LEGENDARY';
@@ -90,6 +97,9 @@ export interface Mod {
   mod_set?: string;
   set_num_in_set?: number;
   set_stats?: string;
+  name_de?: string | null;
+  description_de?: string | null;
+  set_stats_de?: string | null;
 }
 
 export type RivenWeaponType = 'primary' | 'secondary' | 'melee' | 'archgun';
@@ -116,6 +126,8 @@ export interface Ability {
   image_path?: string;
   wiki_stats?: string;
   energy_cost?: number;
+  name_de?: string | null;
+  description_de?: string | null;
 }
 
 export type EquipmentType =

@@ -1,7 +1,10 @@
 import { MaterialSymbol } from '@dark-avian-labs/ui';
+import { getLocale, useLocale } from '@dark-avian-labs/ui';
 import { useEffect, useMemo, useState, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 
+import { tr } from '../../i18n/tr';
 import type { IncarnonData, IncarnonSelection } from '../../types/incarnon';
 import type {
   Companion,
@@ -15,6 +18,7 @@ import { extractArchonShardBonuses } from '../../utils/archonShardBonuses';
 import { formatPercent } from '../../utils/damage';
 import { calculateWeaponDps, type WeaponCalcResult } from '../../utils/damageCalc';
 import { isAvatarStatsEquipmentType } from '../../utils/equipmentKind';
+import { localizedName, pickLocalizedText } from '../../utils/localizedText';
 import { getDispositionPips, getEffectiveRivenDisposition } from '../../utils/riven';
 import {
   calculateWarframeStats,
@@ -55,11 +59,14 @@ export function StatsPanel({
   incarnonSelections,
   headerActions,
 }: StatsPanelProps) {
+  const { t } = useTranslation();
   const isAvatar = isAvatarStatsEquipmentType(type);
   return (
     <div className="glass-panel overflow-visible p-4">
       <div className="mb-3 flex items-start justify-between gap-2">
-        <h3 className="text-muted text-sm font-semibold tracking-wider uppercase">Stats</h3>
+        <h3 className="text-muted text-sm font-semibold tracking-wider uppercase">
+          {t('stats.title')}
+        </h3>
         {headerActions ? (
           <div className="flex shrink-0 items-center gap-1">{headerActions}</div>
         ) : null}
@@ -106,6 +113,8 @@ function AvatarStats({
   shardSlots?: ShardSlotConfig[];
   shardTypes?: ShardType[];
 }) {
+  const { t } = useTranslation();
+  const locale = useLocale();
   const entity = avatar as AvatarStatsEntity & AvatarEquipment;
   const shardBonuses = useMemo<WarframeBonusEffects>(() => {
     return extractArchonShardBonuses(shardSlots, shardTypes);
@@ -121,7 +130,14 @@ function AvatarStats({
   const sprintSpeed = 'sprint_speed' in avatar ? avatar.sprint_speed : undefined;
   const passiveWiki =
     'passive_description_wiki' in avatar ? avatar.passive_description_wiki : undefined;
-  const passiveBase = 'passive_description' in avatar ? avatar.passive_description : undefined;
+  const passiveBase =
+    'passive_description' in avatar
+      ? pickLocalizedText(
+          avatar.passive_description,
+          'passive_description_de' in avatar ? avatar.passive_description_de : undefined,
+          locale,
+        )
+      : undefined;
 
   const baseStatsDisplay: Array<{
     label: string;
@@ -133,7 +149,7 @@ function AvatarStats({
       const base = baseStats.health;
       const m = calc?.health.modded;
       return {
-        label: 'Health',
+        label: t('stats.health'),
         baseDisplay: base?.toFixed(0),
         moddedDisplay: m != null ? m.toFixed(0) : undefined,
         color: base != null && m != null ? statColor(base, m) : undefined,
@@ -143,7 +159,7 @@ function AvatarStats({
       const base = baseStats.shield;
       const m = calc?.shield.modded;
       return {
-        label: 'Shield',
+        label: t('stats.shield'),
         baseDisplay: base?.toFixed(0),
         moddedDisplay: m != null ? m.toFixed(0) : undefined,
         color: base != null && m != null ? statColor(base, m) : undefined,
@@ -153,7 +169,7 @@ function AvatarStats({
       const base = baseStats.armor;
       const m = calc?.armor.modded;
       return {
-        label: 'Armor',
+        label: t('stats.armor'),
         baseDisplay: base?.toFixed(0),
         moddedDisplay: m != null ? m.toFixed(0) : undefined,
         color: base != null && m != null ? statColor(base, m) : undefined,
@@ -165,7 +181,7 @@ function AvatarStats({
             const base = sprintSpeed;
             const m = calc?.sprintSpeed.modded;
             return {
-              label: 'Sprint Speed',
+              label: t('stats.sprintSpeed'),
               baseDisplay: base?.toFixed(2),
               moddedDisplay: m != null ? m.toFixed(2) : undefined,
               color: base != null && m != null ? statColor(base, m) : undefined,
@@ -177,7 +193,7 @@ function AvatarStats({
       const base = baseStats.power;
       const m = calc?.energy.modded;
       return {
-        label: 'Energy',
+        label: t('stats.energy'),
         baseDisplay: base?.toFixed(0),
         moddedDisplay: m != null ? m.toFixed(0) : undefined,
         color: base != null && m != null ? statColor(base, m) : undefined,
@@ -194,25 +210,25 @@ function AvatarStats({
     !compact && calc
       ? [
           {
-            label: 'Duration',
+            label: t('stats.duration'),
             baseDisplay: '100%',
             moddedDisplay: `${calc.abilityDuration.modded.toFixed(0)}%`,
             color: statColor(100, calc.abilityDuration.modded),
           },
           {
-            label: 'Efficiency',
+            label: t('stats.efficiency'),
             baseDisplay: '100%',
             moddedDisplay: `${calc.abilityEfficiency.modded.toFixed(0)}%`,
             color: statColor(100, calc.abilityEfficiency.modded),
           },
           {
-            label: 'Range',
+            label: t('stats.range'),
             baseDisplay: '100%',
             moddedDisplay: `${calc.abilityRange.modded.toFixed(0)}%`,
             color: statColor(100, calc.abilityRange.modded),
           },
           {
-            label: 'Strength',
+            label: t('stats.strength'),
             baseDisplay: '100%',
             moddedDisplay: `${calc.abilityStrength.modded.toFixed(0)}%`,
             color: statColor(100, calc.abilityStrength.modded),
@@ -249,10 +265,10 @@ function AvatarStats({
         />
       )}
       <div className="text-foreground text-center text-sm font-semibold">
-        {displayName ?? avatar.name}
+        {displayName ?? localizedName(avatar, locale)}
       </div>
       <div className="text-muted text-center text-xs">
-        MR <span className="font-mono tabular-nums">{avatar.mastery_req}</span>
+        {t('stats.mr')} <span className="font-mono tabular-nums">{avatar.mastery_req}</span>
       </div>
 
       <div className="mt-3 space-y-1.5">
@@ -273,7 +289,9 @@ function AvatarStats({
 
       {abilityStats.length > 0 && (
         <div className="border-glass-divider mt-3 border-t pt-2">
-          <div className="text-muted text-[10px] font-semibold uppercase">Ability Stats</div>
+          <div className="text-muted text-[10px] font-semibold uppercase">
+            {t('stats.abilityStats')}
+          </div>
           <div className="mt-1 space-y-1.5">
             {abilityStats.map((stat) => (
               <div key={stat.label} className="flex justify-between text-xs">
@@ -291,7 +309,7 @@ function AvatarStats({
 
       {passiveText && (
         <div className="border-glass-divider mt-3 border-t pt-2">
-          <div className="text-muted text-[10px] font-semibold uppercase">Passive</div>
+          <div className="text-muted text-[10px] font-semibold uppercase">{t('stats.passive')}</div>
           <div className="text-muted mt-1 text-xs leading-relaxed">
             <PassiveText text={passiveText} />
           </div>
@@ -406,7 +424,7 @@ function readFireBehaviorName(fb: Record<string, unknown>, index: number): strin
   if (typeof n === 'string' && n.trim()) {
     return n.trim();
   }
-  return `Mode ${index + 1}`;
+  return tr('stats.mode', { n: index + 1 });
 }
 
 function normalizeFireBehaviorsJson(raw: string | undefined): FireBehavior[] {
@@ -460,6 +478,7 @@ function WeaponStats({
   incarnonData?: IncarnonData | null;
   incarnonSelections?: IncarnonSelection[];
 }) {
+  const { t } = useTranslation();
   const calc: WeaponCalcResult | null = useMemo(() => {
     if (!slots) return null;
     return calculateWeaponDps(weapon, slots, valenceBonus, {
@@ -488,7 +507,7 @@ function WeaponStats({
       const base = calc?.base.totalDamage ?? weapon.total_damage;
       const m = calc?.modded.totalDamage;
       return {
-        label: 'Total Damage',
+        label: t('stats.totalDamage'),
         baseDisplay: base?.toFixed(1),
         moddedDisplay: m != null ? m.toFixed(1) : undefined,
         color: base != null && m != null ? statColor(base, m) : undefined,
@@ -498,7 +517,7 @@ function WeaponStats({
       const base = calc?.base.critChance ?? weapon.critical_chance;
       const m = calc?.modded.critChance;
       return {
-        label: 'Critical Chance',
+        label: t('stats.critChance'),
         baseDisplay: base ? formatPercent(base) : undefined,
         moddedDisplay: m != null ? formatPercent(m) : undefined,
         color: base != null && m != null ? statColor(base, m) : undefined,
@@ -508,7 +527,7 @@ function WeaponStats({
       const base = calc?.base.critMultiplier ?? weapon.critical_multiplier;
       const m = calc?.modded.critMultiplier;
       return {
-        label: 'Critical Multiplier',
+        label: t('stats.critMultiplier'),
         baseDisplay: base ? `${base.toFixed(1)}x` : undefined,
         moddedDisplay: m != null ? `${m.toFixed(1)}x` : undefined,
         color: base != null && m != null ? statColor(base, m) : undefined,
@@ -518,7 +537,7 @@ function WeaponStats({
       const base = calc?.base.statusChance ?? weapon.proc_chance;
       const m = calc?.modded.statusChance;
       return {
-        label: 'Status Chance',
+        label: t('stats.statusChance'),
         baseDisplay: base ? formatPercent(base) : undefined,
         moddedDisplay: m != null ? formatPercent(m) : undefined,
         color: base != null && m != null ? statColor(base, m) : undefined,
@@ -528,7 +547,7 @@ function WeaponStats({
       const base = calc?.base.fireRate ?? weapon.fire_rate;
       const m = calc?.modded.fireRate;
       return {
-        label: isMelee ? 'Attack Speed' : 'Fire Rate',
+        label: isMelee ? t('stats.attackSpeed') : t('stats.fireRate'),
         baseDisplay: base?.toFixed(2),
         moddedDisplay: m != null ? m.toFixed(2) : undefined,
         color: base != null && m != null ? statColor(base, m) : undefined,
@@ -540,7 +559,7 @@ function WeaponStats({
             const base = calc?.base.multishot ?? weapon.multishot ?? 1;
             const m = calc?.modded.multishot;
             return {
-              label: 'Multishot',
+              label: t('stats.multishot'),
               baseDisplay: base.toFixed(2),
               moddedDisplay: m != null ? m.toFixed(2) : undefined,
               color: m != null ? statColor(base, m) : undefined,
@@ -554,7 +573,7 @@ function WeaponStats({
             const base = calc?.base.magazineSize ?? weapon.magazine_size;
             const m = calc?.modded.magazineSize;
             return {
-              label: 'Magazine',
+              label: t('stats.magazine'),
               baseDisplay: base,
               moddedDisplay: m != null ? String(m) : undefined,
               color: base != null && m != null ? statColor(base, m) : undefined,
@@ -564,7 +583,7 @@ function WeaponStats({
             const base = calc?.base.reloadTime ?? weapon.reload_time;
             const m = calc?.modded.reloadTime;
             return {
-              label: 'Reload',
+              label: t('stats.reload'),
               baseDisplay: base ? `${base.toFixed(1)}s` : undefined,
               moddedDisplay: m != null ? `${m.toFixed(2)}s` : undefined,
               color: base != null && m != null ? statColor(base, m, true) : undefined,
@@ -578,16 +597,16 @@ function WeaponStats({
     label: string;
     value: string | number | undefined;
   }> = [
-    { label: 'Accuracy', value: weapon.accuracy?.toFixed(1) },
-    { label: 'Noise', value: weapon.noise },
-    { label: 'Trigger', value: weapon.trigger_type },
+    { label: t('stats.accuracy'), value: weapon.accuracy?.toFixed(1) },
+    { label: t('stats.noise'), value: weapon.noise },
+    { label: t('stats.trigger'), value: weapon.trigger_type },
   ];
 
   if (isMelee) {
     staticStats.push(
-      { label: 'Range', value: weapon.range?.toFixed(1) },
-      { label: 'Follow Through', value: weapon.follow_through?.toFixed(2) },
-      { label: 'Heavy Attack', value: weapon.heavy_attack_damage?.toFixed(1) },
+      { label: t('stats.range'), value: weapon.range?.toFixed(1) },
+      { label: t('stats.followThrough'), value: weapon.follow_through?.toFixed(2) },
+      { label: t('stats.heavyAttack'), value: weapon.heavy_attack_damage?.toFixed(1) },
     );
   }
 
@@ -603,9 +622,11 @@ function WeaponStats({
           }}
         />
       )}
-      <div className="text-foreground text-center text-sm font-semibold">{weapon.name}</div>
+      <div className="text-foreground text-center text-sm font-semibold">
+        {localizedName(weapon, getLocale())}
+      </div>
       <div className="text-muted text-center text-xs">
-        MR <span className="font-mono tabular-nums">{weapon.mastery_req}</span>
+        {t('stats.mr')} <span className="font-mono tabular-nums">{weapon.mastery_req}</span>
         {weapon.product_category && ` · ${weapon.product_category}`}
       </div>
 
@@ -628,7 +649,7 @@ function WeaponStats({
       <div className="space-y-1.5">
         {rivenDisposition != null && dispositionPips != null && (
           <div className="flex justify-between text-xs">
-            <span className="text-muted">Riven Dispo</span>
+            <span className="text-muted">{t('stats.rivenDispo')}</span>
             <span className="text-foreground flex items-center gap-1 font-medium">
               <span
                 style={{
@@ -660,32 +681,32 @@ function WeaponStats({
       {calc && (
         <div className="border-glass-divider mt-3 border-t pt-2">
           <div className="flex items-center justify-between">
-            <span className="text-muted text-[10px] font-semibold uppercase">DPS</span>
+            <span className="text-muted text-[10px] font-semibold uppercase">{t('stats.dps')}</span>
             <DpsInfoTip isMelee={isMelee} />
           </div>
           <div className="mt-1 space-y-1">
             <div className="flex justify-between text-xs">
-              <span className="text-muted">Avg Hit</span>
+              <span className="text-muted">{t('stats.avgHit')}</span>
               <span className="text-foreground font-mono font-semibold tabular-nums">
                 {formatBigNumber(calc.averageHit)}
               </span>
             </div>
             <div className="flex justify-between text-xs">
-              <span className="text-muted">Burst DPS</span>
+              <span className="text-muted">{t('stats.burstDps')}</span>
               <span className="text-accent font-mono font-semibold tabular-nums">
                 {formatBigNumber(calc.burstDps)}
               </span>
             </div>
             {!isMelee && (
               <div className="flex justify-between text-xs">
-                <span className="text-muted">Sustained DPS</span>
+                <span className="text-muted">{t('stats.sustainedDps')}</span>
                 <span className="text-accent font-mono font-semibold tabular-nums">
                   {formatBigNumber(calc.sustainedDps)}
                 </span>
               </div>
             )}
             <div className="flex justify-between text-xs">
-              <span className="text-muted">Status/sec</span>
+              <span className="text-muted">{t('stats.statusPerSec')}</span>
               <span className="text-foreground font-mono font-medium tabular-nums">
                 {calc.statusPerSec.toFixed(2)}
               </span>
@@ -696,7 +717,9 @@ function WeaponStats({
 
       {fireBehaviors.some((fb) => fb.projectileSpeed != null) && (
         <div className="border-glass-divider mt-3 border-t pt-2">
-          <div className="text-muted text-[10px] font-semibold uppercase">Projectile Speed</div>
+          <div className="text-muted text-[10px] font-semibold uppercase">
+            {t('stats.projectileSpeed')}
+          </div>
           <div className="mt-1 space-y-0.5">
             {fireBehaviors.map((fb, i) =>
               fb.projectileSpeed != null ? (
@@ -716,6 +739,7 @@ function WeaponStats({
 }
 
 function DpsInfoTip({ isMelee }: { isMelee: boolean }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
@@ -757,8 +781,8 @@ function DpsInfoTip({ isMelee }: { isMelee: boolean }) {
         type="button"
         className="text-muted/60 hover:bg-glass-hover hover:text-muted flex h-4 w-4 items-center justify-center rounded-full transition-colors"
         onClick={toggle}
-        title="What do these numbers mean?"
-        aria-label="What do these numbers mean?"
+        title={t('stats.helpTitle')}
+        aria-label={t('stats.helpTitle')}
       >
         <MaterialSymbol name="info" style={{ fontSize: 14 }} />
       </button>
@@ -775,22 +799,22 @@ function DpsInfoTip({ isMelee }: { isMelee: boolean }) {
             }}
           >
             <p>
-              <strong className="text-foreground">Avg Hit</strong>: damage per single hit, averaged
-              over crits.
+              <strong className="text-foreground">{t('stats.avgHit')}</strong>
+              {t('stats.helpAvgHit')}
             </p>
             <p className="mt-1">
-              <strong className="text-foreground">Burst DPS</strong>: max damage/sec while firing
-              (ignores reload).
+              <strong className="text-foreground">{t('stats.burstDps')}</strong>
+              {t('stats.helpBurst')}
             </p>
             {!isMelee && (
               <p className="mt-1">
-                <strong className="text-foreground">Sustained DPS</strong>: damage/sec including
-                reload downtime.
+                <strong className="text-foreground">{t('stats.sustainedDps')}</strong>
+                {t('stats.helpSustained')}
               </p>
             )}
             <p className="mt-1">
-              <strong className="text-foreground">Status/sec</strong>: status procs applied per
-              second.
+              <strong className="text-foreground">{t('stats.statusPerSec')}</strong>
+              {t('stats.helpStatus')}
             </p>
           </div>,
           document.body,

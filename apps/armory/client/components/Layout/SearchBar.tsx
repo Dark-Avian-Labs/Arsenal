@@ -1,14 +1,18 @@
 import { MaterialSymbol } from '@dark-avian-labs/ui';
 import { apiFetch } from '@dark-avian-labs/ui';
+import { useLocale } from '@dark-avian-labs/ui';
 import { useState, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { buildEquipmentBuildsListPath, buildNewPath, userBuildsPath } from '../../app/paths';
+import { localizedName } from '../../utils/localizedText';
 
 type EquipmentSearchResult = {
   kind: 'equipment';
   category: string;
   name: string;
+  name_de?: string | null;
   unique_name: string;
   image_path?: string;
   equipment_type?: string;
@@ -37,6 +41,8 @@ function debounce<TArgs extends unknown[]>(
 }
 
 export function SearchBar() {
+  const { t } = useTranslation();
+  const locale = useLocale();
   const searchResultsId = 'armory-search-results';
   const [query, setQuery] = useState('');
   const [equipment, setEquipment] = useState<EquipmentSearchResult[]>([]);
@@ -102,7 +108,7 @@ export function SearchBar() {
           return;
         }
         console.error('Search request failed', e);
-        setSearchError('Search failed');
+        setSearchError(t('search.failed'));
         setEquipment([]);
         setUsers([]);
         setOpen(true);
@@ -132,7 +138,7 @@ export function SearchBar() {
 
   const handleNewBuild = (result: EquipmentSearchResult) => {
     if (!result.equipment_type) {
-      setSearchError(`No build route is available yet for "${result.name}".`);
+      setSearchError(t('search.noRoute', { name: result.name }));
       setOpen(true);
       return;
     }
@@ -165,8 +171,8 @@ export function SearchBar() {
           enterKeyHint="search"
           autoComplete="off"
           className="search-box w-52"
-          placeholder="Search..."
-          aria-label="Search equipment and users"
+          placeholder={t('common.searchPlaceholder')}
+          aria-label={t('search.label')}
           aria-expanded={open}
           aria-controls={searchResultsId}
           aria-autocomplete="list"
@@ -183,7 +189,7 @@ export function SearchBar() {
           <button
             type="button"
             className="text-muted hover:text-foreground absolute top-1/2 right-2 flex -translate-y-1/2 items-center justify-center p-0.5"
-            aria-label="Clear search"
+            aria-label={t('search.clear')}
             onClick={closeSearch}
           >
             <MaterialSymbol name="close" style={{ fontSize: 20 }} />
@@ -195,21 +201,21 @@ export function SearchBar() {
         <div
           id={searchResultsId}
           role="region"
-          aria-label="Search results"
+          aria-label={t('search.results')}
           className="search-results absolute top-full right-0 z-50 mt-1 w-96"
         >
           {loading ? (
-            <div className="text-muted p-3 text-center text-sm">Searching…</div>
+            <div className="text-muted p-3 text-center text-sm">{t('search.searching')}</div>
           ) : searchError ? (
             <div className="text-muted p-3 text-center text-sm">{searchError}</div>
           ) : !hasResults ? (
-            <div className="text-muted p-3 text-center text-sm">No matches</div>
+            <div className="text-muted p-3 text-center text-sm">{t('search.noMatches')}</div>
           ) : (
             <div className="custom-scroll max-h-80 overflow-y-auto">
               {equipment.length > 0 ? (
                 <div>
                   <div className="bg-surface-modal/95 text-muted/60 sticky top-0 px-3 py-1.5 text-[10px] font-semibold tracking-wider uppercase backdrop-blur">
-                    Equipment
+                    {t('search.equipment')}
                   </div>
                   {equipment.map((item) => (
                     <div
@@ -227,7 +233,7 @@ export function SearchBar() {
                             }}
                           />
                         ) : null}
-                        <span className="truncate">{item.name}</span>
+                        <span className="truncate">{localizedName(item, locale)}</span>
                       </div>
                       <div className="flex flex-col gap-1 pl-9">
                         <button
@@ -235,14 +241,14 @@ export function SearchBar() {
                           className="text-accent hover:bg-glass-hover rounded-ui-sm px-[var(--pad-menu-x)] py-[var(--pad-menu-y)] text-left text-xs"
                           onClick={() => handleNewBuild(item)}
                         >
-                          New Build: {item.name}
+                          {t('search.newBuild')} {localizedName(item, locale)}
                         </button>
                         <button
                           type="button"
                           className="text-muted hover:bg-glass-hover hover:text-foreground rounded-ui-sm px-[var(--pad-menu-x)] py-[var(--pad-menu-y)] text-left text-xs"
                           onClick={() => handleShowBuilds(item)}
                         >
-                          Show Builds: {item.name}
+                          {t('search.showBuilds')} {localizedName(item, locale)}
                         </button>
                       </div>
                     </div>
@@ -252,7 +258,7 @@ export function SearchBar() {
               {users.length > 0 ? (
                 <div>
                   <div className="bg-surface-modal/95 text-muted/60 sticky top-0 px-3 py-1.5 text-[10px] font-semibold tracking-wider uppercase backdrop-blur">
-                    Users
+                    {t('search.users')}
                   </div>
                   {users.map((user) => (
                     <div key={user.clerk_user_id} className="px-3 py-2">
@@ -261,7 +267,7 @@ export function SearchBar() {
                         className="text-accent hover:bg-glass-hover rounded-ui-sm w-full px-[var(--pad-menu-x)] py-[var(--pad-menu-y)] text-left text-xs"
                         onClick={() => handleUserBuilds(user)}
                       >
-                        Show User Builds: {user.username}
+                        {t('search.showUserBuilds')} {user.username}
                       </button>
                     </div>
                   ))}

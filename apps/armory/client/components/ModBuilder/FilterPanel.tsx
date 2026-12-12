@@ -9,6 +9,7 @@ import {
   useCallback,
   useDeferredValue,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useModCatalog } from '../../hooks/useModCatalog';
 import type { Mod, ModRarity, EquipmentType } from '../../types/warframe';
@@ -95,6 +96,8 @@ function isImportedRivenPlaceholder(mod: Mod): boolean {
 
 function getModSearchHaystack(mod: Mod): string {
   const parts: string[] = [mod.name];
+  // German users may search by the German name; matching stays on top of the English data.
+  if (mod.name_de) parts.push(mod.name_de);
   const raw = mod.description?.trim();
   if (raw) {
     try {
@@ -155,6 +158,7 @@ export function FilterPanel({
   active = true,
   searchResetKey = 0,
 }: FilterPanelProps) {
+  const { t } = useTranslation();
   const [search, setSearch] = useState('');
 
   useEffect(() => {
@@ -308,14 +312,14 @@ export function FilterPanel({
   return (
     <div className="mod-builder-side-panel flex min-h-0 flex-col">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-foreground text-lg font-semibold">Mods</h2>
+        <h2 className="text-foreground text-lg font-semibold">{t('builder.mods')}</h2>
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setShowLockedOut((v) => !v)}
             aria-pressed={showLockedOut}
             className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui inline-flex items-center gap-[var(--gap-icon)] border px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-xs transition-[color,background-color,border-color] duration-200"
-            title="Toggle showing locked mods"
+            title={t('builder.toggleLocked')}
           >
             <span
               className={`rounded-ui-sm inline-flex h-4 w-4 items-center justify-center text-[10px] font-bold transition-colors ${
@@ -331,14 +335,14 @@ export function FilterPanel({
                 <MaterialSymbol name="close" style={{ fontSize: 12 }} />
               )}
             </span>
-            Show locked
+            {t('builder.showLocked')}
           </button>
           <button
             type="button"
             onClick={() => setExpandMods((v) => !v)}
             aria-pressed={expandMods}
             className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui inline-flex items-center gap-[var(--gap-icon)] border px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-xs transition-[color,background-color,border-color] duration-200"
-            title="Toggle expanded mod cards"
+            title={t('builder.toggleExpanded')}
           >
             <span
               className={`rounded-ui-sm inline-flex h-4 w-4 items-center justify-center text-[10px] font-bold transition-colors ${
@@ -354,7 +358,7 @@ export function FilterPanel({
                 <MaterialSymbol name="close" style={{ fontSize: 12 }} />
               )}
             </span>
-            Expand
+            {t('builder.expand')}
           </button>
         </div>
       </div>
@@ -367,8 +371,8 @@ export function FilterPanel({
           role="searchbox"
           enterKeyHint="search"
           autoComplete="off"
-          aria-label="Search mods"
-          placeholder="Search mods..."
+          aria-label={t('builder.searchMods')}
+          placeholder={t('builder.searchModsPlaceholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="form-input w-full pr-8"
@@ -377,7 +381,7 @@ export function FilterPanel({
           <button
             type="button"
             onClick={() => setSearch('')}
-            aria-label="Clear mod search"
+            aria-label={t('builder.clearModSearch')}
             className="text-muted hover:bg-glass-hover hover:text-foreground absolute top-1/2 right-2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-xs transition-colors"
           >
             <MaterialSymbol name="close" style={{ fontSize: 14 }} />
@@ -404,9 +408,11 @@ export function FilterPanel({
 
       <div className="text-muted mb-2 space-y-1.5 text-xs">
         <div>
-          {compatible.length} available
+          {compatible.length} {t('builder.available')}
           {lockedOut.length > 0 && (
-            <span className="text-warning ml-1">({lockedOut.length} locked out)</span>
+            <span className="text-warning ml-1">
+              ({lockedOut.length} {t('builder.lockedOut')}
+            </span>
           )}
           {(search || rarity !== 'ALL') && ' (filtered)'}
         </div>
@@ -418,10 +424,10 @@ export function FilterPanel({
       </div>
 
       <div ref={scrollRef} className="custom-scroll max-h-[calc(100vh-420px)] overflow-y-auto">
-        {loading && <p className="text-muted text-sm">Loading mods…</p>}
+        {loading && <p className="text-muted text-sm">{t('builder.loadingMods')}</p>}
         {!loading && displayMods.length === 0 && (
           <p className="text-muted text-sm">
-            {allMods.length === 0 ? 'No mods available yet.' : 'No mods match the current filters.'}
+            {allMods.length === 0 ? t('builder.noModsYet') : t('builder.noModsMatch')}
           </p>
         )}
         <div className="grid grid-cols-4">

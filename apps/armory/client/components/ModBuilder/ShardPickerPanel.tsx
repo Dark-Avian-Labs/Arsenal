@@ -1,5 +1,6 @@
 import { MaterialSymbol } from '@dark-avian-labs/ui';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { renderDamageTypeWords } from '../../utils/renderDamageTypeWords';
 import type { ShardType, ShardSlotConfig } from './ArchonShardSlots';
@@ -33,6 +34,7 @@ export function ShardPickerPanel({
   onRemove,
   onClose,
 }: ShardPickerPanelProps) {
+  const { t } = useTranslation();
   const [selectedType, setSelectedType] = useState<string>(
     currentSlot.shard_type_id != null
       ? String(currentSlot.shard_type_id)
@@ -47,12 +49,12 @@ export function ShardPickerPanel({
   return (
     <div className="mod-builder-side-panel flex min-h-0 flex-col">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-foreground text-lg font-semibold">Archon Shards</h2>
+        <h2 className="text-foreground text-lg font-semibold">{t('builder.archonShards')}</h2>
         <button
           onClick={onClose}
           className="border-glass-border text-muted hover:bg-glass-hover hover:text-foreground rounded-ui border px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-xs transition-[color,background-color,border-color] duration-200"
         >
-          Back to Mods
+          {t('builder.backToMods')}
         </button>
       </div>
 
@@ -84,7 +86,7 @@ export function ShardPickerPanel({
           onChange={(e) => setTauforged(e.target.checked)}
           className="accent-warning"
         />
-        Tauforged (1.5x values)
+        {t('builder.tauforgedHint')}
       </label>
 
       <div className="custom-scroll max-h-[calc(100vh-500px)] overflow-y-auto">
@@ -93,7 +95,7 @@ export function ShardPickerPanel({
             onClick={onRemove}
             className="border-danger/40 text-danger/70 hover:border-danger hover:bg-danger/10 rounded-ui flex w-full items-center justify-between gap-[var(--gap-icon)] border border-dashed px-[var(--pad-menu-x)] py-[var(--pad-menu-y)] text-left text-sm transition-[color,background-color,border-color] duration-200"
           >
-            <span>Remove Shard</span>
+            <span>{t('builder.removeShard')}</span>
             <MaterialSymbol name="close" style={{ fontSize: 16 }} />
           </button>
           {activeShard &&

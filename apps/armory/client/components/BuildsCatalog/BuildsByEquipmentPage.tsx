@@ -1,6 +1,7 @@
 import { MaterialSymbol } from '@dark-avian-labs/ui';
 import { apiFetch } from '@dark-avian-labs/ui';
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { APP_PATHS, buildLoadoutPath, buildReadOnlyPath, userBuildsPath } from '../../app/paths';
@@ -34,6 +35,7 @@ function OwnerAttribution({
   owner_username: string | null;
   owner_deleted?: boolean;
 }) {
+  const { t } = useTranslation();
   if (owner_deleted || owner_username === DELETED_USER_LABEL) {
     return <span>{DELETED_USER_LABEL}</span>;
   }
@@ -44,11 +46,11 @@ function OwnerAttribution({
         className="hover:text-accent transition-colors"
         onClick={(e) => e.stopPropagation()}
       >
-        by {owner_username}
+        {t('builds.by')} {owner_username}
       </Link>
     );
   }
-  return <span>Another user</span>;
+  return <span>{t('builds.anotherUser')}</span>;
 }
 
 type LoadoutListItem = {
@@ -94,6 +96,7 @@ function toStoredBuildForForma(build: BuildListItem): StoredBuild {
 }
 
 export function BuildsByEquipmentPage() {
+  const { t } = useTranslation();
   const { equipmentType: equipmentTypeParam, equipmentUniqueName: equipmentUniqueParam } =
     useParams<{
       equipmentType: string;
@@ -147,7 +150,7 @@ export function BuildsByEquipmentPage() {
         });
         const res = await apiFetch(`/api/builds/by-equipment?${qs.toString()}`);
         if (!res.ok) {
-          throw new Error('Could not load builds. Please try again.');
+          throw new Error(t('builds.loadFailedRetry'));
         }
         const body = (await res.json()) as {
           builds?: BuildListItem[];
@@ -165,7 +168,7 @@ export function BuildsByEquipmentPage() {
         }
       } catch (e) {
         if (!alive) return;
-        setError(e instanceof Error ? e.message : 'Could not load builds. Please try again.');
+        setError(e instanceof Error ? e.message : t('builds.loadFailedRetry'));
       } finally {
         if (alive) setLoading(false);
       }
@@ -197,9 +200,9 @@ export function BuildsByEquipmentPage() {
     return (
       <div className="mx-auto max-w-[2000px]">
         <div className="glass-shell p-6">
-          <p className="text-muted text-sm">Invalid equipment path.</p>
+          <p className="text-muted text-sm">{t('catalog.invalidPath')}</p>
           <Link className="text-accent mt-3 inline-block text-sm" to={APP_PATHS.buildsExplore}>
-            Back to Builds
+            {t('catalog.backToBuilds')}
           </Link>
         </div>
       </div>
@@ -215,7 +218,7 @@ export function BuildsByEquipmentPage() {
           type="button"
           className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui-lg inline-flex h-9 w-9 items-center justify-center border text-lg transition-[color,background-color,border-color] duration-200"
           onClick={() => navigate(APP_PATHS.buildsExplore)}
-          aria-label="Back to equipment categories"
+          aria-label={t('catalog.backToCategories')}
         >
           <MaterialSymbol name="arrow_back" style={{ fontSize: 22 }} />
         </button>
@@ -236,7 +239,9 @@ export function BuildsByEquipmentPage() {
       {loadouts.length > 0 ? (
         <div className="glass-shell overflow-hidden">
           <div className="border-glass-divider bg-glass-hover/50 border-b px-4 py-2.5">
-            <h2 className="text-muted text-sm font-semibold tracking-wider uppercase">Loadouts</h2>
+            <h2 className="text-muted text-sm font-semibold tracking-wider uppercase">
+              {t('loadouts.title')}
+            </h2>
           </div>
           <div className="divide-glass-divider divide-y">
             {loadouts.map((l) => (
@@ -260,11 +265,13 @@ export function BuildsByEquipmentPage() {
                     </span>
                     {l.visibility === 'public' ? (
                       <span className="text-success/90 text-xs font-semibold uppercase">
-                        Public
+                        {t('visibility.public')}
                       </span>
                     ) : null}
                     {l.is_own ? (
-                      <span className="text-accent text-xs font-semibold uppercase">Yours</span>
+                      <span className="text-accent text-xs font-semibold uppercase">
+                        {t('catalog.yours')}
+                      </span>
                     ) : null}
                     <span className="text-muted/50">
                       {new Date(l.updated_at).toLocaleDateString()}
@@ -279,11 +286,13 @@ export function BuildsByEquipmentPage() {
 
       <div className="glass-shell overflow-hidden">
         <div className="border-glass-divider bg-glass-hover/50 border-b px-4 py-2.5">
-          <h2 className="text-muted text-sm font-semibold tracking-wider uppercase">Builds</h2>
+          <h2 className="text-muted text-sm font-semibold tracking-wider uppercase">
+            {t('nav.builds')}
+          </h2>
         </div>
         {loading ? (
           <div className="flex h-48 items-center justify-center">
-            <p className="text-muted text-sm">Loading builds…</p>
+            <p className="text-muted text-sm">{t('builds.loading')}</p>
           </div>
         ) : error ? (
           <div className="flex h-48 items-center justify-center">
@@ -291,11 +300,11 @@ export function BuildsByEquipmentPage() {
           </div>
         ) : !hasAny ? (
           <div className="flex h-48 items-center justify-center">
-            <p className="text-muted text-sm">No builds or loadouts found.</p>
+            <p className="text-muted text-sm">{t('catalog.noneFound')}</p>
           </div>
         ) : builds.length === 0 ? (
           <div className="flex h-32 items-center justify-center">
-            <p className="text-muted text-sm">No individual builds listed for this item.</p>
+            <p className="text-muted text-sm">{t('catalog.noIndividual')}</p>
           </div>
         ) : (
           <div className="divide-glass-divider divide-y">

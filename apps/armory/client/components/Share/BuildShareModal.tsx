@@ -3,6 +3,7 @@ import feathers from '@dark-avian-labs/ui/feathers.svg';
 import { toBlob } from 'html-to-image';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { helminthReplacedAbilityIndex } from '../../../shared/buildReference.js';
 import orokinReactorImg from '../../assets/orokin-reactor.png';
@@ -216,6 +217,7 @@ function ModShareColumnList({ slots, modScale }: { slots: ModSlot[]; modScale: n
 }
 
 function ModsShareSection({ slots }: { slots: ModSlot[] }) {
+  const { t } = useTranslation();
   const listRef = useRef<HTMLDivElement>(null);
   const [modScale, setModScale] = useState(0.55);
   const [leftColumn, rightColumn] = splitShareModColumns(slots);
@@ -243,7 +245,7 @@ function ModsShareSection({ slots }: { slots: ModSlot[] }) {
   if (slots.length === 0) {
     return (
       <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-center overflow-hidden">
-        <p className="text-center text-[10px] text-[#7e8fb8]">No mods equipped.</p>
+        <p className="text-center text-[10px] text-[#7e8fb8]">{t('share.noMods')}</p>
       </div>
     );
   }
@@ -257,6 +259,7 @@ function ModsShareSection({ slots }: { slots: ModSlot[] }) {
 }
 
 function ShareArcaneRow({ slots }: { slots: ArcaneSlot[] }) {
+  const { t } = useTranslation();
   const rowRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.72);
   const filled = slots.filter((slot) => slot.arcane);
@@ -279,7 +282,7 @@ function ShareArcaneRow({ slots }: { slots: ArcaneSlot[] }) {
   if (filled.length === 0) {
     return (
       <div className="flex shrink-0 justify-center py-1">
-        <span className="text-[9px] text-[#7e8fb8]">No arcanes</span>
+        <span className="text-[9px] text-[#7e8fb8]">{t('share.noArcanes')}</span>
       </div>
     );
   }
@@ -445,6 +448,7 @@ function ShareIncarnonPanel({
   iconPx: number;
   iconsOnly?: boolean;
 }) {
+  const { t } = useTranslation();
   const firstUnlocked = tiers.find((tier) => tier.unlocked && tier.description);
   const displayDesc =
     firstUnlocked?.description != null && firstUnlocked.description.length > MAX_DESCRIPTION_LENGTH
@@ -495,7 +499,7 @@ function ShareIncarnonPanel({
           {displayDesc}
         </p>
       ) : (
-        <p className="text-[10px] text-[#7e8fb8]">No Incarnon perk description loaded.</p>
+        <p className="text-[10px] text-[#7e8fb8]">{t('share.noIncarnon')}</p>
       )}
     </div>
   );
@@ -512,6 +516,7 @@ function ShareShardColumn({
   compact?: boolean;
   textLeftIconRight?: boolean;
 }) {
+  const { t } = useTranslation();
   const lines: { key: string; name: string; tau: boolean; buff: string }[] = [];
   for (let i = 0; i < 5; i++) {
     const slot = slots[i] ?? { tauforged: false };
@@ -580,13 +585,13 @@ function ShareShardColumn({
             >
               {textLeftIconRight ? (
                 <>
-                  <span className="text-[10px] text-[#8fa4d4]">Empty</span>
+                  <span className="text-[10px] text-[#8fa4d4]">{t('common.empty')}</span>
                   {shardIcon(slot, undefined, false)}
                 </>
               ) : (
                 <>
                   {shardIcon(slot, undefined, false)}
-                  <span className="text-[10px] text-[#8fa4d4]">Empty</span>
+                  <span className="text-[10px] text-[#8fa4d4]">{t('common.empty')}</span>
                 </>
               )}
             </li>
@@ -649,6 +654,7 @@ function ShareSkillsPanel({
   iconPx: number;
   iconsOnly?: boolean;
 }) {
+  const { t } = useTranslation();
   const desc =
     helminthConfig && selectedReplacement?.description
       ? selectedReplacement.description
@@ -720,7 +726,7 @@ function ShareSkillsPanel({
           {displayDesc}
         </p>
       ) : (
-        <p className="text-[10px] text-[#7e8fb8]">No ability description loaded.</p>
+        <p className="text-[10px] text-[#7e8fb8]">{t('share.noAbility')}</p>
       )}
     </div>
   );
@@ -737,6 +743,7 @@ function ShareDamageBreakdownBars({
   valenceBonus?: ValenceBonus | null;
   hideHeader?: boolean;
 }) {
+  const { t } = useTranslation();
   const { totalDamage, damageBreakdown } = calculateBuildDamage(
     weapon,
     slots,
@@ -756,7 +763,9 @@ function ShareDamageBreakdownBars({
         </div>
       ) : (
         <div className="mb-1 flex items-center justify-between gap-2">
-          <span className="text-[10px] tracking-[0.16em] text-[#c7d5ff] uppercase">Damage</span>
+          <span className="text-[10px] tracking-[0.16em] text-[#c7d5ff] uppercase">
+            {t('share.damage')}
+          </span>
           <span className="font-mono text-[12px] font-bold text-[#f0f4ff] tabular-nums">
             {formatDamage(totalDamage)}
           </span>
@@ -840,6 +849,7 @@ function ShareHeroImage({
   equipmentImagePath?: string;
   equipmentName: string;
 }) {
+  const { t } = useTranslation();
   const heroMaskStyle: CSSProperties = {
     WebkitMaskImage: HERO_MASK_IMAGE,
     WebkitMaskRepeat: 'no-repeat',
@@ -862,7 +872,7 @@ function ShareHeroImage({
         />
       ) : (
         <div className="flex h-full w-full items-center justify-center px-2 text-center text-[11px] text-white/45">
-          No Art
+          {t('share.noArt')}
         </div>
       )}
       <div className="absolute right-0 bottom-0 left-0 z-10 pb-3">
@@ -891,6 +901,7 @@ export function BuildShareModal({
   incarnonSelections,
   valenceBonus,
 }: BuildShareModalProps) {
+  const { t } = useTranslation();
   const exportRef = useRef<HTMLDivElement | null>(null);
   const [previewBoxNode, setPreviewBoxNode] = useState<HTMLDivElement | null>(null);
   const bgPanSurfaceRef = useRef<HTMLDivElement | null>(null);
@@ -1009,7 +1020,7 @@ export function BuildShareModal({
   async function handleUploadChange(file: File | null): Promise<void> {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setError('Please choose an image file.');
+      setError(t('share.chooseImage'));
       return;
     }
     setError(null);
@@ -1022,7 +1033,7 @@ export function BuildShareModal({
         im.src = dataUrl;
       });
       if (dims.w <= 0 || dims.h <= 0) {
-        setError('That image has invalid dimensions.');
+        setError(t('share.invalidDimensions'));
         return;
       }
       const scale0 = Math.min(1, SHARE_CANVAS_WIDTH / dims.w, SHARE_CANVAS_HEIGHT / dims.h);
@@ -1042,7 +1053,7 @@ export function BuildShareModal({
       setBgDataUrl(dataUrl);
       setUploadName(file.name);
     } catch {
-      setError('Could not read that image file.');
+      setError(t('share.readFailed'));
     }
   }
 
@@ -1110,7 +1121,7 @@ export function BuildShareModal({
       a.click();
     } catch (renderError) {
       console.error('[BuildShareModal] Failed to render share image', renderError);
-      setError('Failed to export image. If this persists, try removing the background image.');
+      setError(t('share.exportFailed'));
     } finally {
       exportEl.classList.remove(captureClass);
       setIsRendering(false);
@@ -1242,7 +1253,7 @@ export function BuildShareModal({
     ) : isAvatarStats ? (
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 pl-1">
         <ShareHeroImage equipmentImagePath={equipmentImagePath} equipmentName={equipmentName} />
-        <p className="text-[11px] text-[#b6c5ed]">Stats unavailable for this build.</p>
+        <p className="text-[11px] text-[#b6c5ed]">{t('share.statsUnavailableBuild')}</p>
       </div>
     ) : null;
 
@@ -1270,7 +1281,7 @@ export function BuildShareModal({
     ) : !isAvatarStats ? (
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 pl-1">
         <ShareHeroImage equipmentImagePath={equipmentImagePath} equipmentName={equipmentName} />
-        <p className="text-[11px] text-[#b6c5ed]">Stats unavailable.</p>
+        <p className="text-[11px] text-[#b6c5ed]">{t('share.statsUnavailable')}</p>
       </div>
     ) : null;
 
@@ -1284,12 +1295,14 @@ export function BuildShareModal({
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,38%)_minmax(0,1fr)] gap-5 lg:grid-cols-[300px_minmax(0,1fr)] lg:grid-rows-1">
         <section className="min-h-0 space-y-4 overflow-y-auto">
           <h3 id="share-build-title" className="text-foreground text-lg font-semibold">
-            Export Share Image
+            {t('share.exportTitle')}
           </h3>
-          <p className="text-muted text-sm">Uploaded images stay in your browser.</p>
+          <p className="text-muted text-sm">{t('share.uploadHint')}</p>
 
           <div className="glass-panel space-y-3 p-3">
-            <p className="text-muted text-xs tracking-[0.16em] uppercase">Partial Background</p>
+            <p className="text-muted text-xs tracking-[0.16em] uppercase">
+              {t('share.partialBackground')}
+            </p>
             <input
               type="file"
               accept="image/*"
@@ -1300,12 +1313,14 @@ export function BuildShareModal({
               }}
             />
             {uploadName ? (
-              <p className="text-muted text-xs">Using: {uploadName}</p>
+              <p className="text-muted text-xs">
+                {t('share.using')} {uploadName}
+              </p>
             ) : (
-              <p className="text-muted text-xs">Optional image behind build details.</p>
+              <p className="text-muted text-xs">{t('share.backgroundHint')}</p>
             )}
             <label className="text-muted block text-xs">
-              Opacity: {bgOpacity}%
+              {t('share.opacity')} {bgOpacity}%
               <input
                 type="range"
                 min={10}
@@ -1318,7 +1333,7 @@ export function BuildShareModal({
             {bgDataUrl && bgNaturalW > 0 ? (
               <>
                 <label className="text-muted block text-xs">
-                  Zoom: {bgImageScale.toFixed(2)}×
+                  {t('share.zoom')} {bgImageScale.toFixed(2)}×
                   <input
                     type="range"
                     min={0.12}
@@ -1334,11 +1349,11 @@ export function BuildShareModal({
                   />
                 </label>
                 <div>
-                  <p className="text-muted mb-1.5 text-xs">Position (drag)</p>
+                  <p className="text-muted mb-1.5 text-xs">{t('share.position')}</p>
                   <div
                     ref={bgPanSurfaceRef}
                     role="application"
-                    aria-label="Drag to position the background image"
+                    aria-label={t('share.dragHint')}
                     className="rounded-ui relative cursor-grab touch-none overflow-hidden border border-white/15 bg-black/30 active:cursor-grabbing"
                     style={{ aspectRatio: `${SHARE_CANVAS_WIDTH} / ${SHARE_CANVAS_HEIGHT}` }}
                     onPointerDown={handleBgPanPointerDown}
@@ -1385,7 +1400,7 @@ export function BuildShareModal({
                   bgPanDragRef.current = null;
                 }}
               >
-                Remove Background Image
+                {t('share.removeBackground')}
               </button>
             ) : null}
           </div>
@@ -1398,7 +1413,7 @@ export function BuildShareModal({
 
           <div className="flex gap-2">
             <button type="button" className="btn btn-secondary flex-1" onClick={onClose}>
-              Close
+              {t('common.close')}
             </button>
             <button
               type="button"
@@ -1408,16 +1423,17 @@ export function BuildShareModal({
               }}
               disabled={isRendering}
             >
-              {isRendering ? 'Rendering...' : 'Export PNG'}
+              {isRendering ? t('share.rendering') : t('share.exportPng')}
             </button>
           </div>
         </section>
 
         <section className="flex min-h-0 min-w-0 flex-col gap-3">
           <div className="text-muted shrink-0 text-xs tracking-[0.16em] uppercase">
-            Preview ({SHARE_CANVAS_WIDTH} × {SHARE_CANVAS_HEIGHT}) — scaled to fit; PNG exports at{' '}
-            {SHARE_CANVAS_WIDTH * SHARE_EXPORT_PIXEL_RATIO} ×{' '}
-            {SHARE_CANVAS_HEIGHT * SHARE_EXPORT_PIXEL_RATIO} for sharper output
+            {t('share.previewPrefix')}
+            {SHARE_CANVAS_WIDTH} × {SHARE_CANVAS_HEIGHT}
+            {t('share.previewMiddle')} {SHARE_CANVAS_WIDTH * SHARE_EXPORT_PIXEL_RATIO} ×{' '}
+            {SHARE_CANVAS_HEIGHT * SHARE_EXPORT_PIXEL_RATIO} {t('share.previewSuffix')}
           </div>
           <div
             ref={setPreviewBox}

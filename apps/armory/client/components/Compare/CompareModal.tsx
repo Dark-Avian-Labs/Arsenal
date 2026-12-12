@@ -1,4 +1,5 @@
 import { MaterialSymbol, Modal } from '@dark-avian-labs/ui';
+import { useTranslation } from 'react-i18next';
 
 import { useCompare, type CompareSnapshot } from '../../context/CompareContext';
 import { formatPercent } from '../../utils/damage';
@@ -116,6 +117,7 @@ function bestIndex(values: number[], dir: BestDir): number {
 }
 
 export function CompareModal({ onClose }: CompareModalProps) {
+  const { t } = useTranslation();
   const { snapshots } = useCompare();
 
   if (snapshots.length < 2) return null;
@@ -136,13 +138,13 @@ export function CompareModal({ onClose }: CompareModalProps) {
     >
       <div className="mb-6 flex items-center justify-between">
         <h2 id="compare-modal-title" className="text-foreground text-lg font-semibold">
-          Build Comparison
+          {t('compare.modalTitle')}
         </h2>
         <button
           type="button"
           className="text-muted hover:text-foreground rounded-ui-sm flex items-center justify-center p-1 transition-colors"
           onClick={onClose}
-          aria-label="Close comparison"
+          aria-label={t('compare.close')}
         >
           <MaterialSymbol name="close" style={{ fontSize: 24 }} />
         </button>
@@ -171,7 +173,7 @@ export function CompareModal({ onClose }: CompareModalProps) {
         ))}
       </div>
 
-      <SectionLabel>Modded Stats</SectionLabel>
+      <SectionLabel>{t('compare.moddedStats')}</SectionLabel>
       <div className="space-y-0.5">
         {STAT_ROWS.map((row) => {
           const values = snapshots.map(row.getValue);
@@ -209,7 +211,7 @@ export function CompareModal({ onClose }: CompareModalProps) {
 
       {elementTypes.length > 0 && (
         <>
-          <SectionLabel>Element Breakdown</SectionLabel>
+          <SectionLabel>{t('compare.elementBreakdown')}</SectionLabel>
           <div className="space-y-0.5">
             {elementTypes.map((elType) => {
               const values = snapshots.map((s) => {
@@ -246,7 +248,7 @@ export function CompareModal({ onClose }: CompareModalProps) {
               className="border-glass-divider grid items-center gap-3 border-t px-2 pt-1.5"
               style={{ gridTemplateColumns: `160px repeat(${cols}, 1fr)` }}
             >
-              <span className="text-muted text-xs font-semibold">Total</span>
+              <span className="text-muted text-xs font-semibold">{t('compare.total')}</span>
               {(() => {
                 const vals = snapshots.map((ss) => ss.totalElementDamage);
                 const bestTotalIdx = bestIndex(vals, 'high');

@@ -1,4 +1,5 @@
 import { MaterialSymbol } from '@dark-avian-labs/ui';
+import { useTranslation } from 'react-i18next';
 
 import type { IncarnonData, IncarnonEvolutionTier, IncarnonPerkOption } from '../../types/incarnon';
 import type { IncarnonSelection } from '../../types/incarnon';
@@ -28,11 +29,14 @@ export function IncarnonUpgradeBar({
   onTierClick,
   readOnly = false,
 }: IncarnonUpgradeBarProps) {
+  const { t } = useTranslation();
   if (!incarnonEnabled) return null;
 
   return (
     <div>
-      <div className="text-muted mb-2 text-[10px] font-semibold uppercase">Incarnon Upgrade</div>
+      <div className="text-muted mb-2 text-[10px] font-semibold uppercase">
+        {t('builder.incarnonUpgrade')}
+      </div>
       <div className="flex flex-wrap items-center justify-center gap-2">
         {incarnonData.evolutions.map((tier: IncarnonEvolutionTier) => {
           const selection = selections.find((s) => s.tier === tier.tier);
@@ -80,11 +84,13 @@ export function IncarnonUpgradeBar({
               width="w-80"
               content={
                 !unlocked ? (
-                  <div className="text-foreground text-sm font-medium">Upgrade not unlocked</div>
+                  <div className="text-foreground text-sm font-medium">
+                    {t('builder.upgradeNotUnlocked')}
+                  </div>
                 ) : (
                   <>
                     <div className="text-foreground text-sm font-semibold">
-                      {selectedPerk?.name ?? `Evolution ${tier.tier}`}
+                      {selectedPerk?.name ?? t('builder.evolution', { tier: tier.tier })}
                     </div>
                     {selectedPerk?.description && (
                       <div className="text-muted mt-1 text-xs leading-relaxed">

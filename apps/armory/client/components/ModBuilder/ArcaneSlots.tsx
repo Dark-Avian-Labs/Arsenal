@@ -1,7 +1,10 @@
 import { MaterialSymbol } from '@dark-avian-labs/ui';
+import { useLocale } from '@dark-avian-labs/ui';
 import { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { getMaxRank, getArcaneDescription } from '../../utils/arcaneUtils';
+import { localizedName } from '../../utils/localizedText';
 import { DamageTypeInlineText } from '../DamageTypeInlineText';
 import { GlassTooltip } from '../GlassTooltip';
 import { ArcaneCardPreview } from '../ModCard/ArcaneCardPreview';
@@ -13,6 +16,8 @@ export interface Arcane {
   rarity?: string;
   image_path?: string;
   level_stats?: string;
+  name_de?: string | null;
+  level_stats_de?: string | null;
   compat_tags?: string[];
 }
 
@@ -47,11 +52,14 @@ export function ArcaneSlots({
   onDrop,
   readOnly = false,
 }: ArcaneSlotsProps) {
+  const { t } = useTranslation();
   const layout = { ...DEFAULT_ARCANE_LAYOUT, scale: SCALE };
 
   return (
     <div className="overflow-visible">
-      <h3 className="text-muted mb-2 text-xs font-semibold tracking-wider uppercase">Arcanes</h3>
+      <h3 className="text-muted mb-2 text-xs font-semibold tracking-wider uppercase">
+        {t('builder.arcanes')}
+      </h3>
       <div className="flex gap-0">
         {Array.from({ length: slotCount }, (_, i) => {
           const slot = slots[i] || { rank: 0 };
@@ -103,9 +111,11 @@ function ArcaneSlotCell({
   onRemove: () => void;
   onDrop: (arcane: Arcane) => void;
 }) {
+  const { t } = useTranslation();
   const slotRef = useRef<HTMLDivElement>(null);
 
-  const desc = arcane ? getArcaneDescription(arcane, slot.rank) : '';
+  const locale = useLocale();
+  const desc = arcane ? getArcaneDescription(arcane, slot.rank, locale) : '';
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -130,7 +140,9 @@ function ArcaneSlotCell({
   const tooltipContent =
     arcane && desc ? (
       <>
-        <div className="text-foreground mb-1 text-xs font-semibold">{arcane.name}</div>
+        <div className="text-foreground mb-1 text-xs font-semibold">
+          {localizedName(arcane, locale)}
+        </div>
         <div className="text-muted text-[10px] leading-tight">
           <DamageTypeInlineText text={desc} iconSize={12} />
         </div>
@@ -168,7 +180,7 @@ function ArcaneSlotCell({
                 layout={layout}
                 rarity={normalizeArcaneRarity(arcane.rarity)}
                 arcaneArt={arcane.image_path ? `/images${arcane.image_path}` : ''}
-                arcaneName={arcane.name}
+                arcaneName={localizedName(arcane, locale)}
                 rank={slot.rank}
                 maxRank={maxRank}
               />
@@ -183,7 +195,7 @@ function ArcaneSlotCell({
                   type="button"
                   onClick={() => onRankChange(Math.max(0, slot.rank - 1))}
                   className="border-muted/30 text-muted hover:border-foreground/50 hover:text-foreground flex h-3 w-6 items-center justify-center rounded-full border text-[9px] font-bold transition-colors"
-                  title="Decrease rank"
+                  title={t('builder.decreaseRank')}
                 >
                   −
                 </button>
@@ -191,7 +203,7 @@ function ArcaneSlotCell({
                   type="button"
                   onClick={() => onRankChange(Math.min(maxRank, slot.rank + 1))}
                   className="border-muted/30 text-muted hover:border-foreground/50 hover:text-foreground flex h-3 w-6 items-center justify-center rounded-full border text-[9px] font-bold transition-colors"
-                  title="Increase rank"
+                  title={t('builder.increaseRank')}
                 >
                   +
                 </button>
@@ -199,7 +211,7 @@ function ArcaneSlotCell({
                   type="button"
                   onClick={() => onRemove()}
                   className="border-muted/30 text-muted/30 hover:border-danger/50 hover:text-danger absolute right-8 flex h-3.25 w-3.25 items-center justify-center rounded-full border text-[7px] transition-colors"
-                  title="Remove"
+                  title={t('common.remove')}
                 >
                   <MaterialSymbol name="close" style={{ fontSize: 10 }} />
                 </button>
