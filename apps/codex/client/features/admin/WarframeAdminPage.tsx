@@ -1,7 +1,8 @@
 import { MaterialSymbol, Modal } from '@dark-avian-labs/ui';
-import { apiFetch } from '@dark-avian-labs/ui';
-import { useAuth } from '@dark-avian-labs/ui';
+import { apiFetch, i18n, useAuth, useLocale } from '@dark-avian-labs/ui';
+import type { TFunction } from 'i18next';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { isHelminthNonSubsumableItemName } from '../../../server/games/warframe/helminthExceptions';
 import type {
@@ -14,15 +15,32 @@ import type {
 } from '../../../shared/warframeTypes.js';
 import { useLayoutSlots } from '../../components/Layout/useLayoutSlots';
 import { useTableScrollStyle } from '../../hooks/useTableScrollStyle';
-import { TAB_ORDER as WORKSHEET_ORDER, WORKSHEET_LABELS } from '../warframe/warframeConstants.js';
+import {
+  TAB_ORDER as WORKSHEET_ORDER,
+  warframeColumnLabel,
+  warframeStatusLabel,
+  worksheetLabel,
+} from '../warframe/warframeConstants.js';
+import {
+  warframeDisplayName,
+  warframeItemName,
+  warframeRowMatchesSearch,
+} from '../warframe/warframeNames.js';
 import { WarframeSyncAdminTool } from './WarframeSyncAdminTool';
 
 const NAME_PREVIEW_LIMIT = 10;
 
-function formatNameSample(names: string[], limit = NAME_PREVIEW_LIMIT): string | null {
+function formatNameSample(
+  names: string[],
+  t: TFunction,
+  limit = NAME_PREVIEW_LIMIT,
+): string | null {
   if (names.length === 0) return null;
   const slice = names.slice(0, limit);
-  const suffix = names.length > limit ? ` (+${names.length - limit} more)` : '';
+  const suffix =
+    names.length > limit
+      ? ` ${t('warframeAdmin.report.more', { count: names.length - limit })}`
+      : '';
   return `${slice.join(', ')}${suffix}`;
 }
 
@@ -48,6 +66,7 @@ function SyncFromArmoryReportModal({
   result: SyncResult | null;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Modal
       open={open}
@@ -57,11 +76,11 @@ function SyncFromArmoryReportModal({
     >
       {!result ? (
         <>
-          <h2 id="warframe-sync-report-title">Catalog sync</h2>
-          <p className="text-muted text-sm">No report data.</p>
+          <h2 id="warframe-sync-report-title">{t('warframeAdmin.report.title')}</h2>
+          <p className="text-muted text-sm">{t('warframeAdmin.report.noData')}</p>
           <div className="modal-actions">
             <button type="button" className="btn btn-cancel" onClick={onClose}>
-              Close
+              {t('common.close')}
             </button>
           </div>
         </>
@@ -79,6 +98,7 @@ function SyncFromArmoryReportBody({
   result: SyncResult;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const { summary, cleanup, users } = result;
   const marketLinkSync = result.marketLinkSync ?? { ran: false as const };
   const totalMovement =
@@ -95,49 +115,42 @@ function SyncFromArmoryReportBody({
 
   return (
     <>
-      <h2 id="warframe-sync-report-title">Catalog sync complete</h2>
-      <p className="text-muted mt-2 text-sm leading-relaxed">
-        Worksheet rows were reconciled against the latest Warframe catalog. Totals below are across
-        all Codex users who own these worksheets.
-      </p>
+      <h2 id="warframe-sync-report-title">{t('warframeAdmin.report.complete')}</h2>
+      <p className="text-muted mt-2 text-sm leading-relaxed">{t('warframeAdmin.report.intro')}</p>
 
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-        <dt className="text-muted">New rows added</dt>
+        <dt className="text-muted">{t('warframeAdmin.report.newRows')}</dt>
         <dd className="font-mono font-medium tabular-nums">{summary.added}</dd>
-        <dt className="text-muted">Rows removed / merged out</dt>
+        <dt className="text-muted">{t('warframeAdmin.report.removedRows')}</dt>
         <dd className="font-mono font-medium tabular-nums">{summary.deleted}</dd>
-        <dt className="text-muted">Marked unavailable</dt>
+        <dt className="text-muted">{t('warframeAdmin.report.markedUnavailable')}</dt>
         <dd className="font-mono font-medium tabular-nums">{summary.markedUnavailable}</dd>
-        <dt className="text-muted">Mismatched (still on sheet)</dt>
+        <dt className="text-muted">{t('warframeAdmin.report.mismatched')}</dt>
         <dd className="font-mono font-medium tabular-nums">{summary.mismatched}</dd>
-        <dt className="text-muted">Warframe Market links (from catalog)</dt>
+        <dt className="text-muted">{t('warframeAdmin.report.marketLinks')}</dt>
         <dd className="text-sm leading-snug">
           {!marketLinkSync.ran ? (
-            <span className="text-muted">Not run</span>
+            <span className="text-muted">{t('warframeAdmin.report.notRun')}</span>
           ) : marketLinkSync.failedWorksheets.length > 0 &&
             marketLinkSync.rowsProcessed === 0 &&
             marketLinkSync.rowsWithLink === 0 ? (
-            <span className="text-warning">
-              Import failed for every worksheet — check server logs.
-            </span>
+            <span className="text-warning">{t('warframeAdmin.report.importFailed')}</span>
           ) : (
             <>
-              <span className="font-mono font-medium text-[var(--color-foreground)] tabular-nums">
-                {marketLinkSync.rowsWithLink}
-              </span>{' '}
               <span className="text-muted">
-                row{marketLinkSync.rowsWithLink === 1 ? '' : 's'} with a market URL (
-                {marketLinkSync.rowsProcessed} Codex rows updated)
+                {t('warframeAdmin.report.rowsWithUrl', {
+                  count: marketLinkSync.rowsWithLink,
+                  updated: marketLinkSync.rowsProcessed,
+                })}
               </span>
               {marketLinkSync.failedWorksheets.length > 0 ? (
                 <span className="text-warning mt-1 block">
-                  {marketLinkSync.failedWorksheets.length} worksheet
-                  {marketLinkSync.failedWorksheets.length === 1 ? '' : 's'} could not be refreshed
-                  (User{' '}
-                  {marketLinkSync.failedWorksheets
-                    .map((f) => `${f.clerkUserId} · ${f.worksheet}`)
-                    .join('; ')}
-                  ).
+                  {t('warframeAdmin.report.worksheetsFailed', {
+                    count: marketLinkSync.failedWorksheets.length,
+                    users: marketLinkSync.failedWorksheets
+                      .map((f) => `${f.clerkUserId} · ${f.worksheet}`)
+                      .join('; '),
+                  })}
                 </span>
               ) : null}
             </>
@@ -153,35 +166,29 @@ function SyncFromArmoryReportBody({
               : 'border-[var(--color-glass-border)] bg-[var(--color-glass)]'
           }`}
         >
-          <p className="font-medium">Duplicate cleanup</p>
+          <p className="font-medium">{t('warframeAdmin.report.duplicateCleanup')}</p>
           <ul className="text-muted mt-1 list-inside list-disc space-y-0.5">
             {cleanupRemoved > 0 ? (
-              <li>
-                Removed {cleanupRemoved} duplicate row
-                {cleanupRemoved === 1 ? '' : 's'} that had no progress.
-              </li>
+              <li>{t('warframeAdmin.report.removedDuplicates', { count: cleanupRemoved })}</li>
             ) : null}
             {cleanupReview > 0 ? (
-              <li>
-                {cleanupReview} duplicate row{cleanupReview === 1 ? '' : 's'} still need manual
-                review (progress on both copies). They stay in the sheet until you resolve them.
-              </li>
+              <li>{t('warframeAdmin.report.reviewDuplicates', { count: cleanupReview })}</li>
             ) : null}
           </ul>
         </div>
       ) : null}
 
       {totalMovement === 0 && cleanupRemoved === 0 && cleanupReview === 0 && marketHadNoActivity ? (
-        <p className="text-muted mt-4 text-sm">
-          No changes were necessary — Codex already matched the catalog for every user.
-        </p>
+        <p className="text-muted mt-4 text-sm">{t('warframeAdmin.report.noChanges')}</p>
       ) : totalMovement === 0 &&
         cleanupRemoved === 0 &&
         cleanupReview === 0 &&
         marketHadSuccessfulRefresh ? (
         <p className="text-muted mt-4 text-sm">
-          No worksheet row changes — Warframe Market links were still refreshed from the catalog (
-          {marketLinkSync.rowsWithLink} with URLs, {marketLinkSync.rowsProcessed} rows updated).
+          {t('warframeAdmin.report.onlyMarket', {
+            withUrl: marketLinkSync.rowsWithLink,
+            updated: marketLinkSync.rowsProcessed,
+          })}
         </p>
       ) : (
         <div className="mt-4 max-h-[min(50vh,22rem)] space-y-4 overflow-y-auto border-t border-[var(--color-glass-border)] pt-4">
@@ -192,14 +199,14 @@ function SyncFromArmoryReportBody({
               <div key={u.clerkUserId}>
                 {users.length > 1 ? (
                   <p className="text-muted mb-2 text-xs font-semibold tracking-wide uppercase">
-                    User {u.clerkUserId}
+                    {t('warframeAdmin.report.user', { id: u.clerkUserId })}
                   </p>
                 ) : null}
                 {activeSheets.map((ws) => {
-                  const label = WORKSHEET_LABELS[ws.worksheet] ?? ws.worksheet;
-                  const addedLine = formatNameSample(ws.added);
-                  const deletedLine = formatNameSample(ws.deleted);
-                  const unavailableLine = formatNameSample(ws.markedUnavailable);
+                  const label = worksheetLabel(ws.worksheet, t);
+                  const addedLine = formatNameSample(ws.added, t);
+                  const deletedLine = formatNameSample(ws.deleted, t);
+                  const unavailableLine = formatNameSample(ws.markedUnavailable, t);
                   return (
                     <div key={`${u.clerkUserId}-${ws.worksheet}`} className="mb-4 last:mb-0">
                       <h3 className="text-sm font-semibold">{label}</h3>
@@ -207,7 +214,7 @@ function SyncFromArmoryReportBody({
                         {ws.added.length > 0 ? (
                           <li>
                             <span className="text-[var(--color-foreground)]">
-                              Added ({ws.added.length}):
+                              {t('warframeAdmin.report.added', { count: ws.added.length })}
                             </span>{' '}
                             {addedLine}
                           </li>
@@ -215,7 +222,7 @@ function SyncFromArmoryReportBody({
                         {ws.deleted.length > 0 ? (
                           <li>
                             <span className="text-[var(--color-foreground)]">
-                              Removed / cleanup ({ws.deleted.length}):
+                              {t('warframeAdmin.report.removed', { count: ws.deleted.length })}
                             </span>{' '}
                             {deletedLine}
                           </li>
@@ -223,8 +230,9 @@ function SyncFromArmoryReportBody({
                         {ws.markedUnavailable.length > 0 ? (
                           <li>
                             <span className="text-[var(--color-foreground)]">
-                              Marked unavailable ({ws.markedUnavailable.length}
-                              ):
+                              {t('warframeAdmin.report.unavailable', {
+                                count: ws.markedUnavailable.length,
+                              })}
                             </span>{' '}
                             {unavailableLine}
                           </li>
@@ -232,10 +240,11 @@ function SyncFromArmoryReportBody({
                         {ws.mismatched.length > 0 ? (
                           <li>
                             <span className="text-[var(--color-foreground)]">
-                              Not in catalog list ({ws.mismatched.length} rows)
+                              {t('warframeAdmin.report.notInCatalog', {
+                                count: ws.mismatched.length,
+                              })}
                             </span>{' '}
-                            - still on this worksheet; highlighted in the table until you remove or
-                            fix them.
+                            {t('warframeAdmin.report.notInCatalogNote')}
                           </li>
                         ) : null}
                       </ul>
@@ -250,7 +259,7 @@ function SyncFromArmoryReportBody({
 
       <div className="modal-actions">
         <button type="button" className="btn btn-cancel" onClick={onClose}>
-          Close
+          {t('common.close')}
         </button>
       </div>
     </>
@@ -274,6 +283,7 @@ function statusClass(value: string, columnName: string, rowDisplayName?: string)
 function cellDisplay(
   value: string | undefined,
   columnName: string,
+  t: TFunction,
   rowDisplayName?: string,
 ): string {
   if (columnName === 'Helminth') {
@@ -286,10 +296,12 @@ function cellDisplay(
     }
     return '\u2014';
   }
-  return value || '—';
+  return warframeStatusLabel(value ?? '', t) || '—';
 }
 
 export function WarframeAdminPage() {
+  const { t } = useTranslation();
+  const locale = useLocale();
   const { auth } = useAuth();
   const { setHeaderCenter } = useLayoutSlots();
   const isAdmin = auth.status === 'authenticated' && auth.isAdmin;
@@ -328,7 +340,7 @@ export function WarframeAdminPage() {
     setError(null);
     try {
       const response = await apiFetch('/api/warframe/worksheets');
-      if (!response.ok) throw new Error('Failed to load worksheets');
+      if (!response.ok) throw new Error(i18n.t('warframeAdmin.errors.loadWorksheets'));
       const body = (await response.json()) as { worksheets?: Worksheet[] };
       const next = Array.isArray(body.worksheets) ? body.worksheets : [];
       const sorted = [...next].sort((a, b) => {
@@ -340,7 +352,7 @@ export function WarframeAdminPage() {
       setWorksheets(sorted);
       setWorksheetId((current) => current ?? sorted[0]?.id ?? null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load worksheets');
+      setError(err instanceof Error ? err.message : i18n.t('warframeAdmin.errors.loadWorksheets'));
     } finally {
       setLoading(false);
     }
@@ -355,7 +367,7 @@ export function WarframeAdminPage() {
     setLoadingData(true);
     try {
       const response = await apiFetch(`/api/warframe/worksheets/${targetWorksheetId}`);
-      if (!response.ok) throw new Error('Failed to load worksheet data');
+      if (!response.ok) throw new Error(i18n.t('warframeAdmin.errors.loadWorksheetData'));
       const body = (await response.json()) as {
         columns?: Column[];
         rows?: Row[];
@@ -368,7 +380,9 @@ export function WarframeAdminPage() {
     } catch (err) {
       if (isStale()) return;
       console.error('[warframe admin] Failed to load worksheet data', err);
-      setError(err instanceof Error ? err.message : 'Failed to load worksheet data');
+      setError(
+        err instanceof Error ? err.message : i18n.t('warframeAdmin.errors.loadWorksheetData'),
+      );
     } finally {
       if (!isStale()) {
         setLoadingData(false);
@@ -381,7 +395,7 @@ export function WarframeAdminPage() {
       const response = await apiFetch('/api/warframe/admin/sync-preview', {
         method: 'POST',
       });
-      if (!response.ok) throw new Error('Failed to load sync preview');
+      if (!response.ok) throw new Error(i18n.t('warframeAdmin.errors.loadPreview'));
       const body = (await response.json()) as SyncResult;
       setSummary(body.summary ?? null);
       setCleanup(body.cleanup ?? null);
@@ -394,7 +408,7 @@ export function WarframeAdminPage() {
       }
       setMismatchedByWorksheet(mismatchMap);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load sync preview');
+      setError(err instanceof Error ? err.message : i18n.t('warframeAdmin.errors.loadPreview'));
     }
   }, []);
 
@@ -406,7 +420,9 @@ export function WarframeAdminPage() {
   useEffect(() => {
     if (worksheetId === null) return;
     void loadWorksheetData(worksheetId).catch((err) => {
-      setError(err instanceof Error ? err.message : 'Failed to load worksheet data');
+      setError(
+        err instanceof Error ? err.message : i18n.t('warframeAdmin.errors.loadWorksheetData'),
+      );
     });
   }, [loadWorksheetData, worksheetId]);
 
@@ -418,10 +434,7 @@ export function WarframeAdminPage() {
   const mismatchedRows = mismatchedByWorksheet[activeWorksheetName] ?? new Set<number>();
 
   const filteredRows = useMemo(
-    () =>
-      data.rows.filter((row) =>
-        (row.name || row.item_name || '').toLowerCase().includes(search.toLowerCase()),
-      ),
+    () => data.rows.filter((row) => warframeRowMatchesSearch(row, search)),
     [data.rows, search],
   );
 
@@ -452,13 +465,13 @@ export function WarframeAdminPage() {
           className="search-box"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          aria-label="Search Warframe admin rows"
-          placeholder="Search..."
+          aria-label={t('warframeAdmin.searchAria')}
+          placeholder={t('search.placeholder')}
         />
         <button
           type="button"
           className={`search-clear ${search.length > 0 ? 'visible' : ''}`}
-          aria-label="Clear search"
+          aria-label={t('search.clear')}
           onClick={() => setSearch('')}
         >
           <MaterialSymbol name="close" style={{ fontSize: 18 }} />
@@ -468,13 +481,13 @@ export function WarframeAdminPage() {
     return () => {
       setHeaderCenter(null);
     };
-  }, [search, setHeaderCenter]);
+  }, [search, setHeaderCenter, t]);
 
   if (!isAdmin) {
     return (
       <section className="glass-shell p-6">
-        <h1 className="mb-2 text-2xl font-semibold">Warframe Admin</h1>
-        <p className="text-muted text-sm">Admin access is required.</p>
+        <h1 className="mb-2 text-2xl font-semibold">{t('warframeAdmin.title')}</h1>
+        <p className="text-muted text-sm">{t('admin.accessRequired')}</p>
       </section>
     );
   }
@@ -482,7 +495,7 @@ export function WarframeAdminPage() {
   if (loading) {
     return (
       <div className="loading" role="status" aria-live="polite">
-        Loading Warframe admin...
+        {t('warframeAdmin.loading')}
       </div>
     );
   }
@@ -495,11 +508,8 @@ export function WarframeAdminPage() {
         onClose={closeSyncReport}
       />
       <header>
-        <h1 className="text-2xl font-semibold">Warframe Admin</h1>
-        <p className="text-muted mt-1 text-sm">
-          The catalog refreshes nightly. Review pending worksheet changes and sync them for every
-          user.
-        </p>
+        <h1 className="text-2xl font-semibold">{t('warframeAdmin.title')}</h1>
+        <p className="text-muted mt-1 text-sm">{t('warframeAdmin.intro')}</p>
       </header>
       <WarframeSyncAdminTool
         onSyncComplete={async (result) => {
@@ -514,27 +524,32 @@ export function WarframeAdminPage() {
         </p>
       ) : null}
       {summary ? (
-        <div className="sync-summary" aria-label="Pending worksheet changes">
-          <span className="text-muted">Pending changes</span>
-          <span>Added: {summary.added}</span>
-          <span>Deleted: {summary.deleted}</span>
-          <span>Unavailable: {summary.markedUnavailable}</span>
-          <span>Mismatched: {summary.mismatched}</span>
-          {cleanup ? <span>Cleanup Deleted: {cleanup.deleted}</span> : null}
-          {cleanup && cleanup.requiresConfirmation > 0 ? (
-            <span>Cleanup Review Needed: {cleanup.requiresConfirmation}</span>
+        <div className="sync-summary" aria-label={t('warframeAdmin.pendingAria')}>
+          <span className="text-muted">{t('warframeAdmin.pending.title')}</span>
+          <span>{t('warframeAdmin.pending.added', { count: summary.added })}</span>
+          <span>{t('warframeAdmin.pending.deleted', { count: summary.deleted })}</span>
+          <span>
+            {t('warframeAdmin.pending.unavailable', { count: summary.markedUnavailable })}
+          </span>
+          <span>{t('warframeAdmin.pending.mismatched', { count: summary.mismatched })}</span>
+          {cleanup ? (
+            <span>{t('warframeAdmin.pending.cleanupDeleted', { count: cleanup.deleted })}</span>
           ) : null}
-          <span className="text-muted">Market links are only refreshed when you run the sync.</span>
+          {cleanup && cleanup.requiresConfirmation > 0 ? (
+            <span>
+              {t('warframeAdmin.pending.cleanupReview', { count: cleanup.requiresConfirmation })}
+            </span>
+          ) : null}
+          <span className="text-muted">{t('warframeAdmin.pending.marketNote')}</span>
         </div>
       ) : null}
       {cleanup && cleanup.requiresConfirmationRows.length > 0 ? (
         <p className="text-warning text-sm" role="status">
-          Some duplicate rows contain user progress and were not deleted. Review required before
-          manual cleanup.
+          {t('warframeAdmin.cleanupWarning')}
         </p>
       ) : null}
 
-      <div className="tabs" role="tablist" aria-label="Warframe admin categories">
+      <div className="tabs" role="tablist" aria-label={t('warframeAdmin.categoriesAria')}>
         {worksheets.map((worksheet) => (
           <button
             key={worksheet.id}
@@ -544,7 +559,7 @@ export function WarframeAdminPage() {
             aria-selected={worksheetId === worksheet.id}
             onClick={() => setWorksheetId(worksheet.id)}
           >
-            {WORKSHEET_LABELS[worksheet.name] ?? worksheet.name}
+            {worksheetLabel(worksheet.name, t)}
           </button>
         ))}
       </div>
@@ -556,7 +571,7 @@ export function WarframeAdminPage() {
             role="status"
             aria-live="polite"
           >
-            <span className="loading p-0">Loading worksheet data...</span>
+            <span className="loading p-0">{t('warframeAdmin.loadingData')}</span>
           </div>
         ) : null}
         <div
@@ -578,10 +593,10 @@ export function WarframeAdminPage() {
             </colgroup>
             <thead>
               <tr>
-                <th>Name</th>
+                <th>{t('warframe.table.name')}</th>
                 {data.columns.map((column) => (
                   <th key={column.id} className="text-center">
-                    {column.name}
+                    {warframeColumnLabel(column.name, t)}
                   </th>
                 ))}
               </tr>
@@ -593,12 +608,13 @@ export function WarframeAdminPage() {
                     className="text-muted text-center"
                     colSpan={Math.max(data.columns.length + 1, 1)}
                   >
-                    Loading worksheet data...
+                    {t('warframeAdmin.loadingData')}
                   </td>
                 </tr>
               ) : (
                 filteredRows.map((row) => {
-                  const displayName = row.name || row.item_name || 'Unnamed';
+                  const englishName = warframeItemName(row);
+                  const displayName = warframeDisplayName(row, locale) || t('warframe.unnamed');
                   const isMismatch = mismatchedRows.has(row.id);
                   return (
                     <tr key={row.id} className={isMismatch ? 'sync-mismatch-row' : undefined}>
@@ -609,11 +625,14 @@ export function WarframeAdminPage() {
                           <td key={`${row.id}-${column.id}`} className="status-cell">
                             <button
                               type="button"
-                              className={statusClass(value ?? '', column.name, displayName)}
+                              className={statusClass(value ?? '', column.name, englishName)}
                               disabled
-                              aria-label={`${column.name} status for ${displayName}`}
+                              aria-label={t('warframeAdmin.statusFor', {
+                                column: warframeColumnLabel(column.name, t),
+                                name: displayName,
+                              })}
                             >
-                              {cellDisplay(value, column.name, displayName)}
+                              {cellDisplay(value, column.name, t, englishName)}
                             </button>
                           </td>
                         );

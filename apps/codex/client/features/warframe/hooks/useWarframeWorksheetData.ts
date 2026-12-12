@@ -1,4 +1,4 @@
-import { apiFetch } from '@dark-avian-labs/ui';
+import { apiFetch, i18n } from '@dark-avian-labs/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type {
@@ -98,7 +98,7 @@ export function useWarframeWorksheetData(
       return settings;
     } catch {
       if (loadGenerationRef.current === generation) {
-        setLoadError('Could not load Warframe worksheets.');
+        setLoadError(i18n.t('warframe.errors.loadWorksheets'));
       }
       return null;
     } finally {
@@ -128,7 +128,7 @@ export function useWarframeWorksheetData(
         if (isStale() || (error_ instanceof Error && error_.name === 'AbortError')) {
           return;
         }
-        setLoadError('Could not load worksheet data.');
+        setLoadError(i18n.t('warframe.errors.loadWorksheetData'));
       } finally {
         if (!isStale()) {
           setLoading(false);

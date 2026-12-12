@@ -1,6 +1,7 @@
 import { LoadErrorBanner, MaterialSymbol, Toast } from '@dark-avian-labs/ui';
-import { apiFetch } from '@dark-avian-labs/ui';
+import { apiFetch, i18n } from '@dark-avian-labs/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type {
   WarframeColumn as Column,
@@ -14,7 +15,8 @@ import {
   useWarframeWorksheetData,
   type WarframeInitialSettings,
 } from './hooks/useWarframeWorksheetData.js';
-import { WORKSHEET_LABELS, type ExitRowPhase } from './warframeConstants.js';
+import { warframeColumnLabel, worksheetLabel, type ExitRowPhase } from './warframeConstants.js';
+import { warframeRowMatchesSearch } from './warframeNames.js';
 import { WarframeTableRow, type AdvancedPatch } from './WarframeTableRow';
 import {
   clamp,
@@ -25,6 +27,7 @@ import {
 } from './warframeUtils.js';
 
 export function WarframePage() {
+  const { t } = useTranslation();
   const { setHeaderCenter, setHeaderActions } = useLayoutSlots();
   const [search, setSearch] = useState('');
   const [hideCompleted, setHideCompleted] = useState(false);
@@ -159,8 +162,7 @@ export function WarframePage() {
     const hasSearch = query.length > 0;
     const exitingRowIds = new Set(Object.keys(exitingRows).map((rowId) => Number(rowId)));
     return data.rows.filter((row) => {
-      const matchesSearch = (row.name || row.item_name || '').toLowerCase().includes(query);
-      if (!matchesSearch) {
+      if (!warframeRowMatchesSearch(row, query)) {
         return false;
       }
       if (!hideCompleted || hasSearch) {
@@ -305,7 +307,7 @@ export function WarframePage() {
               : candidate,
           ),
         }));
-        setOperationError('Failed to save Warframe update.');
+        setOperationError(i18n.t('warframe.errors.saveUpdate'));
       }
     },
     [
@@ -416,7 +418,7 @@ export function WarframePage() {
             candidate.id === row.id ? { ...candidate, advanced_progress: oldProgress } : candidate,
           ),
         }));
-        setOperationError('Failed to save advanced Warframe update.');
+        setOperationError(i18n.t('warframe.errors.saveAdvancedUpdate'));
       }
     },
     [
@@ -451,7 +453,7 @@ export function WarframePage() {
             ? previous
             : { ...previous, rows: [...previous.rows, row] },
         );
-        setOperationError('Failed to remove orphaned row.');
+        setOperationError(i18n.t('warframe.errors.removeOrphan'));
       }
     },
     [setData],
@@ -539,7 +541,7 @@ export function WarframePage() {
         }
       } catch {
         setHideCompleted(previousValue);
-        setOperationError('Failed to save "Hide completed" setting.');
+        setOperationError(i18n.t('warframe.errors.saveHideCompleted'));
       }
     },
     [hideCompleted],
@@ -563,7 +565,7 @@ export function WarframePage() {
         }
       } catch {
         setMarketLinks(previousValue);
-        setOperationError('Failed to save "Market links" setting.');
+        setOperationError(i18n.t('warframe.errors.saveMarketLinks'));
         return;
       }
       if (nextValue && worksheetId !== null) {
@@ -591,7 +593,7 @@ export function WarframePage() {
         }
       } catch {
         setAdvancedMode(previousValue);
-        setOperationError('Failed to save "Advanced" setting.');
+        setOperationError(i18n.t('warframe.errors.saveAdvanced'));
       }
     },
     [advancedMode],
@@ -615,7 +617,7 @@ export function WarframePage() {
         }
       } catch {
         setShowAllVariants(previousValue);
-        setOperationError('Failed to save "Show all variants" setting.');
+        setOperationError(i18n.t('warframe.errors.saveShowAll'));
       }
     },
     [showAllVariants],
@@ -629,7 +631,7 @@ export function WarframePage() {
     setHeaderCenter(
       <HeaderSearch
         inputId="codex-warframe-header-search"
-        ariaLabel="Search Warframe items"
+        ariaLabel={t('warframe.searchAria')}
         value=""
         onChange={setSearch}
       />,
@@ -646,7 +648,7 @@ export function WarframePage() {
   if (loading && worksheets.length === 0) {
     return (
       <div className="loading" role="status" aria-live="polite">
-        Loading Warframe...
+        {t('warframe.loading')}
       </div>
     );
   }
@@ -668,7 +670,7 @@ export function WarframePage() {
       <Toast message={operationError} tone="error" onDismiss={clearOperationError} />
       {loadError ? <LoadErrorBanner message={loadError} onRetry={handleRetry} /> : null}
       <CollectionSubheader>
-        <div className="tabs" role="tablist" aria-label="Warframe categories">
+        <div className="tabs" role="tablist" aria-label={t('warframe.categories')}>
           {worksheets.map((worksheet) => {
             const tabId = `warframe-tab-${worksheet.id}`;
             const panelId = `warframe-panel-${worksheet.id}`;
@@ -683,7 +685,7 @@ export function WarframePage() {
                 aria-controls={panelId}
                 onClick={() => setWorksheetId(worksheet.id)}
               >
-                {WORKSHEET_LABELS[worksheet.name] ?? worksheet.name}
+                {worksheetLabel(worksheet.name, t)}
               </button>
             );
           })}
@@ -692,7 +694,12 @@ export function WarframePage() {
           <div className="stats-bar-stats">
             {stats.map((entry) => (
               <div key={entry.name} className="stat">
-                <span>{entry.name}:</span>
+                <span>
+                  {advancedMode
+                    ? t('warframe.stats.completed')
+                    : warframeColumnLabel(entry.name, t)}
+                  :
+                </span>
                 <span className="stat-value stat-complete">{entry.complete}</span>
                 <span>/</span>
                 <span className="stat-value">{entry.total}</span>
@@ -712,7 +719,7 @@ export function WarframePage() {
               aria-pressed={hideCompleted}
               className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui inline-flex cursor-pointer items-center gap-[var(--gap-icon)] border px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-sm transition-[color,background-color,border-color,box-shadow] duration-200"
             >
-              <span>Hide completed</span>
+              <span>{t('warframe.toggles.hideCompleted')}</span>
               <span
                 className={`rounded-ui-sm inline-flex h-5 w-5 items-center justify-center text-xs font-bold transition-colors ${
                   hideCompleted
@@ -743,11 +750,11 @@ export function WarframePage() {
                 className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui inline-flex cursor-pointer items-center gap-[var(--gap-icon)] border px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-sm transition-[color,background-color,border-color,box-shadow] duration-200"
                 title={
                   showAllVariants
-                    ? 'Showing Normal and Prime for items that have both'
-                    : 'Hiding duplicate variant: Normal when Prime exists, Prime when it does not'
+                    ? t('warframe.toggles.showAllOn')
+                    : t('warframe.toggles.showAllOff')
                 }
               >
-                <span>Show all</span>
+                <span>{t('warframe.toggles.showAll')}</span>
                 <span
                   className={`rounded-ui-sm inline-flex h-5 w-5 items-center justify-center text-xs font-bold transition-colors ${
                     showAllVariants
@@ -781,7 +788,7 @@ export function WarframePage() {
                 aria-pressed={marketLinks}
                 className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui inline-flex cursor-pointer items-center gap-[var(--gap-icon)] border px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-sm transition-[color,background-color,border-color,box-shadow] duration-200"
               >
-                <span>Market links</span>
+                <span>{t('warframe.toggles.marketLinks')}</span>
                 <span
                   className={`rounded-ui-sm inline-flex h-5 w-5 items-center justify-center text-xs font-bold transition-colors ${
                     marketLinks
@@ -815,7 +822,7 @@ export function WarframePage() {
               aria-pressed={advancedMode}
               className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui inline-flex cursor-pointer items-center gap-[var(--gap-icon)] border px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-sm transition-[color,background-color,border-color,box-shadow] duration-200"
             >
-              <span>Advanced</span>
+              <span>{t('warframe.toggles.advanced')}</span>
               <span
                 className={`rounded-ui-sm inline-flex h-5 w-5 items-center justify-center text-xs font-bold transition-colors ${
                   advancedMode
@@ -884,35 +891,35 @@ export function WarframePage() {
               </colgroup>
               <thead>
                 <tr>
-                  <th>Name</th>
+                  <th>{t('warframe.table.name')}</th>
                   {advancedMode ? (
                     isArcanesSheet ? (
-                      <th className="text-center">Rank</th>
+                      <th className="text-center">{t('warframe.table.rank')}</th>
                     ) : (
                       <>
                         <th
                           className="text-muted text-center text-xs font-normal"
-                          aria-label="Variant"
+                          aria-label={t('warframe.table.variant')}
                         >
                           &nbsp;
                         </th>
-                        <th className="text-center">Level</th>
-                        <th className="text-center">Valence</th>
-                        <th className="text-center">Ele Vice</th>
-                        <th className="text-center">Orokin</th>
-                        <th className="text-center">Arcane</th>
-                        <th className="text-center">Exilus</th>
+                        <th className="text-center">{t('warframe.table.level')}</th>
+                        <th className="text-center">{t('warframe.table.valence')}</th>
+                        <th className="text-center">{t('warframe.table.eleVice')}</th>
+                        <th className="text-center">{t('warframe.table.orokin')}</th>
+                        <th className="text-center">{t('warframe.table.arcane')}</th>
+                        <th className="text-center">{t('warframe.table.exilus')}</th>
                       </>
                     )
                   ) : (
                     data.columns.map((column) => (
                       <th key={column.id} className="text-center">
-                        {column.name}
+                        {warframeColumnLabel(column.name, t)}
                       </th>
                     ))
                   )}
                   {effectiveMarketLinks && !inlineMarketLayout ? (
-                    <th className="text-center">Market</th>
+                    <th className="text-center">{t('warframe.table.market')}</th>
                   ) : null}
                 </tr>
               </thead>

@@ -1,5 +1,6 @@
 import type { FilterTriState } from '@dark-avian-labs/wor-assets/triFilter';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 type FilterIconButtonProps = {
   state: FilterTriState;
@@ -8,19 +9,20 @@ type FilterIconButtonProps = {
   children: ReactNode;
 };
 
-function titleFor(label: string, state: FilterTriState): string {
-  if (state === 'include') return `${label} (include)`;
-  if (state === 'exclude') return `${label} (exclude)`;
-  return label;
-}
-
-function ariaLabelFor(label: string, state: FilterTriState): string {
-  if (state === 'include') return `Showing only ${label}`;
-  if (state === 'exclude') return `Hiding ${label}`;
-  return `Filter by ${label}`;
-}
-
 export function FilterIconButton({ state, label, onClick, children }: FilterIconButtonProps) {
+  const { t } = useTranslation();
+  const title =
+    state === 'include'
+      ? t('filter.include', { label })
+      : state === 'exclude'
+        ? t('filter.exclude', { label })
+        : label;
+  const ariaLabel =
+    state === 'include'
+      ? t('filter.showingOnly', { label })
+      : state === 'exclude'
+        ? t('filter.hiding', { label })
+        : t('filter.by', { label });
   let className = 'filter-icon';
   if (state === 'include') {
     className = 'filter-icon active';
@@ -32,9 +34,9 @@ export function FilterIconButton({ state, label, onClick, children }: FilterIcon
     <button
       type="button"
       className={className}
-      title={titleFor(label, state)}
+      title={title}
       aria-pressed={state !== 'off'}
-      aria-label={ariaLabelFor(label, state)}
+      aria-label={ariaLabel}
       onClick={onClick}
     >
       {children}

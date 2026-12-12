@@ -2,6 +2,7 @@ import { useClerk, useUser } from '@clerk/react';
 import {
   ChunkErrorBoundary,
   DalAppNav,
+  LocaleSwitcher,
   MaterialSymbol,
   Menu,
   StaleClientUpdateBanner,
@@ -23,6 +24,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 
 import { APP_DISPLAY_NAME, APP_ID, APP_VERSION, LEGAL_PAGE_URL } from '../../app/config';
@@ -39,6 +41,7 @@ export type LayoutOutletContext = {
 };
 
 export function Layout() {
+  const { t } = useTranslation();
   const { mode, toggleMode } = useTheme();
   const location = useLocation();
   const { auth, refresh } = useAuth();
@@ -223,18 +226,14 @@ export function Layout() {
   return (
     <div className="flex h-dvh max-h-dvh flex-col overflow-hidden">
       <a href="#main-content" className="skip-link">
-        Skip to main content
+        {t('layout.skipToContent')}
       </a>
       <DalAppNav currentAppId={APP_ID} showSentinel={showSentinel} />
       <header className="relative z-30 min-h-14 shrink-0 px-6">
         <div className="mx-auto grid min-h-14 w-full max-w-[2000px] grid-cols-[1fr_auto_1fr] items-center gap-4">
           <div className="flex w-fit max-w-full min-w-0 items-baseline gap-2 justify-self-start">
             <Link to={APP_PATHS.selector} className="brand-lockup w-fit">
-              <img
-                src={feathers}
-                alt="Dark Avian Labs feather mark"
-                className="brand-lockup__icon"
-              />
+              <img src={feathers} alt={t('layout.brandAlt')} className="brand-lockup__icon" />
               <span className="brand-lockup__title">{baseTitle}</span>
               {brandTitle.length > 0 ? (
                 <span className="brand-lockup__title brand-lockup__title_small">{brandTitle}</span>
@@ -242,7 +241,7 @@ export function Layout() {
             </Link>
             <span
               className="text-muted font-mono text-[11px] leading-none"
-              title={`Client ${APP_VERSION}`}
+              title={t('layout.clientVersion', { version: APP_VERSION })}
             >
               v{APP_VERSION}
             </span>
@@ -256,8 +255,8 @@ export function Layout() {
               type="button"
               className="icon-toggle-btn"
               onClick={toggleMode}
-              aria-label={`Switch to ${mode === 'dark' ? 'light' : 'dark'} mode`}
-              title={`Switch to ${mode === 'dark' ? 'light' : 'dark'} mode`}
+              aria-label={mode === 'dark' ? t('layout.switchToLight') : t('layout.switchToDark')}
+              title={mode === 'dark' ? t('layout.switchToLight') : t('layout.switchToDark')}
             >
               {mode === 'dark' ? (
                 <MaterialSymbol name="light_mode" filled />
@@ -274,7 +273,7 @@ export function Layout() {
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
                 aria-controls={menuOpen ? userMenuId : undefined}
-                aria-label="Open user menu"
+                aria-label={t('layout.userMenu')}
                 onClick={() => setMenuOpen((prev) => !prev)}
               >
                 <MaterialSymbol name="person" filled />
@@ -297,9 +296,10 @@ export function Layout() {
                           tabIndex={-1}
                           onClick={() => setMenuOpen(false)}
                         >
-                          Sign in
+                          {t('common.signIn')}
                         </Link>
                         <div className="user-menu-divider" role="separator" />
+                        <LocaleSwitcher />
                         <UiStyleSelector />
                         <a
                           ref={nextMenuItemRef('legal')}
@@ -310,7 +310,7 @@ export function Layout() {
                           target={LEGAL_PAGE_URL.startsWith('http') ? '_blank' : undefined}
                           rel={LEGAL_PAGE_URL.startsWith('http') ? 'noreferrer' : undefined}
                         >
-                          Legal
+                          {t('layout.legal')}
                         </a>
                       </>
                     ) : (
@@ -328,9 +328,10 @@ export function Layout() {
                             });
                           }}
                         >
-                          Profile
+                          {t('layout.profile')}
                         </button>
                         <div className="user-menu-divider" role="separator" />
+                        <LocaleSwitcher />
                         <UiStyleSelector />
                         <a
                           ref={nextMenuItemRef('legal')}
@@ -341,7 +342,7 @@ export function Layout() {
                           target={LEGAL_PAGE_URL.startsWith('http') ? '_blank' : undefined}
                           rel={LEGAL_PAGE_URL.startsWith('http') ? 'noreferrer' : undefined}
                         >
-                          Legal
+                          {t('layout.legal')}
                         </a>
                         {isAdmin ? (
                           <NavLink
@@ -352,7 +353,7 @@ export function Layout() {
                             tabIndex={-1}
                             onClick={() => setMenuOpen(false)}
                           >
-                            Admin
+                            {t('common.admin')}
                           </NavLink>
                         ) : null}
                         <button
@@ -366,7 +367,7 @@ export function Layout() {
                             void clerk.signOut({ redirectUrl: APP_PATHS.home });
                           }}
                         >
-                          Sign out
+                          {t('layout.signOut')}
                         </button>
                       </>
                     )}
@@ -402,13 +403,13 @@ export function Layout() {
         >
           {auth.status === 'error' ? (
             <div className="glass-panel mb-4 p-4" role="alert">
-              <p className="text-sm">Could not verify your session.</p>
+              <p className="text-sm">{t('layout.sessionError')}</p>
               <button
                 type="button"
                 className="btn btn-secondary mt-3"
                 onClick={() => void refresh()}
               >
-                Retry
+                {t('common.retry')}
               </button>
             </div>
           ) : null}

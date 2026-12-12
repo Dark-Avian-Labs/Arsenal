@@ -1,0 +1,436 @@
+{
+  "common": {
+    "loading": "Loading…",
+    "retry": "Retry",
+    "cancel": "Cancel",
+    "close": "Close",
+    "save": "Save",
+    "signIn": "Sign in",
+    "admin": "Admin",
+    "edit": "Edit",
+    "delete": "Delete"
+  },
+  "app": {
+    "signInNotConfigured": "Sign-in is not configured for this environment."
+  },
+  "search": {
+    "clear": "Clear search",
+    "placeholder": "Search..."
+  },
+  "filter": {
+    "include": "{{label}} (include)",
+    "exclude": "{{label}} (exclude)",
+    "showingOnly": "Showing only {{label}}",
+    "hiding": "Hiding {{label}}",
+    "by": "Filter by {{label}}"
+  },
+  "admin": {
+    "title": "Admin",
+    "accessRequired": "Admin access is required.",
+    "epic7": "Epic Seven",
+    "warframe": "Warframe"
+  },
+  "landing": {
+    "title": "Sign in to use Codex",
+    "body": "A Dark Avian Labs account is required to save Warframe and Epic Seven progress. Codex stores only your account ID and game data — not your email or display name.",
+    "createAccount": "Create account",
+    "signIn": "Sign in",
+    "legal": "Legal & privacy",
+    "orGoTo": "Or go to <signUp>sign up</signUp> / <signIn>sign in</signIn>"
+  },
+  "signIn": {
+    "title": "Sign in to Codex",
+    "subtitle": "Track Warframe and Epic Seven progress with your Dark Avian Labs account."
+  },
+  "signUp": {
+    "title": "Create your account",
+    "subtitle": "One account for Codex and Armory. We only store your user id in our apps."
+  },
+  "legal": {
+    "title": "Legal",
+    "redirecting": "Redirecting to legal information…"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "We could not find the page you were looking for.",
+    "home": "Go home"
+  },
+  "layout": {
+    "skipToContent": "Skip to main content",
+    "brandAlt": "Dark Avian Labs feather mark",
+    "clientVersion": "Client {{version}}",
+    "switchToLight": "Switch to light mode",
+    "switchToDark": "Switch to dark mode",
+    "userMenu": "Open user menu",
+    "profile": "Profile",
+    "signOut": "Sign out",
+    "legal": "Legal",
+    "sessionError": "Could not verify your session."
+  },
+  "warframe": {
+    "loading": "Loading Warframe...",
+    "searchAria": "Search Warframe items",
+    "categories": "Warframe categories",
+    "unnamed": "Unnamed",
+    "itemFallback": "item",
+    "errors": {
+      "loadWorksheets": "Could not load Warframe worksheets.",
+      "loadWorksheetData": "Could not load worksheet data.",
+      "saveUpdate": "Failed to save Warframe update.",
+      "saveAdvancedUpdate": "Failed to save advanced Warframe update.",
+      "removeOrphan": "Failed to remove orphaned row.",
+      "saveHideCompleted": "Failed to save \"Hide completed\" setting.",
+      "saveMarketLinks": "Failed to save \"Market links\" setting.",
+      "saveAdvanced": "Failed to save \"Advanced\" setting.",
+      "saveShowAll": "Failed to save \"Show all variants\" setting."
+    },
+    "toggles": {
+      "hideCompleted": "Hide completed",
+      "showAll": "Show all",
+      "showAllOn": "Showing Normal and Prime for items that have both",
+      "showAllOff": "Hiding duplicate variant: Normal when Prime exists, Prime when it does not",
+      "marketLinks": "Market links",
+      "advanced": "Advanced"
+    },
+    "table": {
+      "name": "Name",
+      "rank": "Rank",
+      "variant": "Variant",
+      "level": "Level",
+      "valence": "Valence",
+      "eleVice": "Ele Vice",
+      "orokin": "Orokin",
+      "arcane": "Arcane",
+      "exilus": "Exilus",
+      "market": "Market"
+    },
+    "stats": {
+      "completed": "Completed"
+    },
+    "variants": {
+      "normal": "Normal",
+      "prime": "Prime"
+    },
+    "columns": {
+      "Normal": "Normal",
+      "Prime": "Prime",
+      "Helminth": "Helminth"
+    },
+    "status": {
+      "Obtained": "Obtained",
+      "Complete": "Complete",
+      "Unavailable": "Unavailable",
+      "Yes": "Yes"
+    },
+    "worksheets": {
+      "Warframes": "Warframes",
+      "PrimaryWeapons": "Primary",
+      "SecondaryWeapons": "Secondary",
+      "MeleeWeapons": "Melee",
+      "ModularWeapons": "Modular",
+      "KDrives": "K-Drives",
+      "Companions": "Companions",
+      "CompanionWeapons": "Companion Weapons",
+      "ArchwingWeapons": "Archwing",
+      "Accessories": "Accessories",
+      "Arcanes": "Arcanes"
+    },
+    "row": {
+      "removeAria": "Remove {{name}} from worksheet",
+      "removeTitle": "Remove item no longer in catalog",
+      "rankFor": "Rank for {{name}}",
+      "levelFor": "{{variant}} level for {{name}}",
+      "valenceFor": "{{variant}} valence for {{name}}",
+      "fieldFor": "{{variant}} {{field}} for {{name}}",
+      "helminthDone": "Helminth subsumed for {{name}}",
+      "helminthNA": "Helminth not applicable for {{name}}",
+      "helminthTodo": "Helminth not completed for {{name}}",
+      "statusFor": "{{column}} status for {{name}}",
+      "market": "Warframe Market for {{name}}",
+      "marketColumn": "Warframe Market ({{column}}) for {{name}}",
+      "marketSell": "Warframe Market sell listings for {{name}}",
+      "noMarket": "No Warframe Market listing for {{name}}",
+      "noMarketColumn": "No Warframe Market listing ({{column}}) for {{name}}",
+      "openMarket": "Open Warframe Market",
+      "notOnMarket": "Not listed on Warframe Market"
+    },
+    "fields": {
+      "element": "element",
+      "orokin": "orokin",
+      "arcane": "arcane",
+      "exilus": "exilus"
+    }
+  },
+  "epic7": {
+    "loading": "Loading Epic Seven...",
+    "searchAria": "Search Epic Seven entries",
+    "accountSelectAria": "Select Epic Seven account",
+    "accountsListAria": "Epic Seven accounts",
+    "noAccount": "No account",
+    "editMode": "Edit Mode",
+    "doneEditing": "Done Editing",
+    "addHero": "Add Hero",
+    "addArtifact": "Add Artifact",
+    "editHero": "Edit Hero",
+    "editArtifact": "Edit Artifact",
+    "gameAccounts": "Game Accounts",
+    "tabsAria": "Epic Seven data tabs",
+    "tabs": {
+      "heroes": "Heroes",
+      "artifacts": "Artifacts"
+    },
+    "filters": {
+      "class": "Class:",
+      "element": "Element:",
+      "classLabel": "{{name}} class",
+      "elementLabel": "{{name}} element"
+    },
+    "stats": {
+      "total": "Total:",
+      "upgraded": "Upgraded:",
+      "sss": "SSS:",
+      "maxLevel": "Max Level:"
+    },
+    "table": {
+      "name": "Name",
+      "stars": "Stars",
+      "imprint": "Imprint",
+      "limitBreak": "Limit Break",
+      "actions": "Actions"
+    },
+    "accounts": {
+      "title": "Game Accounts",
+      "none": "No accounts yet.",
+      "editNameFor": "Edit name for {{name}}",
+      "active": "Active",
+      "use": "Use",
+      "name": "Account name",
+      "add": "Add Account",
+      "deleteTitle": "Delete Account",
+      "deleteMessage": "Delete {{name}}? This also removes heroes and artifacts in this account.",
+      "thisAccount": "this account"
+    },
+    "item": {
+      "name": "Name",
+      "class": "Class",
+      "element": "Element",
+      "stars": "Stars",
+      "deleteHero": "Delete Hero",
+      "deleteArtifact": "Delete Artifact",
+      "deleteMessage": "Delete {{name}}?",
+      "thisItem": "this item"
+    },
+    "row": {
+      "cycleImprint": "Cycle imprint for {{name}}",
+      "cycleLimitBreak": "Cycle limit break for {{name}}",
+      "edit": "Edit {{name}}",
+      "delete": "Delete {{name}}",
+      "stars_one": "{{count}} star",
+      "stars_other": "{{count}} stars"
+    },
+    "classes": {
+      "knight": "Knight",
+      "warrior": "Warrior",
+      "thief": "Thief",
+      "ranger": "Ranger",
+      "mage": "Mage",
+      "soulweaver": "Soul Weaver",
+      "universal": "Universal"
+    },
+    "elements": {
+      "fire": "Fire",
+      "ice": "Ice",
+      "earth": "Earth",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "errors": {
+      "loadData": "Could not load Epic Seven data.",
+      "refreshItems": "Could not refresh Epic Seven items.",
+      "switchAccount": "Failed to switch Epic Seven account.",
+      "saveHeroRating": "Failed to save hero rating.",
+      "saveArtifactGauge": "Failed to save artifact gauge.",
+      "accountNameRequired": "Account name is required.",
+      "createAccount": "Failed to create account.",
+      "renameAccount": "Failed to rename account.",
+      "deleteAccount": "Failed to delete account.",
+      "deleteItem": "Failed to delete item.",
+      "nameRequired": "Name is required.",
+      "saveItem": "Failed to save item."
+    }
+  },
+  "wor": {
+    "errors": {
+      "requestFailed": "Request failed",
+      "loadAccounts": "Failed to load accounts",
+      "loadCollection": "Failed to load collection",
+      "loadData": "Failed to load data",
+      "switchAccount": "Failed to switch account",
+      "createAccount": "Failed to create account",
+      "renameAccount": "Failed to rename account",
+      "deleteAccount": "Failed to delete account",
+      "updateOwned": "Failed to update owned status",
+      "updateGauge": "Failed to update gauge"
+    },
+    "searchAria": "Search Watcher of Realms collection",
+    "accountSelectAria": "Select Watcher of Realms account",
+    "accountsListAria": "Watcher of Realms accounts",
+    "noAccount": "No account",
+    "gameAccounts": "Game Accounts",
+    "tabsAria": "WoR collection tabs",
+    "terms": {
+      "heroes": "Heroes",
+      "artifacts": "Artifacts",
+      "demons": "Demons",
+      "class": "Class",
+      "faction": "Faction",
+      "rarity": "Rarity",
+      "exclusive": "Exclusive",
+      "awakening": "Awakening",
+      "promotion": "Promotion",
+      "lordHeroes": "Lord heroes",
+      "captainDemons": "Captain demons",
+      "redStar": "Red star",
+      "regular": "Regular",
+      "ancient": "Ancient",
+      "limited": "Limited",
+      "regularPool": "Regular pool",
+      "ancientPool": "Ancient pool"
+    },
+    "filters": {
+      "classLabel": "{{name}} class",
+      "rarityLabel": "{{name}} rarity",
+      "factionLabel": "{{name}} faction",
+      "heroExclusive": "hero exclusive artifacts"
+    },
+    "stars_one": "{{count}} star",
+    "stars_other": "{{count}} stars",
+    "stats": {
+      "total": "Total:",
+      "owned": "Owned:",
+      "maxed": "Maxed:"
+    },
+    "hideCompleted": "Hide completed",
+    "toggleHideCompleted": "Toggle \"Hide completed\"",
+    "table": {
+      "name": "Name",
+      "owned": "Owned",
+      "level": "Level"
+    },
+    "row": {
+      "toggleOwned": "Toggle owned for {{name}}",
+      "awakeningUnavailable": "Awakening unavailable for {{name}}",
+      "cycleProgression": "Cycle progression for {{name}}",
+      "noAwakening": "3-star heroes cannot be awakened",
+      "exclusiveTo": "Exclusive to {{name}}",
+      "heroExclusive": "Hero exclusive"
+    },
+    "accounts": {
+      "none": "No accounts yet.",
+      "editNameFor": "Edit name for {{name}}",
+      "active": "Active",
+      "use": "Use",
+      "name": "Account name",
+      "add": "Add Account",
+      "deleteTitle": "Delete account?",
+      "deleteMessage": "Delete \"{{name}}\" and all collection progress on this account?"
+    }
+  },
+  "epic7Admin": {
+    "title": "Epic Seven Admin: Base Tables",
+    "tabsAria": "Epic Seven base categories",
+    "searchAria": "Search base table entries",
+    "filterByClass": "Filter by class",
+    "filterByElement": "Filter by element",
+    "noHeroes": "No heroes match your filters.",
+    "noArtifacts": "No artifacts match your filters.",
+    "addRow": "Add Row",
+    "newHeroName": "New hero name",
+    "newHeroNameAria": "New base hero name",
+    "newHeroClassAria": "New base hero class",
+    "newHeroElementAria": "New base hero element",
+    "newHeroStarsAria": "New base hero stars",
+    "newArtifactName": "New artifact name",
+    "newArtifactNameAria": "New base artifact name",
+    "newArtifactClassAria": "New base artifact class",
+    "newArtifactStarsAria": "New base artifact stars",
+    "confirmDeleteHero": "Are you sure you want to delete this base hero? This action cannot be undone.",
+    "confirmDeleteArtifact": "Are you sure you want to delete this base artifact? This action cannot be undone.",
+    "errors": {
+      "loadBase": "Failed to load base tables.",
+      "addHero": "Failed to add base hero.",
+      "addArtifact": "Failed to add base artifact.",
+      "deleteHero": "Failed to delete base hero.",
+      "deleteArtifact": "Failed to delete base artifact."
+    }
+  },
+  "warframeAdmin": {
+    "title": "Warframe Admin",
+    "loading": "Loading Warframe admin...",
+    "loadingData": "Loading worksheet data...",
+    "intro": "The catalog refreshes nightly. Review pending worksheet changes and sync them for every user.",
+    "searchAria": "Search Warframe admin rows",
+    "categoriesAria": "Warframe admin categories",
+    "statusFor": "{{column}} status for {{name}}",
+    "pendingAria": "Pending worksheet changes",
+    "pending": {
+      "title": "Pending changes",
+      "added": "Added: {{count}}",
+      "deleted": "Deleted: {{count}}",
+      "unavailable": "Unavailable: {{count}}",
+      "mismatched": "Mismatched: {{count}}",
+      "cleanupDeleted": "Cleanup Deleted: {{count}}",
+      "cleanupReview": "Cleanup Review Needed: {{count}}",
+      "marketNote": "Market links are only refreshed when you run the sync."
+    },
+    "cleanupWarning": "Some duplicate rows contain user progress and were not deleted. Review required before manual cleanup.",
+    "errors": {
+      "loadWorksheets": "Failed to load worksheets",
+      "loadWorksheetData": "Failed to load worksheet data",
+      "loadPreview": "Failed to load sync preview"
+    },
+    "report": {
+      "title": "Catalog sync",
+      "noData": "No report data.",
+      "complete": "Catalog sync complete",
+      "intro": "Worksheet rows were reconciled against the latest Warframe catalog. Totals below are across all Codex users who own these worksheets.",
+      "newRows": "New rows added",
+      "removedRows": "Rows removed / merged out",
+      "markedUnavailable": "Marked unavailable",
+      "mismatched": "Mismatched (still on sheet)",
+      "marketLinks": "Warframe Market links (from catalog)",
+      "notRun": "Not run",
+      "importFailed": "Import failed for every worksheet — check server logs.",
+      "rowsWithUrl_one": "{{count}} row with a market URL ({{updated}} Codex rows updated)",
+      "rowsWithUrl_other": "{{count}} rows with a market URL ({{updated}} Codex rows updated)",
+      "worksheetsFailed_one": "{{count}} worksheet could not be refreshed (User {{users}}).",
+      "worksheetsFailed_other": "{{count}} worksheets could not be refreshed (User {{users}}).",
+      "duplicateCleanup": "Duplicate cleanup",
+      "removedDuplicates_one": "Removed {{count}} duplicate row that had no progress.",
+      "removedDuplicates_other": "Removed {{count}} duplicate rows that had no progress.",
+      "reviewDuplicates_one": "{{count}} duplicate row still needs manual review (progress on both copies). They stay in the sheet until you resolve them.",
+      "reviewDuplicates_other": "{{count}} duplicate rows still need manual review (progress on both copies). They stay in the sheet until you resolve them.",
+      "noChanges": "No changes were necessary — Codex already matched the catalog for every user.",
+      "onlyMarket": "No worksheet row changes — Warframe Market links were still refreshed from the catalog ({{withUrl}} with URLs, {{updated}} rows updated).",
+      "user": "User {{id}}",
+      "added": "Added ({{count}}):",
+      "removed": "Removed / cleanup ({{count}}):",
+      "unavailable": "Marked unavailable ({{count}}):",
+      "notInCatalog": "Not in catalog list ({{count}} rows)",
+      "notInCatalogNote": "- still on this worksheet; highlighted in the table until you remove or fix them.",
+      "more": "(+{{count}} more)"
+    },
+    "sync": {
+      "title": "Sync worksheets",
+      "description": "Update every user's Warframe worksheets and market links to match the latest catalog. Run this after the catalog has refreshed.",
+      "run": "Run sync",
+      "running": "Syncing…",
+      "errors": {
+        "poll": "Failed to poll sync status",
+        "failed": "Sync failed",
+        "timeout": "Sync timed out while waiting for completion",
+        "run": "Failed to run sync"
+      }
+    }
+  }
+}

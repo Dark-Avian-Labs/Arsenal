@@ -1,17 +1,16 @@
 import { ConfirmModal, LoadErrorBanner, MaterialSymbol, Modal, Toast } from '@dark-avian-labs/ui';
-import { apiFetch } from '@dark-avian-labs/ui';
+import { apiFetch, i18n } from '@dark-avian-labs/ui';
 import {
   cycleTriFilter,
   matchesTriFilter,
   triFilterState,
 } from '@dark-avian-labs/wor-assets/triFilter';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
   ARTIFACT_CLASSES,
   ARTIFACT_GAUGE_MAX as GAUGE_MAX,
-  CLASS_DISPLAY_NAMES as CLASS_NAMES,
-  ELEMENT_DISPLAY_NAMES as ELEMENT_NAMES,
   ELEMENTS,
   HERO_CLASSES,
   HERO_RATINGS,
@@ -20,6 +19,7 @@ import { CollectionSubheader } from '../../components/Layout/CollectionSubheader
 import { HeaderSearch } from '../../components/Layout/HeaderSearch';
 import { useLayoutSlots } from '../../components/Layout/useLayoutSlots';
 import { FilterIconButton } from '../../components/ui/FilterIconButton';
+import { epic7ClassLabel, epic7ElementLabel } from './epic7Labels';
 import {
   Epic7TableRow,
   ICONS,
@@ -33,6 +33,7 @@ import {
 } from './epic7PageSupport';
 
 export function Epic7Page() {
+  const { t } = useTranslation();
   const { setHeaderCenter, setHeaderActions } = useLayoutSlots();
   const {
     accounts,
@@ -122,7 +123,7 @@ export function Epic7Page() {
         if (error instanceof DOMException && error.name === 'AbortError') {
           return;
         }
-        setOperationError('Failed to switch Epic Seven account.');
+        setOperationError(i18n.t('epic7.errors.switchAccount'));
       }
     },
     [beginUserActionRequest, currentAccountId, loadAccountsAndData],
@@ -184,7 +185,7 @@ export function Epic7Page() {
             candidate.id === hero.id ? { ...candidate, rating: hero.rating } : candidate,
           ),
         );
-        setOperationError('Failed to save hero rating.');
+        setOperationError(i18n.t('epic7.errors.saveHeroRating'));
       }
     },
     [setHeroes, setOperationError],
@@ -218,7 +219,7 @@ export function Epic7Page() {
               : candidate,
           ),
         );
-        setOperationError('Failed to save artifact gauge.');
+        setOperationError(i18n.t('epic7.errors.saveArtifactGauge'));
       }
     },
     [setArtifacts, setOperationError],
@@ -226,7 +227,7 @@ export function Epic7Page() {
 
   async function addAccount(): Promise<void> {
     if (modalState.accountNameDraft.trim().length === 0) {
-      setOperationError('Account name is required.');
+      setOperationError(i18n.t('epic7.errors.accountNameRequired'));
       return;
     }
     const signal = beginUserActionRequest();
@@ -251,14 +252,14 @@ export function Epic7Page() {
       if (error instanceof DOMException && error.name === 'AbortError') {
         return;
       }
-      setOperationError('Failed to create account.');
+      setOperationError(i18n.t('epic7.errors.createAccount'));
     }
   }
 
   async function renameAccount(accountId: number): Promise<void> {
     const nextName = modalState.accountEditDraft.trim();
     if (!nextName) {
-      setOperationError('Account name is required.');
+      setOperationError(i18n.t('epic7.errors.accountNameRequired'));
       return;
     }
     const signal = beginUserActionRequest();
@@ -281,7 +282,7 @@ export function Epic7Page() {
       if (error instanceof DOMException && error.name === 'AbortError') {
         return;
       }
-      setOperationError('Failed to rename account.');
+      setOperationError(i18n.t('epic7.errors.renameAccount'));
     }
   }
 
@@ -311,7 +312,7 @@ export function Epic7Page() {
       if (error instanceof DOMException && error.name === 'AbortError') {
         return;
       }
-      setOperationError('Failed to delete account.');
+      setOperationError(i18n.t('epic7.errors.deleteAccount'));
     }
   }
 
@@ -343,7 +344,7 @@ export function Epic7Page() {
       if (error instanceof DOMException && error.name === 'AbortError') {
         return;
       }
-      setOperationError('Failed to delete item.');
+      setOperationError(i18n.t('epic7.errors.deleteItem'));
     }
   }
 
@@ -384,7 +385,7 @@ export function Epic7Page() {
 
   async function saveItem(): Promise<void> {
     if (modalState.draft.name.trim().length === 0) {
-      setOperationError('Name is required.');
+      setOperationError(i18n.t('epic7.errors.nameRequired'));
       return;
     }
     const isHeroItem = modalState.modalItemType === 'heroes';
@@ -426,7 +427,7 @@ export function Epic7Page() {
       if (error instanceof DOMException && error.name === 'AbortError') {
         return;
       }
-      setOperationError('Failed to save item.');
+      setOperationError(i18n.t('epic7.errors.saveItem'));
     }
   }
 
@@ -434,7 +435,7 @@ export function Epic7Page() {
     setHeaderCenter(
       <HeaderSearch
         inputId="codex-epic7-header-search"
-        ariaLabel="Search Epic Seven entries"
+        ariaLabel={t('epic7.searchAria')}
         value=""
         onChange={setSearch}
       />,
@@ -452,23 +453,23 @@ export function Epic7Page() {
             id="epic7-account-select"
             type="button"
             className="account-btn"
-            aria-label="Select Epic Seven account"
+            aria-label={t('epic7.accountSelectAria')}
             aria-haspopup="listbox"
             aria-expanded={isAccountMenuOpen}
             aria-controls="epic7-account-listbox"
             onClick={() => setIsAccountMenuOpen((previous) => !previous)}
           >
-            {currentAccount?.account_name ?? 'No account'}
+            {currentAccount?.account_name ?? t('epic7.noAccount')}
           </button>
           <div
             id="epic7-account-listbox"
             className={`account-dropdown ${isAccountMenuOpen ? 'show' : ''}`}
             role="listbox"
-            aria-label="Epic Seven accounts"
+            aria-label={t('epic7.accountsListAria')}
           >
             {accounts.length === 0 ? (
               <div className="account-dropdown-item muted" role="option">
-                No account
+                {t('epic7.noAccount')}
               </div>
             ) : (
               accounts.map((account) => {
@@ -502,11 +503,11 @@ export function Epic7Page() {
           className={`header-link ${editMode ? 'active' : ''}`}
           onClick={() => setEditMode((previous) => !previous)}
         >
-          {editMode ? 'Done Editing' : 'Edit Mode'}
+          {editMode ? t('epic7.doneEditing') : t('epic7.editMode')}
         </button>
         {editMode ? (
           <button type="button" className="header-link" onClick={openAddItemModal}>
-            Add {tab === 'heroes' ? 'Hero' : 'Artifact'}
+            {tab === 'heroes' ? t('epic7.addHero') : t('epic7.addArtifact')}
           </button>
         ) : null}
         <button
@@ -514,7 +515,7 @@ export function Epic7Page() {
           className="header-link"
           onClick={() => dispatchModal({ type: 'OPEN_ACCOUNT_MODAL' })}
         >
-          Game Accounts
+          {t('epic7.gameAccounts')}
         </button>
       </div>,
     );
@@ -531,12 +532,13 @@ export function Epic7Page() {
     setHeaderActions,
     switchAccount,
     tab,
+    t,
   ]);
 
   if (loading) {
     return (
       <div className="loading" role="status" aria-live="polite">
-        Loading Epic Seven...
+        {t('epic7.loading')}
       </div>
     );
   }
@@ -552,7 +554,7 @@ export function Epic7Page() {
     <section className="collection-view">
       <Toast message={operationError} tone="error" onDismiss={() => setOperationError(null)} />
       <CollectionSubheader>
-        <div className="tabs" role="tablist" aria-label="Epic Seven data tabs">
+        <div className="tabs" role="tablist" aria-label={t('epic7.tabsAria')}>
           <button
             id="epic7-tab-heroes"
             type="button"
@@ -562,7 +564,7 @@ export function Epic7Page() {
             aria-controls="epic7-panel"
             onClick={() => setTab('heroes')}
           >
-            Heroes
+            {t('epic7.tabs.heroes')}
           </button>
           <button
             id="epic7-tab-artifacts"
@@ -573,19 +575,19 @@ export function Epic7Page() {
             aria-controls="epic7-panel"
             onClick={() => setTab('artifacts')}
           >
-            Artifacts
+            {t('epic7.tabs.artifacts')}
           </button>
         </div>
         <div className="filter-bar" id="filter-bar">
           {tab === 'heroes' ? (
             <>
               <div className="filter-group">
-                <span className="filter-label">Class:</span>
+                <span className="filter-label">{t('epic7.filters.class')}</span>
                 {HERO_CLASSES.map((classKey) => (
                   <FilterIconButton
                     key={classKey}
                     state={triFilterState(activeFilters.class, classKey)}
-                    label={`${CLASS_NAMES[classKey]} class`}
+                    label={t('epic7.filters.classLabel', { name: epic7ClassLabel(classKey, t) })}
                     onClick={() =>
                       setActiveFilters((previous) => ({
                         ...previous,
@@ -596,18 +598,20 @@ export function Epic7Page() {
                     <img
                       className="invert-on-light"
                       src={ICONS[classKey]}
-                      alt={CLASS_NAMES[classKey]}
+                      alt={epic7ClassLabel(classKey, t)}
                     />
                   </FilterIconButton>
                 ))}
               </div>
               <div className="filter-group">
-                <span className="filter-label">Element:</span>
+                <span className="filter-label">{t('epic7.filters.element')}</span>
                 {ELEMENTS.map((elementKey) => (
                   <FilterIconButton
                     key={elementKey}
                     state={triFilterState(activeFilters.element, elementKey)}
-                    label={`${ELEMENT_NAMES[elementKey]} element`}
+                    label={t('epic7.filters.elementLabel', {
+                      name: epic7ElementLabel(elementKey, t),
+                    })}
                     onClick={() =>
                       setActiveFilters((previous) => ({
                         ...previous,
@@ -615,19 +619,19 @@ export function Epic7Page() {
                       }))
                     }
                   >
-                    <img src={ICONS[elementKey]} alt={ELEMENT_NAMES[elementKey]} />
+                    <img src={ICONS[elementKey]} alt={epic7ElementLabel(elementKey, t)} />
                   </FilterIconButton>
                 ))}
               </div>
             </>
           ) : (
             <div className="filter-group">
-              <span className="filter-label">Class:</span>
+              <span className="filter-label">{t('epic7.filters.class')}</span>
               {ARTIFACT_CLASSES.map((classKey) => (
                 <FilterIconButton
                   key={classKey}
                   state={triFilterState(activeFilters.class, classKey)}
-                  label={`${CLASS_NAMES[classKey]} class`}
+                  label={t('epic7.filters.classLabel', { name: epic7ClassLabel(classKey, t) })}
                   onClick={() =>
                     setActiveFilters((previous) => ({
                       ...previous,
@@ -638,7 +642,7 @@ export function Epic7Page() {
                   <img
                     className="invert-on-light"
                     src={ICONS[classKey]}
-                    alt={CLASS_NAMES[classKey]}
+                    alt={epic7ClassLabel(classKey, t)}
                   />
                 </FilterIconButton>
               ))}
@@ -647,15 +651,15 @@ export function Epic7Page() {
         </div>
         <div className="stats-bar">
           <div className="stat">
-            <span>Total:</span>
+            <span>{t('epic7.stats.total')}</span>
             <span className="stat-value">{stats.total}</span>
           </div>
           <div className="stat">
-            <span>Upgraded:</span>
+            <span>{t('epic7.stats.upgraded')}</span>
             <span className="stat-value stat-owned">{stats.owned}</span>
           </div>
           <div className="stat">
-            <span>{tab === 'heroes' ? 'SSS:' : 'Max Level:'}</span>
+            <span>{tab === 'heroes' ? t('epic7.stats.sss') : t('epic7.stats.maxLevel')}</span>
             <span className="stat-value stat-maxed">{stats.maxed}</span>
           </div>
         </div>
@@ -686,17 +690,17 @@ export function Epic7Page() {
               <thead>
                 {tab === 'heroes' ? (
                   <tr>
-                    <th>Name</th>
-                    <th className="text-center">Stars</th>
-                    <th className="text-center">Imprint</th>
-                    {editMode ? <th className="text-center">Actions</th> : null}
+                    <th>{t('epic7.table.name')}</th>
+                    <th className="text-center">{t('epic7.table.stars')}</th>
+                    <th className="text-center">{t('epic7.table.imprint')}</th>
+                    {editMode ? <th className="text-center">{t('epic7.table.actions')}</th> : null}
                   </tr>
                 ) : (
                   <tr>
-                    <th>Name</th>
-                    <th className="text-center">Stars</th>
-                    <th className="text-center">Limit Break</th>
-                    {editMode ? <th className="text-center">Actions</th> : null}
+                    <th>{t('epic7.table.name')}</th>
+                    <th className="text-center">{t('epic7.table.stars')}</th>
+                    <th className="text-center">{t('epic7.table.limitBreak')}</th>
+                    {editMode ? <th className="text-center">{t('epic7.table.actions')}</th> : null}
                   </tr>
                 )}
               </thead>
@@ -725,11 +729,11 @@ export function Epic7Page() {
         ariaLabelledBy="epic7-account-modal-title"
       >
         <h2 id="epic7-account-modal-title" className="mb-4 text-lg font-semibold">
-          Game Accounts
+          {t('epic7.accounts.title')}
         </h2>
         <div className="account-manager-list">
           {accounts.length === 0 ? (
-            <p className="text-muted text-sm">No accounts yet.</p>
+            <p className="text-muted text-sm">{t('epic7.accounts.none')}</p>
           ) : (
             accounts.map((account) => {
               const isEditing = modalState.accountEditId === account.id;
@@ -746,12 +750,14 @@ export function Epic7Page() {
                           payload: event.target.value,
                         })
                       }
-                      aria-label={`Edit name for ${account.account_name}`}
+                      aria-label={t('epic7.accounts.editNameFor', { name: account.account_name })}
                     />
                   ) : (
                     <div className="account-manager-name">
                       <span>{account.account_name}</span>
-                      {isActive ? <span className="account-manager-active">Active</span> : null}
+                      {isActive ? (
+                        <span className="account-manager-active">{t('epic7.accounts.active')}</span>
+                      ) : null}
                     </div>
                   )}
                   <div className="account-manager-actions">
@@ -763,7 +769,7 @@ export function Epic7Page() {
                           void switchAccount(account.id);
                         }}
                       >
-                        Use
+                        {t('epic7.accounts.use')}
                       </button>
                     ) : null}
                     {isEditing ? (
@@ -775,14 +781,14 @@ export function Epic7Page() {
                             void renameAccount(account.id);
                           }}
                         >
-                          Save
+                          {t('common.save')}
                         </button>
                         <button
                           type="button"
                           className="btn btn-cancel"
                           onClick={() => dispatchModal({ type: 'CANCEL_ACCOUNT_EDIT' })}
                         >
-                          Cancel
+                          {t('common.cancel')}
                         </button>
                       </>
                     ) : (
@@ -800,7 +806,7 @@ export function Epic7Page() {
                             })
                           }
                         >
-                          Edit
+                          {t('common.edit')}
                         </button>
                         <button
                           type="button"
@@ -809,7 +815,7 @@ export function Epic7Page() {
                             openDeleteAccountModal(account);
                           }}
                         >
-                          Delete
+                          {t('common.delete')}
                         </button>
                       </>
                     )}
@@ -820,7 +826,7 @@ export function Epic7Page() {
           )}
         </div>
         <div className="form-group">
-          <label htmlFor="epic7-account-name">Account name</label>
+          <label htmlFor="epic7-account-name">{t('epic7.accounts.name')}</label>
           <input
             id="epic7-account-name"
             value={modalState.accountNameDraft}
@@ -838,10 +844,10 @@ export function Epic7Page() {
             className="btn btn-cancel"
             onClick={() => dispatchModal({ type: 'CLOSE_ACCOUNT_MODAL' })}
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button type="button" className="btn btn-accent" onClick={() => void addAccount()}>
-            Add Account
+            {t('epic7.accounts.add')}
           </button>
         </div>
       </Modal>
@@ -854,11 +860,15 @@ export function Epic7Page() {
       >
         <h2 id="epic7-item-modal-title" className="mb-4 text-lg font-semibold">
           {modalState.editingId === null
-            ? `Add ${modalState.modalItemType === 'heroes' ? 'Hero' : 'Artifact'}`
-            : `Edit ${modalState.modalItemType === 'heroes' ? 'Hero' : 'Artifact'}`}
+            ? modalState.modalItemType === 'heroes'
+              ? t('epic7.addHero')
+              : t('epic7.addArtifact')
+            : modalState.modalItemType === 'heroes'
+              ? t('epic7.editHero')
+              : t('epic7.editArtifact')}
         </h2>
         <div className="form-group">
-          <label htmlFor="epic7-item-name">Name</label>
+          <label htmlFor="epic7-item-name">{t('epic7.item.name')}</label>
           <input
             id="epic7-item-name"
             value={modalState.draft.name}
@@ -871,7 +881,7 @@ export function Epic7Page() {
           />
         </div>
         <div className="form-group">
-          <label htmlFor="epic7-item-class">Class</label>
+          <label htmlFor="epic7-item-class">{t('epic7.item.class')}</label>
           <select
             id="epic7-item-class"
             value={modalState.draft.class}
@@ -885,7 +895,7 @@ export function Epic7Page() {
             {(modalState.modalItemType === 'heroes' ? HERO_CLASSES : ARTIFACT_CLASSES).map(
               (value) => (
                 <option key={value} value={value}>
-                  {CLASS_NAMES[value]}
+                  {epic7ClassLabel(value, t)}
                 </option>
               ),
             )}
@@ -893,7 +903,7 @@ export function Epic7Page() {
         </div>
         {modalState.modalItemType === 'heroes' ? (
           <div className="form-group">
-            <label htmlFor="epic7-item-element">Element</label>
+            <label htmlFor="epic7-item-element">{t('epic7.item.element')}</label>
             <select
               id="epic7-item-element"
               value={modalState.draft.element}
@@ -906,14 +916,14 @@ export function Epic7Page() {
             >
               {ELEMENTS.map((value) => (
                 <option key={value} value={value}>
-                  {ELEMENT_NAMES[value]}
+                  {epic7ElementLabel(value, t)}
                 </option>
               ))}
             </select>
           </div>
         ) : null}
         <div className="form-group">
-          <label htmlFor="epic7-item-stars">Stars</label>
+          <label htmlFor="epic7-item-stars">{t('epic7.item.stars')}</label>
           <select
             id="epic7-item-stars"
             value={modalState.draft.stars}
@@ -937,28 +947,36 @@ export function Epic7Page() {
             className="btn btn-cancel"
             onClick={() => dispatchModal({ type: 'CLOSE_ITEM_MODAL' })}
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button type="button" className="btn btn-accent" onClick={() => void saveItem()}>
-            Save
+            {t('common.save')}
           </button>
         </div>
       </Modal>
 
       <ConfirmModal
         open={modalState.isAccountDeleteModalOpen}
-        title="Delete Account"
-        message={`Delete ${modalState.deletingAccount?.account_name || 'this account'}? This also removes heroes and artifacts in this account.`}
-        confirmLabel="Delete"
+        title={t('epic7.accounts.deleteTitle')}
+        message={t('epic7.accounts.deleteMessage', {
+          name: modalState.deletingAccount?.account_name || t('epic7.accounts.thisAccount'),
+        })}
+        confirmLabel={t('common.delete')}
         onConfirm={() => void deleteAccount()}
         onCancel={() => dispatchModal({ type: 'CANCEL_ACCOUNT_DELETE' })}
       />
 
       <ConfirmModal
         open={modalState.isDeleteModalOpen}
-        title={`Delete ${modalState.deletingItem?.type === 'hero' ? 'Hero' : 'Artifact'}`}
-        message={`Delete ${modalState.deletingItem?.name || 'this item'}?`}
-        confirmLabel="Delete"
+        title={
+          modalState.deletingItem?.type === 'hero'
+            ? t('epic7.item.deleteHero')
+            : t('epic7.item.deleteArtifact')
+        }
+        message={t('epic7.item.deleteMessage', {
+          name: modalState.deletingItem?.name || t('epic7.item.thisItem'),
+        })}
+        confirmLabel={t('common.delete')}
         onConfirm={() => void deleteItem()}
         onCancel={() => dispatchModal({ type: 'CANCEL_DELETE' })}
       />

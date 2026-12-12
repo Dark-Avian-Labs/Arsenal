@@ -1,5 +1,5 @@
 import { MaterialSymbol } from '@dark-avian-labs/ui';
-import { apiFetch } from '@dark-avian-labs/ui';
+import { apiFetch, i18n } from '@dark-avian-labs/ui';
 import { useAuth } from '@dark-avian-labs/ui';
 import {
   cycleTriFilter,
@@ -8,16 +8,13 @@ import {
   triFilterState,
   type TriFilterMap,
 } from '@dark-avian-labs/wor-assets/triFilter';
+import type { TFunction } from 'i18next';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import {
-  ARTIFACT_CLASSES,
-  CLASS_DISPLAY_NAMES,
-  ELEMENT_DISPLAY_NAMES,
-  ELEMENTS,
-  HERO_CLASSES,
-} from '../../../server/games/epic7/constants';
+import { ARTIFACT_CLASSES, ELEMENTS, HERO_CLASSES } from '../../../server/games/epic7/constants';
 import { FilterIconButton } from '../../components/ui/FilterIconButton';
+import { epic7ClassLabel, epic7ElementLabel } from '../epic7/epic7Labels';
 
 type BaseHero = {
   id: number;
@@ -44,7 +41,9 @@ for (const [path, src] of Object.entries(ICON_MODULES)) {
   ICONS[file.replace('.png', '')] = src;
 }
 
-function renderStars(count: number): string | ReactNode {
+type Translate = TFunction;
+
+function renderStars(count: number, t: Translate): string | ReactNode {
   if (!count || count <= 0) return '-';
   const iconSrc = ICONS[`star${count}`];
   if (!iconSrc) return `${count}★`;
@@ -54,8 +53,8 @@ function renderStars(count: number): string | ReactNode {
         <img
           key={`${count}-${index}`}
           src={iconSrc}
-          alt={`${count} stars`}
-          title={`${count} stars`}
+          alt={t('epic7.row.stars', { count })}
+          title={t('epic7.row.stars', { count })}
         />
       ))}
     </>
@@ -63,6 +62,7 @@ function renderStars(count: number): string | ReactNode {
 }
 
 export function AdminPage() {
+  const { t } = useTranslation();
   const { auth } = useAuth();
   const isAdmin = auth.status === 'authenticated' && auth.isAdmin;
   const [tab, setTab] = useState<'heroes' | 'artifacts'>('heroes');
@@ -91,7 +91,7 @@ export function AdminPage() {
         apiFetch('/api/epic7/admin/base/artifacts'),
       ]);
       if (!heroesRes.ok || !artifactsRes.ok) {
-        throw new Error('Failed to load base tables.');
+        throw new Error(i18n.t('epic7Admin.errors.loadBase'));
       }
       const heroesBody = (await heroesRes.json()) as { heroes?: BaseHero[] };
       const artifactsBody = (await artifactsRes.json()) as {
@@ -100,7 +100,7 @@ export function AdminPage() {
       setBaseHeroes(Array.isArray(heroesBody.heroes) ? heroesBody.heroes : []);
       setBaseArtifacts(Array.isArray(artifactsBody.artifacts) ? artifactsBody.artifacts : []);
     } catch {
-      setError('Failed to load base tables.');
+      setError(i18n.t('epic7Admin.errors.loadBase'));
     }
   }, [isAdmin]);
 
@@ -159,12 +159,12 @@ export function AdminPage() {
         error?: string;
       } | null;
       if (!res.ok || body?.error) {
-        throw new Error(body?.error || 'Failed to add base hero.');
+        throw new Error(body?.error || i18n.t('epic7Admin.errors.addHero'));
       }
       setHeroName('');
       await loadBaseData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to add base hero.');
+      setError(err instanceof Error ? err.message : i18n.t('epic7Admin.errors.addHero'));
     }
   }
 
@@ -184,19 +184,17 @@ export function AdminPage() {
         error?: string;
       } | null;
       if (!res.ok || body?.error) {
-        throw new Error(body?.error || 'Failed to add base artifact.');
+        throw new Error(body?.error || i18n.t('epic7Admin.errors.addArtifact'));
       }
       setArtifactName('');
       await loadBaseData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to add base artifact.');
+      setError(err instanceof Error ? err.message : i18n.t('epic7Admin.errors.addArtifact'));
     }
   }
 
   async function deleteHero(heroId: number): Promise<void> {
-    const confirmed = window.confirm(
-      'Are you sure you want to delete this base hero? This action cannot be undone.',
-    );
+    const confirmed = window.confirm(i18n.t('epic7Admin.confirmDeleteHero'));
     if (!confirmed) return;
 
     try {
@@ -207,18 +205,16 @@ export function AdminPage() {
         error?: string;
       } | null;
       if (!res.ok || body?.error) {
-        throw new Error(body?.error || 'Failed to delete base hero.');
+        throw new Error(body?.error || i18n.t('epic7Admin.errors.deleteHero'));
       }
       await loadBaseData();
     } catch {
-      setError('Failed to delete base hero.');
+      setError(i18n.t('epic7Admin.errors.deleteHero'));
     }
   }
 
   async function deleteArtifact(artifactId: number): Promise<void> {
-    const confirmed = window.confirm(
-      'Are you sure you want to delete this base artifact? This action cannot be undone.',
-    );
+    const confirmed = window.confirm(i18n.t('epic7Admin.confirmDeleteArtifact'));
     if (!confirmed) return;
 
     try {
@@ -229,32 +225,32 @@ export function AdminPage() {
         error?: string;
       } | null;
       if (!res.ok || body?.error) {
-        throw new Error(body?.error || 'Failed to delete base artifact.');
+        throw new Error(body?.error || i18n.t('epic7Admin.errors.deleteArtifact'));
       }
       await loadBaseData();
     } catch {
-      setError('Failed to delete base artifact.');
+      setError(i18n.t('epic7Admin.errors.deleteArtifact'));
     }
   }
 
   if (!isAdmin) {
     return (
       <section className="glass-shell p-6">
-        <h1 className="mb-2 text-2xl font-semibold">Admin</h1>
-        <p className="text-muted text-sm">Admin access is required.</p>
+        <h1 className="mb-2 text-2xl font-semibold">{t('admin.title')}</h1>
+        <p className="text-muted text-sm">{t('admin.accessRequired')}</p>
       </section>
     );
   }
 
   return (
     <section className="glass-shell space-y-4 p-6">
-      <h1 className="text-2xl font-semibold">Epic Seven Admin: Base Tables</h1>
+      <h1 className="text-2xl font-semibold">{t('epic7Admin.title')}</h1>
       {error ? (
         <p className="text-danger text-sm" role="alert">
           {error}
         </p>
       ) : null}
-      <div className="tabs" role="tablist" aria-label="Epic Seven base categories">
+      <div className="tabs" role="tablist" aria-label={t('epic7Admin.tabsAria')}>
         <button
           type="button"
           className={`tab ${tab === 'heroes' ? 'active' : ''}`}
@@ -262,7 +258,7 @@ export function AdminPage() {
           aria-selected={tab === 'heroes'}
           onClick={() => setActiveTab('heroes')}
         >
-          Heroes
+          {t('epic7.tabs.heroes')}
         </button>
         <button
           type="button"
@@ -271,7 +267,7 @@ export function AdminPage() {
           aria-selected={tab === 'artifacts'}
           onClick={() => setActiveTab('artifacts')}
         >
-          Artifacts
+          {t('epic7.tabs.artifacts')}
         </button>
       </div>
 
@@ -287,46 +283,42 @@ export function AdminPage() {
             className="search-box"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            aria-label="Search base table entries"
-            placeholder="Search..."
+            aria-label={t('epic7Admin.searchAria')}
+            placeholder={t('search.placeholder')}
           />
           <button
             type="button"
             className={`search-clear ${search.length > 0 ? 'visible' : ''}`}
-            aria-label="Clear search"
+            aria-label={t('search.clear')}
             onClick={() => setSearch('')}
           >
             <MaterialSymbol name="close" style={{ fontSize: 18 }} />
           </button>
         </div>
-        <div className="filter-group" role="group" aria-label="Filter by class">
-          <span className="filter-label">Class:</span>
+        <div className="filter-group" role="group" aria-label={t('epic7Admin.filterByClass')}>
+          <span className="filter-label">{t('epic7.filters.class')}</span>
           {(tab === 'heroes' ? HERO_CLASSES : ARTIFACT_CLASSES).map((value) => (
             <FilterIconButton
               key={value}
               state={triFilterState(classFilter, value)}
-              label={`${CLASS_DISPLAY_NAMES[value]} class`}
+              label={t('epic7.filters.classLabel', { name: epic7ClassLabel(value, t) })}
               onClick={() => setClassFilter((previous) => cycleTriFilter(previous, value))}
             >
-              <img
-                className="invert-on-light"
-                src={ICONS[value]}
-                alt={CLASS_DISPLAY_NAMES[value]}
-              />
+              <img className="invert-on-light" src={ICONS[value]} alt={epic7ClassLabel(value, t)} />
             </FilterIconButton>
           ))}
         </div>
         {tab === 'heroes' ? (
-          <div className="filter-group" role="group" aria-label="Filter by element">
-            <span className="filter-label">Element:</span>
+          <div className="filter-group" role="group" aria-label={t('epic7Admin.filterByElement')}>
+            <span className="filter-label">{t('epic7.filters.element')}</span>
             {ELEMENTS.map((value) => (
               <FilterIconButton
                 key={value}
                 state={triFilterState(elementFilter, value)}
-                label={`${ELEMENT_DISPLAY_NAMES[value]} element`}
+                label={t('epic7.filters.elementLabel', { name: epic7ElementLabel(value, t) })}
                 onClick={() => setElementFilter((previous) => cycleTriFilter(previous, value))}
               >
-                <img src={ICONS[value]} alt={ELEMENT_DISPLAY_NAMES[value]} />
+                <img src={ICONS[value]} alt={epic7ElementLabel(value, t)} />
               </FilterIconButton>
             ))}
           </div>
@@ -355,18 +347,18 @@ export function AdminPage() {
             <thead>
               {tab === 'heroes' ? (
                 <tr>
-                  <th>Name</th>
-                  <th className="icon-cell text-center">Class</th>
-                  <th className="icon-cell text-center">Element</th>
-                  <th className="text-center">Stars</th>
-                  <th className="text-center">Actions</th>
+                  <th>{t('epic7.table.name')}</th>
+                  <th className="icon-cell text-center">{t('epic7.item.class')}</th>
+                  <th className="icon-cell text-center">{t('epic7.item.element')}</th>
+                  <th className="text-center">{t('epic7.table.stars')}</th>
+                  <th className="text-center">{t('epic7.table.actions')}</th>
                 </tr>
               ) : (
                 <tr>
-                  <th>Name</th>
-                  <th className="icon-cell text-center">Class</th>
-                  <th className="text-center">Stars</th>
-                  <th className="text-center">Actions</th>
+                  <th>{t('epic7.table.name')}</th>
+                  <th className="icon-cell text-center">{t('epic7.item.class')}</th>
+                  <th className="text-center">{t('epic7.table.stars')}</th>
+                  <th className="text-center">{t('epic7.table.actions')}</th>
                 </tr>
               )}
             </thead>
@@ -375,7 +367,7 @@ export function AdminPage() {
                 filteredHeroes.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="status-cell text-center">
-                      No heroes match your filters.
+                      {t('epic7Admin.noHeroes')}
                     </td>
                   </tr>
                 ) : (
@@ -387,16 +379,8 @@ export function AdminPage() {
                           <img
                             className="invert-on-light"
                             src={ICONS[hero.class]}
-                            alt={
-                              CLASS_DISPLAY_NAMES[
-                                hero.class as (typeof ARTIFACT_CLASSES)[number]
-                              ] ?? hero.class
-                            }
-                            title={
-                              CLASS_DISPLAY_NAMES[
-                                hero.class as (typeof ARTIFACT_CLASSES)[number]
-                              ] ?? hero.class
-                            }
+                            alt={epic7ClassLabel(hero.class, t)}
+                            title={epic7ClassLabel(hero.class, t)}
                           />
                         ) : (
                           hero.class
@@ -406,28 +390,22 @@ export function AdminPage() {
                         {ICONS[hero.element] ? (
                           <img
                             src={ICONS[hero.element]}
-                            alt={
-                              ELEMENT_DISPLAY_NAMES[hero.element as (typeof ELEMENTS)[number]] ??
-                              hero.element
-                            }
-                            title={
-                              ELEMENT_DISPLAY_NAMES[hero.element as (typeof ELEMENTS)[number]] ??
-                              hero.element
-                            }
+                            alt={epic7ElementLabel(hero.element, t)}
+                            title={epic7ElementLabel(hero.element, t)}
                           />
                         ) : (
                           hero.element
                         )}
                       </td>
-                      <td className="stars-cell">{renderStars(hero.star_rating)}</td>
+                      <td className="stars-cell">{renderStars(hero.star_rating, t)}</td>
                       <td className="status-cell">
                         <button
                           type="button"
                           className="btn btn-danger btn-sm"
                           onClick={() => void deleteHero(hero.id)}
-                          aria-label={`Delete ${hero.name}`}
+                          aria-label={t('epic7.row.delete', { name: hero.name })}
                         >
-                          Delete
+                          {t('common.delete')}
                         </button>
                       </td>
                     </tr>
@@ -436,7 +414,7 @@ export function AdminPage() {
               ) : filteredArtifacts.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="status-cell text-center">
-                    No artifacts match your filters.
+                    {t('epic7Admin.noArtifacts')}
                   </td>
                 </tr>
               ) : (
@@ -448,30 +426,22 @@ export function AdminPage() {
                         <img
                           className="invert-on-light"
                           src={ICONS[artifact.class]}
-                          alt={
-                            CLASS_DISPLAY_NAMES[
-                              artifact.class as (typeof ARTIFACT_CLASSES)[number]
-                            ] ?? artifact.class
-                          }
-                          title={
-                            CLASS_DISPLAY_NAMES[
-                              artifact.class as (typeof ARTIFACT_CLASSES)[number]
-                            ] ?? artifact.class
-                          }
+                          alt={epic7ClassLabel(artifact.class, t)}
+                          title={epic7ClassLabel(artifact.class, t)}
                         />
                       ) : (
                         artifact.class
                       )}
                     </td>
-                    <td className="stars-cell">{renderStars(artifact.star_rating)}</td>
+                    <td className="stars-cell">{renderStars(artifact.star_rating, t)}</td>
                     <td className="status-cell">
                       <button
                         type="button"
                         className="btn btn-danger btn-sm"
                         onClick={() => void deleteArtifact(artifact.id)}
-                        aria-label={`Delete ${artifact.name}`}
+                        aria-label={t('epic7.row.delete', { name: artifact.name })}
                       >
-                        Delete
+                        {t('common.delete')}
                       </button>
                     </td>
                   </tr>
@@ -483,7 +453,7 @@ export function AdminPage() {
       </div>
 
       <div className="space-y-2">
-        <h2 className="text-base font-semibold">Add Row</h2>
+        <h2 className="text-base font-semibold">{t('epic7Admin.addRow')}</h2>
         <div className="filter-group admin-add-row-form">
           {tab === 'heroes' ? (
             <>
@@ -492,14 +462,14 @@ export function AdminPage() {
                 name="heroName"
                 value={heroName}
                 onChange={(event) => setHeroName(event.target.value)}
-                placeholder="New hero name"
-                aria-label="New base hero name"
+                placeholder={t('epic7Admin.newHeroName')}
+                aria-label={t('epic7Admin.newHeroNameAria')}
               />
               <select
                 id="codex-admin-new-hero-class"
                 value={heroClass}
                 onChange={(event) => setHeroClass(event.target.value)}
-                aria-label="New base hero class"
+                aria-label={t('epic7Admin.newHeroClassAria')}
               >
                 {HERO_CLASSES.map((value) => (
                   <option key={value} value={value}>
@@ -511,7 +481,7 @@ export function AdminPage() {
                 id="codex-admin-new-hero-element"
                 value={heroElement}
                 onChange={(event) => setHeroElement(event.target.value)}
-                aria-label="New base hero element"
+                aria-label={t('epic7Admin.newHeroElementAria')}
               >
                 {ELEMENTS.map((value) => (
                   <option key={value} value={value}>
@@ -523,7 +493,7 @@ export function AdminPage() {
                 id="codex-admin-new-hero-stars"
                 value={heroStars}
                 onChange={(event) => setHeroStars(Number(event.target.value))}
-                aria-label="New base hero stars"
+                aria-label={t('epic7Admin.newHeroStarsAria')}
               >
                 {[3, 4, 5].map((value) => (
                   <option key={value} value={value}>
@@ -532,7 +502,7 @@ export function AdminPage() {
                 ))}
               </select>
               <button type="button" className="btn btn-accent" onClick={() => void addHero()}>
-                Add Hero
+                {t('epic7.addHero')}
               </button>
             </>
           ) : (
@@ -542,14 +512,14 @@ export function AdminPage() {
                 name="artifactName"
                 value={artifactName}
                 onChange={(event) => setArtifactName(event.target.value)}
-                placeholder="New artifact name"
-                aria-label="New base artifact name"
+                placeholder={t('epic7Admin.newArtifactName')}
+                aria-label={t('epic7Admin.newArtifactNameAria')}
               />
               <select
                 id="codex-admin-new-artifact-class"
                 value={artifactClass}
                 onChange={(event) => setArtifactClass(event.target.value)}
-                aria-label="New base artifact class"
+                aria-label={t('epic7Admin.newArtifactClassAria')}
               >
                 {ARTIFACT_CLASSES.map((value) => (
                   <option key={value} value={value}>
@@ -561,7 +531,7 @@ export function AdminPage() {
                 id="codex-admin-new-artifact-stars"
                 value={artifactStars}
                 onChange={(event) => setArtifactStars(Number(event.target.value))}
-                aria-label="New base artifact stars"
+                aria-label={t('epic7Admin.newArtifactStarsAria')}
               >
                 {[3, 4, 5].map((value) => (
                   <option key={value} value={value}>
@@ -570,7 +540,7 @@ export function AdminPage() {
                 ))}
               </select>
               <button type="button" className="btn btn-accent" onClick={() => void addArtifact()}>
-                Add Artifact
+                {t('epic7.addArtifact')}
               </button>
             </>
           )}

@@ -1,5 +1,5 @@
 import { ConfirmModal, LoadErrorBanner, MaterialSymbol, Modal, Toast } from '@dark-avian-labs/ui';
-import { apiFetch } from '@dark-avian-labs/ui';
+import { apiFetch, i18n } from '@dark-avian-labs/ui';
 import {
   cycleTriFilter,
   cycleTriState,
@@ -12,6 +12,7 @@ import {
   type TriFilterMap,
 } from '@dark-avian-labs/wor-assets/triFilter';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
   ARTIFACT_FILTER_STAR_RATINGS,
@@ -57,6 +58,7 @@ import {
 } from './worPageSupport';
 
 export function WorPage() {
+  const { t } = useTranslation();
   const { setHeaderCenter, setHeaderActions } = useLayoutSlots();
   const [tab, setTab] = useState<WorTab>('heroes');
   const [search, setSearch] = useState('');
@@ -89,7 +91,7 @@ export function WorPage() {
   demonsRef.current = demons;
 
   const handleActionError = useCallback((err: unknown) => {
-    setOperationError(err instanceof Error ? err.message : 'Request failed');
+    setOperationError(err instanceof Error ? err.message : i18n.t('wor.errors.requestFailed'));
   }, []);
   const clearOperationError = useCallback(() => {
     setOperationError(null);
@@ -110,7 +112,7 @@ export function WorPage() {
 
   const loadAccounts = useCallback(async () => {
     const response = await apiFetch('/api/wor/accounts');
-    if (!response.ok) throw new Error('Failed to load accounts');
+    if (!response.ok) throw new Error(i18n.t('wor.errors.loadAccounts'));
     const body = (await response.json()) as {
       accounts?: WorAccount[];
       current_account_id?: number | null;
@@ -127,7 +129,7 @@ export function WorPage() {
       const response = await apiFetch(`/api/wor/${tab}`);
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(body?.error ?? 'Failed to load collection');
+        throw new Error(body?.error ?? i18n.t('wor.errors.loadCollection'));
       }
       const body = (await response.json()) as {
         heroes?: WorHero[];
@@ -138,7 +140,7 @@ export function WorPage() {
       if (tab === 'artifacts') setArtifacts(body.artifacts ?? []);
       if (tab === 'demons') setDemons(body.demons ?? []);
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Failed to load data');
+      setLoadError(err instanceof Error ? err.message : i18n.t('wor.errors.loadData'));
     } finally {
       setLoading(false);
     }
@@ -164,12 +166,11 @@ export function WorPage() {
         inputId="codex-wor-search"
         value=""
         onChange={setSearch}
-        ariaLabel="Search Watcher of Realms collection"
-        placeholder="Search..."
+        ariaLabel={t('wor.searchAria')}
       />,
     );
     return () => setHeaderCenter(null);
-  }, [setHeaderCenter]);
+  }, [setHeaderCenter, t]);
 
   const filteredHeroes = useMemo(
     () =>
@@ -248,7 +249,7 @@ export function WorPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ account_id: accountId }),
       });
-      if (!response.ok) throw new Error('Failed to switch account');
+      if (!response.ok) throw new Error(i18n.t('wor.errors.switchAccount'));
       await loadTabData();
     },
     [currentAccountId, loadTabData],
@@ -264,7 +265,7 @@ export function WorPage() {
     });
     if (!response.ok) {
       const body = (await response.json().catch(() => null)) as { error?: string } | null;
-      throw new Error(body?.error ?? 'Failed to create account');
+      throw new Error(body?.error ?? i18n.t('wor.errors.createAccount'));
     }
     setAccountNameDraft('');
     await loadTabData();
@@ -281,7 +282,7 @@ export function WorPage() {
       });
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(body?.error ?? 'Failed to rename account');
+        throw new Error(body?.error ?? i18n.t('wor.errors.renameAccount'));
       }
       setAccountEditId(null);
       setAccountEditDraft('');
@@ -297,7 +298,7 @@ export function WorPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ account_id: deleteAccount.id }),
     });
-    if (!response.ok) throw new Error('Failed to delete account');
+    if (!response.ok) throw new Error(i18n.t('wor.errors.deleteAccount'));
     if (accountEditId === deleteAccount.id) {
       setAccountEditId(null);
       setAccountEditDraft('');
@@ -347,23 +348,23 @@ export function WorPage() {
             id="wor-account-select"
             type="button"
             className="account-btn"
-            aria-label="Select Watcher of Realms account"
+            aria-label={t('wor.accountSelectAria')}
             aria-haspopup="listbox"
             aria-expanded={isAccountMenuOpen}
             aria-controls="wor-account-listbox"
             onClick={() => setIsAccountMenuOpen((previous) => !previous)}
           >
-            {currentAccount?.account_name ?? 'No account'}
+            {currentAccount?.account_name ?? t('wor.noAccount')}
           </button>
           <div
             id="wor-account-listbox"
             className={`account-dropdown ${isAccountMenuOpen ? 'show' : ''}`}
             role="listbox"
-            aria-label="Watcher of Realms accounts"
+            aria-label={t('wor.accountsListAria')}
           >
             {accounts.length === 0 ? (
               <div className="account-dropdown-item muted" role="option">
-                No account
+                {t('wor.noAccount')}
               </div>
             ) : (
               accounts.map((account) => {
@@ -393,7 +394,7 @@ export function WorPage() {
           </div>
         </div>
         <button type="button" className="header-link" onClick={() => setAccountModalOpen(true)}>
-          Game Accounts
+          {t('wor.gameAccounts')}
         </button>
       </div>,
     );
@@ -408,6 +409,7 @@ export function WorPage() {
     isAccountMenuOpen,
     setHeaderActions,
     switchAccount,
+    t,
   ]);
 
   const patchOwned = useCallback(
@@ -436,7 +438,7 @@ export function WorPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ owned: nextOwned }),
         });
-        if (!response.ok) throw new Error('Failed to update owned status');
+        if (!response.ok) throw new Error(i18n.t('wor.errors.updateOwned'));
       } catch (err) {
         if (previousRow) {
           const rollbackRows = sourceRef.current.map((row) =>
@@ -484,7 +486,7 @@ export function WorPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ [bodyKey]: id, gauge_level: gaugeLevel }),
         });
-        if (!response.ok) throw new Error('Failed to update gauge');
+        if (!response.ok) throw new Error(i18n.t('wor.errors.updateGauge'));
       } catch (err) {
         if (previousRow) {
           const rollbackRows = sourceRef.current.map((row) =>
@@ -515,7 +517,7 @@ export function WorPage() {
       <Toast message={operationError} tone="error" onDismiss={clearOperationError} />
 
       <CollectionSubheader>
-        <div className="tabs" role="tablist" aria-label="WoR collection tabs">
+        <div className="tabs" role="tablist" aria-label={t('wor.tabsAria')}>
           {(['heroes', 'artifacts', 'demons'] as const).map((item) => (
             <button
               key={item}
@@ -527,7 +529,7 @@ export function WorPage() {
               aria-controls="wor-panel"
               onClick={() => setTab(item)}
             >
-              {item.charAt(0).toUpperCase() + item.slice(1)}
+              {t(`wor.terms.${item}`)}
             </button>
           ))}
         </div>
@@ -543,12 +545,12 @@ export function WorPage() {
         >
           {tab === 'heroes' || tab === 'artifacts' ? (
             <div className="filter-group">
-              <span className="filter-label">Class:</span>
+              <span className="filter-label">{t('wor.terms.class')}:</span>
               {HERO_CLASSES.map((heroClass) => (
                 <FilterIconButton
                   key={heroClass}
                   state={triFilterState(classFilter, heroClass)}
-                  label={`${CLASS_DISPLAY_NAMES[heroClass]} class`}
+                  label={t('wor.filters.classLabel', { name: CLASS_DISPLAY_NAMES[heroClass] })}
                   onClick={() => setClassFilter((previous) => cycleTriFilter(previous, heroClass))}
                 >
                   <WorIcon
@@ -562,7 +564,7 @@ export function WorPage() {
             </div>
           ) : null}
           <div className="filter-group">
-            <span className="filter-label">Rarity:</span>
+            <span className="filter-label">{t('wor.terms.rarity')}:</span>
             {(tab === 'artifacts' ? ARTIFACT_FILTER_STAR_RATINGS : FILTER_STAR_RATINGS).map(
               (stars) => {
                 const label = FILTER_STAR_RARITY_LABELS[stars];
@@ -571,13 +573,18 @@ export function WorPage() {
                   <FilterIconButton
                     key={stars}
                     state={triFilterState(rarityFilter, String(stars))}
-                    label={`${label} rarity`}
+                    label={t('wor.filters.rarityLabel', { name: label })}
                     onClick={() =>
                       setRarityFilter((previous) => cycleTriFilter(previous, String(stars)))
                     }
                   >
                     {iconSrc ? (
-                      <img src={iconSrc} alt={`${stars} star`} width={24} height={24} />
+                      <img
+                        src={iconSrc}
+                        alt={t('wor.stars', { count: stars })}
+                        width={24}
+                        height={24}
+                      />
                     ) : (
                       <span aria-hidden="true">{stars}★</span>
                     )}
@@ -588,11 +595,11 @@ export function WorPage() {
             {tab === 'heroes' || tab === 'demons' ? (
               <FilterIconButton
                 state={redStarFilter}
-                label={tab === 'heroes' ? 'Lord heroes' : 'Captain demons'}
+                label={tab === 'heroes' ? t('wor.terms.lordHeroes') : t('wor.terms.captainDemons')}
                 onClick={() => setRedStarFilter((previous) => cycleTriState(previous))}
               >
                 {ICONS.star6 ? (
-                  <img src={ICONS.star6} alt="Red star" width={24} height={24} />
+                  <img src={ICONS.star6} alt={t('wor.terms.redStar')} width={24} height={24} />
                 ) : (
                   <span aria-hidden="true">★</span>
                 )}
@@ -601,14 +608,14 @@ export function WorPage() {
           </div>
           {tab === 'heroes' ? (
             <div className="filter-group">
-              <span className="filter-label">Faction:</span>
+              <span className="filter-label">{t('wor.terms.faction')}:</span>
               {FACTIONS.map((faction) => {
                 const src = faction === 'unaffiliated' ? undefined : worFactionIconSrc(faction);
                 return (
                   <FilterIconButton
                     key={faction}
                     state={triFilterState(factionFilter, faction)}
-                    label={`${FACTION_DISPLAY_NAMES[faction]} faction`}
+                    label={t('wor.filters.factionLabel', { name: FACTION_DISPLAY_NAMES[faction] })}
                     onClick={() =>
                       setFactionFilter((previous) => cycleTriFilter(previous, faction))
                     }
@@ -628,10 +635,10 @@ export function WorPage() {
             </div>
           ) : tab === 'artifacts' ? (
             <div className="filter-group">
-              <span className="filter-label">Exclusive:</span>
+              <span className="filter-label">{t('wor.terms.exclusive')}:</span>
               <FilterIconButton
                 state={exclusiveFilter}
-                label="hero exclusive artifacts"
+                label={t('wor.filters.heroExclusive')}
                 onClick={() => setExclusiveFilter((previous) => cycleTriState(previous))}
               >
                 <MaterialSymbol name="crown" style={{ fontSize: 24 }} />
@@ -642,15 +649,15 @@ export function WorPage() {
         <div className="stats-bar">
           <div className="stats-bar-stats">
             <div className="stat">
-              <span>Total:</span>
+              <span>{t('wor.stats.total')}</span>
               <span className="stat-value">{stats.total}</span>
             </div>
             <div className="stat">
-              <span>Owned:</span>
+              <span>{t('wor.stats.owned')}</span>
               <span className="stat-value stat-owned">{stats.owned}</span>
             </div>
             <div className="stat">
-              <span>Maxed:</span>
+              <span>{t('wor.stats.maxed')}</span>
               <span className="stat-value stat-maxed">{stats.maxed}</span>
             </div>
           </div>
@@ -660,9 +667,9 @@ export function WorPage() {
               onClick={() => handleHideCompletedChange(!hideCompleted)}
               aria-pressed={hideCompleted}
               className="stats-bar-toggle"
-              title='Toggle "Hide completed"'
+              title={t('wor.toggleHideCompleted')}
             >
-              <span>Hide completed</span>
+              <span>{t('wor.hideCompleted')}</span>
               <span
                 className={`stats-bar-toggle-indicator ${hideCompleted ? 'is-on' : ''}`}
                 aria-hidden="true"
@@ -689,19 +696,23 @@ export function WorPage() {
             <table className="wor-table" style={{ tableLayout: 'fixed' }}>
               <thead>
                 <tr>
-                  <th>Name</th>
+                  <th>{t('wor.table.name')}</th>
                   {tab === 'heroes' ? (
                     <>
-                      <th className="icon-cell text-center">Class</th>
-                      <th className="icon-cell text-center">Faction</th>
+                      <th className="icon-cell text-center">{t('wor.terms.class')}</th>
+                      <th className="icon-cell text-center">{t('wor.terms.faction')}</th>
                     </>
                   ) : tab === 'artifacts' ? (
-                    <th className="icon-cell text-center">Class</th>
+                    <th className="icon-cell text-center">{t('wor.terms.class')}</th>
                   ) : null}
-                  <th>Rarity</th>
-                  <th className="status-cell">Owned</th>
+                  <th>{t('wor.terms.rarity')}</th>
+                  <th className="status-cell">{t('wor.table.owned')}</th>
                   <th className="level-cell">
-                    {tab === 'heroes' ? 'Awakening' : tab === 'artifacts' ? 'Promotion' : 'Level'}
+                    {tab === 'heroes'
+                      ? t('wor.terms.awakening')
+                      : tab === 'artifacts'
+                        ? t('wor.terms.promotion')
+                        : t('wor.table.level')}
                   </th>
                 </tr>
               </thead>
@@ -712,7 +723,7 @@ export function WorPage() {
                       colSpan={tab === 'heroes' ? 6 : tab === 'artifacts' ? 5 : 4}
                       className="text-muted text-center"
                     >
-                      Loading…
+                      {t('common.loading')}
                     </td>
                   </tr>
                 ) : tab === 'heroes' ? (
@@ -838,11 +849,11 @@ export function WorPage() {
         className="glass-modal-surface max-w-lg p-6"
       >
         <h2 id="wor-account-modal-title" className="mb-4 text-lg font-semibold">
-          Game Accounts
+          {t('wor.gameAccounts')}
         </h2>
         <div className="account-manager-list">
           {accounts.length === 0 ? (
-            <p className="text-muted text-sm">No accounts yet.</p>
+            <p className="text-muted text-sm">{t('wor.accounts.none')}</p>
           ) : (
             accounts.map((account) => {
               const isEditing = accountEditId === account.id;
@@ -854,12 +865,14 @@ export function WorPage() {
                       id={`codex-wor-account-edit-${account.id}`}
                       value={accountEditDraft}
                       onChange={(event) => setAccountEditDraft(event.target.value)}
-                      aria-label={`Edit name for ${account.account_name}`}
+                      aria-label={t('wor.accounts.editNameFor', { name: account.account_name })}
                     />
                   ) : (
                     <div className="account-manager-name">
                       <span>{account.account_name}</span>
-                      {isActive ? <span className="account-manager-active">Active</span> : null}
+                      {isActive ? (
+                        <span className="account-manager-active">{t('wor.accounts.active')}</span>
+                      ) : null}
                     </div>
                   )}
                   <div className="account-manager-actions">
@@ -869,7 +882,7 @@ export function WorPage() {
                         className="btn btn-secondary"
                         onClick={() => void switchAccount(account.id).catch(handleActionError)}
                       >
-                        Use
+                        {t('wor.accounts.use')}
                       </button>
                     ) : null}
                     {isEditing ? (
@@ -879,7 +892,7 @@ export function WorPage() {
                           className="btn btn-accent"
                           onClick={() => void renameAccount(account.id).catch(handleActionError)}
                         >
-                          Save
+                          {t('common.save')}
                         </button>
                         <button
                           type="button"
@@ -889,7 +902,7 @@ export function WorPage() {
                             setAccountEditDraft('');
                           }}
                         >
-                          Cancel
+                          {t('common.cancel')}
                         </button>
                       </>
                     ) : (
@@ -902,14 +915,14 @@ export function WorPage() {
                             setAccountEditDraft(account.account_name);
                           }}
                         >
-                          Edit
+                          {t('common.edit')}
                         </button>
                         <button
                           type="button"
                           className="btn btn-danger"
                           onClick={() => openDeleteAccountModal(account)}
                         >
-                          Delete
+                          {t('common.delete')}
                         </button>
                       </>
                     )}
@@ -920,7 +933,7 @@ export function WorPage() {
           )}
         </div>
         <div className="form-group">
-          <label htmlFor="wor-account-name">Account name</label>
+          <label htmlFor="wor-account-name">{t('wor.accounts.name')}</label>
           <input
             id="wor-account-name"
             className="form-input"
@@ -936,27 +949,25 @@ export function WorPage() {
         </div>
         <div className="modal-actions">
           <button type="button" className="btn btn-cancel" onClick={closeAccountModal}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
             className="btn btn-accent"
             onClick={() => void createAccount().catch(handleActionError)}
           >
-            Add Account
+            {t('wor.accounts.add')}
           </button>
         </div>
       </Modal>
 
       <ConfirmModal
         open={deleteAccount !== null}
-        title="Delete account?"
+        title={t('wor.accounts.deleteTitle')}
         message={
-          deleteAccount
-            ? `Delete "${deleteAccount.account_name}" and all collection progress on this account?`
-            : ''
+          deleteAccount ? t('wor.accounts.deleteMessage', { name: deleteAccount.account_name }) : ''
         }
-        confirmLabel="Delete"
+        confirmLabel={t('common.delete')}
         onCancel={() => setDeleteAccount(null)}
         onConfirm={() => void confirmDeleteAccount().catch(handleActionError)}
       />

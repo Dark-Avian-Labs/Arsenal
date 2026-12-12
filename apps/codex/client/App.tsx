@@ -1,6 +1,7 @@
 import { ClerkProvider } from '@clerk/react';
 import { ui } from '@clerk/ui';
 import { AppShellProvider, AuthProvider, ErrorBoundary } from '@dark-avian-labs/ui';
+import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 
 import {
@@ -27,11 +28,12 @@ const shell = {
 };
 
 export function App() {
+  const { t } = useTranslation();
   if (!publishableKey) {
     return (
       <AppShellProvider value={shell}>
         <div className="flex min-h-screen items-center justify-center p-6 text-center">
-          <p className="text-muted text-sm">Sign-in is not configured for this environment.</p>
+          <p className="text-muted text-sm">{t('app.signInNotConfigured')}</p>
         </div>
       </AppShellProvider>
     );

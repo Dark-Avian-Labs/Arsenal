@@ -1,5 +1,7 @@
 import { MaterialSymbol } from '@dark-avian-labs/ui';
+import type { TFunction } from 'i18next';
 import { memo, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
   ARTIFACT_GAUGE_EMPTY,
@@ -128,7 +130,9 @@ export function gaugeAfterOwnedToggle(
   return currentGauge;
 }
 
-function renderStars(count?: number, iconKey?: string): string | ReactNode {
+type Translate = TFunction;
+
+function renderStars(t: Translate, count?: number, iconKey?: string): string | ReactNode {
   if (!count || count <= 0) return '-';
   const iconSrc = ICONS[iconKey ?? `star${count}`];
   if (!iconSrc) return `${count}★`;
@@ -138,8 +142,8 @@ function renderStars(count?: number, iconKey?: string): string | ReactNode {
         <img
           key={`${count}-${index}`}
           src={iconSrc}
-          alt={`${count} stars`}
-          title={`${count} stars`}
+          alt={t('wor.stars', { count })}
+          title={t('wor.stars', { count })}
         />
       ))}
     </>
@@ -187,14 +191,15 @@ export function summonPoolBadge(
 }
 
 function portraitTitle(
+  t: Translate,
   name: string,
   pool: SummonPoolBadge | null,
   isLimited: boolean | undefined,
 ): string {
   const tags: string[] = [];
-  if (pool === 'regular') tags.push('Regular');
-  if (pool === 'ancient') tags.push('Ancient');
-  if (isLimited) tags.push('Limited');
+  if (pool === 'regular') tags.push(t('wor.terms.regular'));
+  if (pool === 'ancient') tags.push(t('wor.terms.ancient'));
+  if (isLimited) tags.push(t('wor.terms.limited'));
   return tags.length > 0 ? `${name} (${tags.join(', ')})` : name;
 }
 
@@ -209,8 +214,13 @@ function WorPortrait({
   summonPool?: SummonPoolBadge | null;
   isLimited?: boolean;
 }) {
+  const { t } = useTranslation();
   const poolLabel =
-    summonPool === 'regular' ? 'Regular pool' : summonPool === 'ancient' ? 'Ancient pool' : null;
+    summonPool === 'regular'
+      ? t('wor.terms.regularPool')
+      : summonPool === 'ancient'
+        ? t('wor.terms.ancientPool')
+        : null;
   return (
     <span className="wor-portrait">
       {portraitPath ? (
@@ -220,7 +230,7 @@ function WorPortrait({
           width={32}
           height={32}
           loading="lazy"
-          title={portraitTitle(name, summonPool ?? null, isLimited)}
+          title={portraitTitle(t, name, summonPool ?? null, isLimited)}
         />
       ) : (
         <span className="wor-portrait-placeholder" aria-hidden="true" />
@@ -234,7 +244,12 @@ function WorPortrait({
         />
       ) : null}
       {isLimited ? (
-        <span className="wor-limited-badge" title="Limited" role="img" aria-label="Limited">
+        <span
+          className="wor-limited-badge"
+          title={t('wor.terms.limited')}
+          role="img"
+          aria-label={t('wor.terms.limited')}
+        >
           <MaterialSymbol name="timelapse" filled className="wor-limited-badge__icon" />
         </span>
       ) : null}
@@ -331,10 +346,13 @@ export function WorArtifactUserCell({
   exclusiveHeroPortrait?: string | null;
   isUniversal?: number;
 }) {
+  const { t } = useTranslation();
   const showHeroPortrait =
     isUniversal === 0 && exclusiveHeroPortrait && exclusiveHeroPortrait.length > 0;
   if (showHeroPortrait) {
-    const label = exclusiveHeroName ? `Exclusive to ${exclusiveHeroName}` : 'Hero exclusive';
+    const label = exclusiveHeroName
+      ? t('wor.row.exclusiveTo', { name: exclusiveHeroName })
+      : t('wor.row.heroExclusive');
     return (
       <img
         src={exclusiveHeroPortrait}
@@ -390,6 +408,7 @@ export const WorRow = memo(function WorRow({
   onToggleOwned,
   onCycleGauge,
 }: WorRowProps) {
+  const { t } = useTranslation();
   const awakeningLocked = tab === 'heroes' && !heroHasAwakening(starRating);
   const gaugeDisabled = owned !== 1 || awakeningLocked;
   return (
@@ -406,14 +425,14 @@ export const WorRow = memo(function WorRow({
         </span>
       </td>
       {extraCells}
-      <td className="stars-cell">{renderStars(starRating, starIconKey)}</td>
+      <td className="stars-cell">{renderStars(t, starRating, starIconKey)}</td>
       <td className="status-cell">
         <div className="wor-action-cell">
           <button
             type="button"
             className={ownedButtonClass(owned, true)}
             onClick={onToggleOwned}
-            aria-label={`Toggle owned for ${name}`}
+            aria-label={t('wor.row.toggleOwned', { name })}
           >
             {ownedDisplay(owned)}
           </button>
@@ -435,10 +454,10 @@ export const WorRow = memo(function WorRow({
             onClick={onCycleGauge}
             aria-label={
               awakeningLocked
-                ? `Awakening unavailable for ${name}`
-                : `Cycle progression for ${name}`
+                ? t('wor.row.awakeningUnavailable', { name })
+                : t('wor.row.cycleProgression', { name })
             }
-            title={awakeningLocked ? '3-star heroes cannot be awakened' : undefined}
+            title={awakeningLocked ? t('wor.row.noAwakening') : undefined}
           >
             {awakeningLocked
               ? '\u2014'
