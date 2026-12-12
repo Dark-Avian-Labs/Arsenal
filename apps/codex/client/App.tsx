@@ -1,6 +1,10 @@
-import { ClerkProvider } from '@clerk/react';
 import { ui } from '@clerk/ui';
-import { AppShellProvider, AuthProvider, ErrorBoundary } from '@dark-avian-labs/ui';
+import {
+  AppShellProvider,
+  AuthProvider,
+  ErrorBoundary,
+  LocalizedClerkProvider,
+} from '@dark-avian-labs/ui';
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 
@@ -41,7 +45,7 @@ export function App() {
 
   return (
     <AppShellProvider value={shell}>
-      <ClerkProvider
+      <LocalizedClerkProvider
         ui={ui}
         publishableKey={publishableKey}
         signInUrl={APP_PATHS.signIn}
@@ -53,7 +57,7 @@ export function App() {
             <Outlet />
           </ErrorBoundary>
         </AuthProvider>
-      </ClerkProvider>
+      </LocalizedClerkProvider>
     </AppShellProvider>
   );
 }

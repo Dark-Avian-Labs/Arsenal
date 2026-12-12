@@ -38,7 +38,15 @@ export { ProtectedRoute } from './auth/ProtectedRoute';
 export { SignInPage } from './auth/SignInPage';
 export { SignUpPage } from './auth/SignUpPage';
 export { safeAuthRedirectPath, buildAuthPagePath, getAuthRedirectUrl } from './auth/authRedirect';
-export { ClerkAuthShell, buildClerkAppearance, buildClerkProfileAppearance } from './clerk/index';
+export {
+  ClerkAuthShell,
+  LocalizedClerkProvider,
+  buildClerkAppearance,
+  buildClerkProfileAppearance,
+  loadClerkLocalization,
+  useClerkLocalization,
+  type ClerkLocalization,
+} from './clerk/index';
 export { Button } from './components/Button';
 export { ChunkErrorBoundary } from './components/ChunkErrorBoundary';
 export { ConfirmModal } from './components/ConfirmModal';

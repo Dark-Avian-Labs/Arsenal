@@ -2,12 +2,12 @@ import './styles/input.css';
 import '@dark-avian-labs/ui/clerk-auth.css';
 import './i18n';
 
-import { ClerkProvider } from '@clerk/react';
 import { ui } from '@clerk/ui';
 import {
   AppShellProvider,
   AuthProvider,
   DisabledAuthProvider,
+  LocalizedClerkProvider,
   ThemeProvider,
 } from '@dark-avian-labs/ui';
 import i18n from 'i18next';
@@ -39,7 +39,7 @@ const shell = {
 
 function Providers({ children }: { children: ReactNode }) {
   const page = CLERK_PUBLISHABLE_KEY ? (
-    <ClerkProvider
+    <LocalizedClerkProvider
       ui={ui}
       publishableKey={CLERK_PUBLISHABLE_KEY}
       signInUrl={APP_PATHS.signIn}
@@ -47,7 +47,7 @@ function Providers({ children }: { children: ReactNode }) {
       afterSignOutUrl={APP_PATHS.home}
     >
       <AuthProvider>{children}</AuthProvider>
-    </ClerkProvider>
+    </LocalizedClerkProvider>
   ) : (
     <DisabledAuthProvider>{children}</DisabledAuthProvider>
   );

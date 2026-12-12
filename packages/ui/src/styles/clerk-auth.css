@@ -348,6 +348,25 @@
   background: var(--color-glass-hover);
 }
 
+/*
+ * Clerk UserProfile modal. It is built from Clerk's own markup, so it only gets the same tokens the
+ * app's own modals use (.modal / .modal-overlay): surface, border, radius and shadow per UI style
+ * (Ink, Acrylic) and colour mode, plus Acrylic's blur, noise and exclusion layers.
+ */
+.clerk-profile-backdrop {
+  background: oklch(8% 0.01 260 / 0.62) !important;
+}
+
+html.ui-acrylic .clerk-profile-backdrop {
+  background: oklch(0% 0 0 / 0.32) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html.ui-acrylic:not(.dark) .clerk-profile-backdrop {
+  background: oklch(21% 0.04 266 / 0.18) !important;
+}
+
 .clerk-profile-modal {
   border: none !important;
   background: transparent !important;
@@ -356,55 +375,22 @@
 
 .clerk-profile-glass,
 .clerk-profile-backdrop .cl-cardBox {
-  --clerk-profile-shell-bg: var(--color-glass);
   --clerk-profile-content-bg: transparent;
 
   position: relative;
   overflow: hidden !important;
   isolation: isolate;
   border-radius: var(--radius-ui-lg) !important;
-  border: 1px solid var(--color-glass-border) !important;
-  box-shadow:
-    var(--shadow-panel),
-    inset 0 1px 0 oklch(100% 0 0 / 0.14),
-    inset 0 -1px 0 oklch(0% 0 0 / 0.12) !important;
-  background: color-mix(in oklab, var(--clerk-profile-shell-bg) 75%, transparent) !important;
-}
-
-.clerk-profile-glass::before,
-.clerk-profile-backdrop .cl-cardBox::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    linear-gradient(
-        90deg,
-        transparent,
-        color-mix(in oklab, var(--color-foreground) 16%, transparent),
-        transparent
-      )
-      top center / 80% 1px no-repeat,
-    linear-gradient(
-        transparent 0%,
-        color-mix(in oklab, var(--color-foreground) 16%, transparent) 14%,
-        color-mix(in oklab, var(--color-foreground) 8%, transparent) 60%,
-        transparent 100%
-      )
-      left center / 1px 86% no-repeat;
-}
-
-html:not(.dark) .clerk-profile-glass,
-html:not(.dark) .clerk-profile-backdrop .cl-cardBox {
-  background: color-mix(in oklab, var(--color-glass) 82%, transparent) !important;
+  border: var(--border-ui) solid var(--color-glass-border) !important;
+  background: var(--color-surface-modal) !important;
+  box-shadow: var(--shadow-panel) !important;
 }
 
 .clerk-profile-card {
   position: relative;
   z-index: 1;
   border: none !important;
+  border-radius: inherit;
   box-shadow: none !important;
   background: transparent !important;
   overflow: hidden;
@@ -433,15 +419,65 @@ html:not(.dark) .clerk-profile-backdrop .cl-cardBox {
   border: none !important;
 }
 
+.clerk-profile-nav-btn {
+  border-radius: var(--radius-ui-sm);
+}
+
 .clerk-profile-nav-btn[data-active='true'] {
   color: var(--color-accent);
+}
+
+/* Pills such as "This device" and "Primary": readable in both colour modes and UI styles. */
+.clerk-profile-glass .clerk-profile-badge {
+  color: var(--color-foreground);
+  background: var(--color-glass-active);
+  border: 1px solid var(--color-glass-border-hover);
+  box-shadow: none;
+  font-weight: 500;
+}
+
+.clerk-profile-glass .clerk-profile-badge[data-color='secondary'] {
+  color: var(--color-accent);
+  background: color-mix(in oklab, var(--color-accent) 14%, transparent);
+  border-color: color-mix(in oklab, var(--color-accent) 45%, transparent);
+}
+
+.clerk-profile-glass .clerk-profile-badge[data-color='success'] {
+  color: var(--color-success);
+  background: color-mix(in oklab, var(--color-success) 14%, transparent);
+  border-color: color-mix(in oklab, var(--color-success) 45%, transparent);
+}
+
+.clerk-profile-glass .clerk-profile-badge[data-color='warning'] {
+  color: var(--color-warning);
+  background: color-mix(in oklab, var(--color-warning) 14%, transparent);
+  border-color: color-mix(in oklab, var(--color-warning) 45%, transparent);
+}
+
+.clerk-profile-glass .clerk-profile-badge[data-color='danger'] {
+  color: var(--color-danger);
+  background: color-mix(in oklab, var(--color-danger) 14%, transparent);
+  border-color: color-mix(in oklab, var(--color-danger) 45%, transparent);
+}
+
+/* The "..." action menus inside the profile follow the app's menu surface. */
+.clerk-profile-menu {
+  border: var(--border-ui) solid var(--color-glass-border) !important;
+  border-radius: var(--radius-ui) !important;
+  background: var(--color-surface-modal) !important;
+  box-shadow: var(--shadow-panel) !important;
 }
 
 html.ui-acrylic .clerk-profile-glass,
 html.ui-acrylic .clerk-profile-backdrop .cl-cardBox {
   overflow: visible !important;
-  border-radius: var(--radius-ui-lg) !important;
-  border-color: var(--color-glass-border) !important;
+  background: var(--color-glass) !important;
+  box-shadow: var(--acrylic-inset), var(--shadow-panel) !important;
+  backdrop-filter: var(--acrylic-backdrop);
+  -webkit-backdrop-filter: var(--acrylic-backdrop);
+}
+
+html.ui-acrylic .clerk-profile-menu {
   background: var(--color-glass) !important;
   box-shadow: var(--acrylic-inset), var(--shadow-panel) !important;
   backdrop-filter: var(--acrylic-backdrop);
@@ -450,10 +486,15 @@ html.ui-acrylic .clerk-profile-backdrop .cl-cardBox {
 
 html.ui-acrylic .clerk-profile-glass::before,
 html.ui-acrylic .clerk-profile-backdrop .cl-cardBox::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
   background: var(--acrylic-exclusion);
   opacity: 0.04;
   mix-blend-mode: exclusion;
-  z-index: 0;
 }
 
 html.ui-acrylic .clerk-profile-glass::after,
@@ -468,6 +509,14 @@ html.ui-acrylic .clerk-profile-backdrop .cl-cardBox::after {
   background-size: 128px 128px;
   opacity: 0.055;
   mix-blend-mode: overlay;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html.ui-acrylic .clerk-profile-glass,
+  html.ui-acrylic .clerk-profile-backdrop .cl-cardBox,
+  html.ui-acrylic .clerk-profile-menu {
+    background: var(--acrylic-fallback) !important;
+  }
 }
 
 html.ui-acrylic .clerk-auth-shell .clerk-secured-strip {

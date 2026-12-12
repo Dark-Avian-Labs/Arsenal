@@ -1,20 +1,40 @@
+import { dark } from '@clerk/ui/themes';
+
 import type { ThemeMode } from '../theme/ThemeContext';
 
 const clerkFontFamily =
   "'Geist Variable', Geist, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
 
-function clerkThemeVariables() {
+/**
+ * Core 3 variables shared by every Clerk surface. Clerk derives its borders, hover fills and
+ * badge/pill colours from `colorNeutral`, and its docs ask for a light shade on dark themes and
+ * a dark shade on light themes. Pointing it at the muted text token made dark-mode badges
+ * ("This device", "Primary") dark grey on a dark pill, so it follows the theme mode instead.
+ */
+export function clerkThemeVariables(mode: ThemeMode) {
+  const isDark = mode === 'dark';
   return {
     colorPrimary: 'var(--color-accent)',
+    colorPrimaryForeground: isDark ? 'black' : 'white',
     colorDanger: 'var(--color-danger)',
     colorSuccess: 'var(--color-success)',
     colorWarning: 'var(--color-warning)',
-    colorNeutral: 'var(--color-muted)',
+    colorNeutral: isDark ? 'white' : 'black',
+    colorForeground: 'var(--color-foreground)',
+    colorMutedForeground: 'var(--color-muted)',
+    colorBackground: 'transparent',
+    colorInput: 'var(--color-glass-hover)',
+    colorInputForeground: 'var(--color-foreground)',
     borderRadius: '1rem',
     fontFamily: clerkFontFamily,
     fontSize: '14px',
     spacingUnit: '0.9rem',
   };
+}
+
+/** Clerk's own dark base theme (device icons, contrast tweaks) in dark mode; its default in light. */
+export function clerkBaseTheme(mode: ThemeMode) {
+  return mode === 'dark' ? dark : undefined;
 }
 
 function clerkFormElements() {
@@ -29,16 +49,10 @@ function clerkFormElements() {
   };
 }
 
-export function buildClerkAppearance(_mode: ThemeMode) {
+export function buildClerkAppearance(mode: ThemeMode) {
   return {
-    variables: {
-      ...clerkThemeVariables(),
-      colorText: 'var(--color-foreground)',
-      colorTextSecondary: 'var(--color-muted)',
-      colorBackground: 'transparent',
-      colorInputBackground: 'var(--color-glass-hover)',
-      colorInputText: 'var(--color-foreground)',
-    },
+    theme: clerkBaseTheme(mode),
+    variables: clerkThemeVariables(mode),
     layout: {
       socialButtonsPlacement: 'bottom' as const,
       socialButtonsVariant: 'iconButton' as const,
@@ -90,17 +104,13 @@ export function buildClerkAppearance(_mode: ThemeMode) {
   };
 }
 
-export function buildClerkProfileAppearance(_mode: ThemeMode) {
+export function buildClerkProfileAppearance(mode: ThemeMode) {
   return {
+    theme: clerkBaseTheme(mode),
     variables: {
-      ...clerkThemeVariables(),
-      colorForeground: 'var(--color-foreground)',
-      colorMutedForeground: 'var(--color-muted)',
-      colorBackground: 'transparent',
-      colorModalBackdrop: 'oklch(0% 0 0 / 0.7)',
+      ...clerkThemeVariables(mode),
+      colorModalBackdrop: 'oklch(8% 0.01 260)',
       colorBorder: 'var(--color-glass-border)',
-      colorInput: 'var(--color-glass-hover)',
-      colorInputForeground: 'var(--color-foreground)',
     },
     elements: {
       ...clerkFormElements(),
@@ -113,6 +123,8 @@ export function buildClerkProfileAppearance(_mode: ThemeMode) {
       pageScrollBox: 'clerk-profile-scroll',
       profilePage: 'clerk-profile-page',
       scrollBox: 'clerk-profile-scroll',
+      badge: 'clerk-profile-badge',
+      menuList: 'clerk-profile-menu',
     },
   };
 }

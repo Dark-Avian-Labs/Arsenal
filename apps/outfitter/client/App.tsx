@@ -1,6 +1,11 @@
-import { ClerkProvider, useUser } from '@clerk/react';
+import { useUser } from '@clerk/react';
 import { ui } from '@clerk/ui';
-import { AppShellProvider, AuthProvider, DisabledAuthProvider } from '@dark-avian-labs/ui';
+import {
+  AppShellProvider,
+  AuthProvider,
+  DisabledAuthProvider,
+  LocalizedClerkProvider,
+} from '@dark-avian-labs/ui';
 import { useCallback, type ReactNode } from 'react';
 import { Outlet } from 'react-router';
 
@@ -42,7 +47,7 @@ export function App() {
       <Outlet />
     </DisabledAuthProvider>
   ) : (
-    <ClerkProvider
+    <LocalizedClerkProvider
       ui={ui}
       publishableKey={CLERK_PUBLISHABLE_KEY}
       signInUrl={APP_PATHS.signIn}
@@ -52,7 +57,7 @@ export function App() {
       <OutfitterAuth>
         <Outlet />
       </OutfitterAuth>
-    </ClerkProvider>
+    </LocalizedClerkProvider>
   );
 
   return <AppShellProvider value={shell}>{page}</AppShellProvider>;
