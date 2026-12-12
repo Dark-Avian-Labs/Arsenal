@@ -1,9 +1,12 @@
+import { getLocale } from '@dark-avian-labs/ui';
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 
 import { useAtragraphMods } from '../../context/AtragraphModsContext';
 import type { Mod, SlotType } from '../../types/warframe';
 import { calculateEffectiveDrain, polarityMatchForUi } from '../../utils/drain';
+import { localizedName } from '../../utils/localizedText';
 import { getModCardDisplayTexts } from '../../utils/modDisplayText';
 import { isPostureMod } from '../../utils/modFiltering';
 import { isRivenMod } from '../../utils/riven';
@@ -81,6 +84,7 @@ function getModPreviewDisplay(
     setBonusDescription: setDescription,
     effectiveSetRank,
   } = getModCardDisplayTexts(mod, rank, {
+    locale: getLocale(),
     umbraSetEquippedCount: options?.umbraSetEquippedCount,
     setRank,
   });
@@ -106,7 +110,7 @@ function getModPreviewDisplay(
     polarity,
     modArt,
     modArtOverlay: modArtOverlay || undefined,
-    modName: mod.name,
+    modName: localizedName(mod, getLocale()),
     modType,
     modDescription: description,
     setDescription,
@@ -313,6 +317,7 @@ function RankStars({
   maxRank: number;
   onChange: (rank: number) => void;
 }) {
+  const { t } = useTranslation();
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
 
   const targetRank = hoverIndex !== null ? hoverIndex + 1 : null;
@@ -332,7 +337,7 @@ function RankStars({
               ? 'bg-accent text-white'
               : 'bg-glass-active/50 text-muted/50'
         }`}
-        title="Rank 0"
+        title={t('modCard.rank0')}
       >
         0
       </button>
@@ -363,7 +368,7 @@ function RankStars({
             onMouseEnter={() => setHoverIndex(i)}
             onClick={() => onChange(starRank)}
             className={`h-2.5 w-2.5 rounded-full transition-colors ${colorClass}`}
-            title={`Rank ${starRank}`}
+            title={t('modCard.rank', { starRank })}
           />
         );
       })}
@@ -494,6 +499,7 @@ function SetRankDots({
   onChange: (rank: number) => void;
   hasRankStars: boolean;
 }) {
+  const { t } = useTranslation();
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const targetRank = hoverIndex !== null ? hoverIndex + 1 : null;
 
@@ -507,7 +513,7 @@ function SetRankDots({
         className="mr-0.5 text-[7px] leading-none font-semibold uppercase"
         style={{ color: 'rgba(200,170,100,0.6)' }}
       >
-        Set
+        {t('modCard.set')}
       </span>
       {Array.from({ length: maxSetRank }, (_, i) => {
         const dotRank = i + 1;
@@ -535,7 +541,7 @@ function SetRankDots({
             onClick={() => onChange(dotRank)}
             className="h-2.5 w-2.5 rounded-full transition-colors"
             style={{ backgroundColor: bg }}
-            title={`Set pieces: ${dotRank}`}
+            title={t('modCard.setPieces', { dotRank })}
           />
         );
       })}

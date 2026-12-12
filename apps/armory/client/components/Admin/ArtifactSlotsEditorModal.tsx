@@ -1,6 +1,7 @@
 import { Modal } from '@dark-avian-labs/ui';
 import { apiFetch } from '@dark-avian-labs/ui';
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
   POLARITIES,
@@ -60,6 +61,7 @@ export function ArtifactSlotsEditorModal({
   onClose,
   onSaved,
 }: ArtifactSlotsEditorModalProps) {
+  const { t } = useTranslation();
   const [rows, setRows] = useState<ArtifactSlotEditorRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -75,7 +77,7 @@ export function ArtifactSlotsEditorModal({
           equipmentType,
           uniqueName,
         )) as CatalogItem | null;
-        if (!item) throw new Error('Equipment not found in catalog.');
+        if (!item) throw new Error(t('admin.slots.notFound'));
         if (!alive) return;
         const parsed = parseArtifactSlotsJson(item.artifact_slots);
         const wf = item as Warframe;
@@ -95,7 +97,7 @@ export function ArtifactSlotsEditorModal({
         );
       } catch (err: unknown) {
         if (!alive) return;
-        setError(err instanceof Error ? err.message : 'Failed to load artifact slots.');
+        setError(err instanceof Error ? err.message : t('admin.slots.loadFailed'));
       } finally {
         if (alive) setLoading(false);
       }
@@ -149,12 +151,12 @@ export function ArtifactSlotsEditorModal({
         body: JSON.stringify({ unique_name: uniqueName, artifact_slots }),
       });
       const body = (await res.json().catch(() => null)) as { error?: string } | null;
-      if (!res.ok) throw new Error(body?.error ?? 'Failed to save artifact slots.');
+      if (!res.ok) throw new Error(body?.error ?? t('admin.slots.saveFailed'));
       bustEquipmentLookupCache();
       onSaved?.();
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Save failed.');
+      setError(err instanceof Error ? err.message : t('admin.slots.saveFailedShort'));
     } finally {
       setSaving(false);
     }
@@ -170,7 +172,7 @@ export function ArtifactSlotsEditorModal({
       <div className="space-y-4">
         <div>
           <h2 id="artifact-slots-editor-title" className="text-foreground text-lg font-semibold">
-            Edit slots / polarity
+            {t('admin.slots.edit')}
           </h2>
           <p className="text-muted mt-1 text-sm">
             {displayName} · {equipmentType} ·{' '}
@@ -180,7 +182,7 @@ export function ArtifactSlotsEditorModal({
           </p>
         </div>
 
-        {loading ? <p className="text-muted text-sm">Loading slot data…</p> : null}
+        {loading ? <p className="text-muted text-sm">{t('admin.slots.loading')}</p> : null}
         {error ? <p className="text-danger text-sm">{error}</p> : null}
 
         {!loading && rows.length > 0 ? (
@@ -199,7 +201,7 @@ export function ArtifactSlotsEditorModal({
                   onClick={() => handleToggle(row.id)}
                   aria-pressed={row.enabled}
                 >
-                  {row.enabled ? 'Slot on' : 'Slot off'}
+                  {row.enabled ? t('admin.slots.on') : t('admin.slots.off')}
                 </button>
                 <button
                   type="button"
@@ -233,7 +235,7 @@ export function ArtifactSlotsEditorModal({
             onClick={onClose}
             disabled={saving}
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -241,7 +243,7 @@ export function ArtifactSlotsEditorModal({
             onClick={() => void handleSave()}
             disabled={saving || loading}
           >
-            {saving ? 'Saving…' : 'Save slots'}
+            {saving ? t('common.saving') : t('admin.slots.save')}
           </button>
         </div>
       </div>

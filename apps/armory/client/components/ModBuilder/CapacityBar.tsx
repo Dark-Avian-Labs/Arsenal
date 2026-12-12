@@ -1,6 +1,8 @@
 import { MaterialSymbol, SelectDropdown } from '@dark-avian-labs/ui';
+import { useTranslation } from 'react-i18next';
 
 import orokinReactorImg from '../../assets/orokin-reactor.png';
+import { tr } from '../../i18n/tr';
 import type { BuildVisibility } from '../../types/warframe';
 import type { FormaCount } from '../../utils/formaCounter';
 import { GlassTooltip } from '../GlassTooltip';
@@ -26,9 +28,9 @@ interface CapacityBarProps {
 }
 
 const VISIBILITY_OPTIONS = [
-  { value: 'private', label: 'Private' },
-  { value: 'unlisted', label: 'Unlisted' },
-  { value: 'public', label: 'Public' },
+  { value: 'private', label: tr('visibility.private') },
+  { value: 'unlisted', label: tr('visibility.unlisted') },
+  { value: 'public', label: tr('visibility.public') },
 ];
 
 function toolToggleClass(active: boolean, variant: 'success' | 'warning'): string {
@@ -55,6 +57,7 @@ export function CapacityBar({
   onBuildVisibilityChange,
   readOnly = false,
 }: CapacityBarProps) {
+  const { t } = useTranslation();
   const totalAvailable = capacity.baseCapacity + capacity.capacityBonus;
   const used = capacity.totalDrain;
   const percentage = totalAvailable > 0 ? Math.min((used / totalAvailable) * 100, 100) : 0;
@@ -64,12 +67,14 @@ export function CapacityBar({
     <div className="glass-panel p-3">
       <div className="mb-2 flex items-center justify-between text-xs">
         <div className="flex items-center gap-3">
-          <span className="text-muted">Capacity</span>
+          <span className="text-muted">{t('builder.capacity')}</span>
           <span className={`font-semibold ${isOverCapacity ? 'text-danger' : 'text-foreground'}`}>
             {used} / {totalAvailable}
           </span>
           {capacity.capacityBonus > 0 && (
-            <span className="text-success">(+{capacity.capacityBonus} from aura/stance)</span>
+            <span className="text-success">
+              (+{capacity.capacityBonus} {t('builder.fromAuraStance')}
+            </span>
           )}
         </div>
 
@@ -81,10 +86,10 @@ export function CapacityBar({
                   width="w-72"
                   content={
                     <>
-                      <div className="text-foreground text-xs font-semibold">Forma</div>
-                      <div className="text-muted mt-0.5 text-[10px]">
-                        Standard Forma used for polarity changes.
+                      <div className="text-foreground text-xs font-semibold">
+                        {t('builder.forma')}
                       </div>
+                      <div className="text-muted mt-0.5 text-[10px]">{t('builder.formaHint')}</div>
                     </>
                   }
                 >
@@ -99,8 +104,12 @@ export function CapacityBar({
                   width="w-72"
                   content={
                     <>
-                      <div className="text-foreground text-xs font-semibold">Omni Forma</div>
-                      <div className="text-muted mt-0.5 text-[10px]">Universal polarity Forma.</div>
+                      <div className="text-foreground text-xs font-semibold">
+                        {t('builder.omniForma')}
+                      </div>
+                      <div className="text-muted mt-0.5 text-[10px]">
+                        {t('builder.omniFormaHint')}
+                      </div>
                     </>
                   }
                 >
@@ -121,9 +130,11 @@ export function CapacityBar({
                   width="w-72"
                   content={
                     <>
-                      <div className="text-foreground text-xs font-semibold">Umbral Forma</div>
+                      <div className="text-foreground text-xs font-semibold">
+                        {t('builder.umbralForma')}
+                      </div>
                       <div className="text-muted mt-0.5 text-[10px]">
-                        Required for Umbral polarity slots.
+                        {t('builder.umbralFormaHint')}
                       </div>
                     </>
                   }
@@ -143,9 +154,11 @@ export function CapacityBar({
                   width="w-72"
                   content={
                     <>
-                      <div className="text-foreground text-xs font-semibold">Stance Forma</div>
+                      <div className="text-foreground text-xs font-semibold">
+                        {t('builder.stanceForma')}
+                      </div>
                       <div className="text-muted mt-0.5 text-[10px]">
-                        Used for universal polarity on the stance slot.
+                        {t('builder.stanceFormaHint')}
                       </div>
                     </>
                   }
@@ -170,8 +183,8 @@ export function CapacityBar({
                 onClick={onIncarnonToggle}
                 disabled={readOnly}
                 aria-pressed={incarnonEnabled}
-                aria-label="Incarnon upgrades"
-                title="Incarnon upgrades"
+                aria-label={t('builder.incarnonUpgrades')}
+                title={t('builder.incarnonUpgrades')}
                 className={`${toolToggleClass(incarnonEnabled, 'success')} h-[22px] w-[22px]`}
               >
                 <MaterialSymbol name="account_tree" style={{ fontSize: 14 }} />
@@ -183,8 +196,8 @@ export function CapacityBar({
                 onClick={onOrokinReactorToggle}
                 disabled={readOnly}
                 aria-pressed={orokinReactor}
-                aria-label="Orokin Reactor"
-                title="Orokin Reactor"
+                aria-label={t('builder.orokinReactor')}
+                title={t('builder.orokinReactor')}
                 className={`${toolToggleClass(orokinReactor, 'success')} h-[22px] w-[22px]`}
               >
                 <img
@@ -203,7 +216,7 @@ export function CapacityBar({
                 options={VISIBILITY_OPTIONS}
                 onChange={(v) => onBuildVisibilityChange(v as BuildVisibility)}
                 disabled={readOnly}
-                buttonAriaLabel="Build visibility"
+                buttonAriaLabel={t('builder.visibility')}
                 preserveOrder
               />
             )}
@@ -212,18 +225,18 @@ export function CapacityBar({
                 type="button"
                 onClick={onFormaToggle}
                 aria-pressed={formaMode}
-                aria-label="Forma mode"
-                title="Forma mode"
+                aria-label={t('builder.formaMode')}
+                title={t('builder.formaMode')}
                 className={`${toolToggleClass(!!formaMode, 'warning')} gap-[var(--gap-icon)] px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-[10px]`}
               >
                 <img src="/icons/forma.png" alt="" className="h-3.5 w-3.5 object-contain" />
-                Forma
+                {t('builder.forma')}
               </button>
             )}
           </div>
 
           <span className={`font-semibold ${isOverCapacity ? 'text-danger' : 'text-success'}`}>
-            {capacity.remaining} remaining
+            {capacity.remaining} {t('builder.remaining')}
           </span>
         </div>
       </div>

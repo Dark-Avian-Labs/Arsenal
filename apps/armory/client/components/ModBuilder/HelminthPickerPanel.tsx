@@ -1,8 +1,11 @@
 import { MaterialSymbol } from '@dark-avian-labs/ui';
+import { useLocale } from '@dark-avian-labs/ui';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useApi } from '../../hooks/useApi';
 import type { Ability } from '../../types/warframe';
+import { localizedName, matchesLocalizedName, pickLocalizedText } from '../../utils/localizedText';
 import { DamageTypeInlineText } from '../DamageTypeInlineText';
 
 interface HelminthPickerPanelProps {
@@ -18,28 +21,28 @@ export function HelminthPickerPanel({
   onRestore,
   onClose,
 }: HelminthPickerPanelProps) {
+  const { t } = useTranslation();
+  const locale = useLocale();
   const [search, setSearch] = useState('');
   const { data, loading } = useApi<{ items: Ability[] }>('/api/helminth-abilities');
   const helminthAbilities = data?.items || [];
 
-  const filtered = helminthAbilities.filter((a) =>
-    a.name.toLowerCase().includes(search.toLowerCase()),
-  );
+  const filtered = helminthAbilities.filter((a) => matchesLocalizedName(a, search));
 
   return (
     <div className="mod-builder-side-panel flex min-h-0 flex-col">
       <div className="mb-3 flex items-center justify-between">
         <div>
-          <h2 className="text-foreground text-lg font-semibold">Helminth</h2>
+          <h2 className="text-foreground text-lg font-semibold">{t('builder.helminth')}</h2>
           <p className="text-muted text-xs">
-            Replacing: <span className="text-danger">{replacingAbilityName}</span>
+            {t('builder.replacing')} <span className="text-danger">{replacingAbilityName}</span>
           </p>
         </div>
         <button
           onClick={onClose}
           className="border-glass-border text-muted hover:bg-glass-hover hover:text-foreground rounded-ui border px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-xs transition-[color,background-color,border-color] duration-200"
         >
-          Back to Mods
+          {t('builder.backToMods')}
         </button>
       </div>
 
@@ -48,21 +51,23 @@ export function HelminthPickerPanel({
         name="search"
         type="search"
         autoComplete="off"
-        aria-label="Search helminth abilities"
-        placeholder="Search helminth abilities..."
+        aria-label={t('builder.searchHelminth')}
+        placeholder={t('builder.searchHelminthPlaceholder')}
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         className="form-input mb-3"
         autoFocus
       />
 
-      <div className="text-muted mb-2 text-xs">{filtered.length} abilities available</div>
+      <div className="text-muted mb-2 text-xs">
+        {filtered.length} {t('builder.abilitiesAvailable')}
+      </div>
 
       <div className="custom-scroll max-h-[calc(100vh-420px)] overflow-y-auto">
         {loading ? (
-          <p className="text-muted text-sm">Loading abilities…</p>
+          <p className="text-muted text-sm">{t('builder.loadingAbilities')}</p>
         ) : filtered.length === 0 ? (
-          <p className="text-muted text-sm">No abilities match the search.</p>
+          <p className="text-muted text-sm">{t('builder.noAbilities')}</p>
         ) : (
           <div className="space-y-1.5">
             <button
@@ -73,9 +78,11 @@ export function HelminthPickerPanel({
                 <MaterialSymbol name="close" style={{ fontSize: 22 }} />
               </div>
               <div className="min-w-0 pt-0.5">
-                <div className="text-danger/80 text-sm font-medium">Restore Original</div>
+                <div className="text-danger/80 text-sm font-medium">
+                  {t('builder.restoreOriginal')}
+                </div>
                 <div className="text-muted/50 mt-0.5 text-[11px] leading-tight">
-                  Remove Helminth replacement
+                  {t('builder.removeHelminth')}
                 </div>
               </div>
             </button>
@@ -94,14 +101,22 @@ export function HelminthPickerPanel({
                   />
                 ) : (
                   <div className="bg-glass text-muted/40 rounded-ui flex h-10 w-10 shrink-0 items-center justify-center text-sm font-bold">
-                    {ability.name.charAt(0)}
+                    {localizedName(ability, locale).charAt(0)}
                   </div>
                 )}
                 <div className="min-w-0 pt-0.5">
-                  <div className="text-foreground text-sm font-medium">{ability.name}</div>
+                  <div className="text-foreground text-sm font-medium">
+                    {localizedName(ability, locale)}
+                  </div>
                   {ability.description && (
                     <div className="text-muted/60 mt-0.5 text-[11px] leading-relaxed break-words whitespace-normal">
-                      <DamageTypeInlineText text={ability.description} />
+                      <DamageTypeInlineText
+                        text={pickLocalizedText(
+                          ability.description,
+                          ability.description_de,
+                          locale,
+                        )}
+                      />
                     </div>
                   )}
                 </div>

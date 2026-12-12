@@ -1,3 +1,4 @@
+import { tr } from '../i18n/tr';
 import type {
   EquipmentType,
   Mod,
@@ -274,9 +275,7 @@ export function resolveRivenConfig(
   const rollRule = getRollRule(positives.length, hasNegative);
 
   if (!rollRule) {
-    warnings.push(
-      'Could not determine riven roll type (need 2–3 positives and valid curse layout).',
-    );
+    warnings.push(tr('riven.errors.rollType'));
     return {
       config: normalized,
       rank: normalized.rivenRank ?? 8,
@@ -354,7 +353,7 @@ export function resolveRivenConfig(
     if (mr != null && !Number.isNaN(mr)) {
       rank = clamp(Math.round(mr), 0, 8);
     } else {
-      warnings.push('Choose mod rank (0–8) when entering values at less than max rank.');
+      warnings.push(tr('riven.errors.chooseRank'));
       rank = 8;
     }
   } else if (normalized.rivenRank != null) {
@@ -382,9 +381,7 @@ export function resolveRivenConfig(
   if (assumeMax && inferredRanks.length >= 2) {
     const spread = Math.max(...inferredRanks) - Math.min(...inferredRanks);
     if (spread > 1.5) {
-      warnings.push(
-        'These values do not match a single mod rank at this disposition (spread > 1.5 ranks).',
-      );
+      warnings.push(tr('riven.errors.rankMismatch'));
     }
   }
 
@@ -425,22 +422,21 @@ export function validateRivenConfig(config: RivenConfig): string | null {
     config.polarity !== 'AP_TACTIC' &&
     config.polarity !== 'AP_DEFENSE'
   ) {
-    return 'Please select a valid Riven polarity.';
+    return tr('riven.errors.polarity');
   }
 
   const validPositives = config.positive.filter((s) => s.stat.trim() !== '');
   if (validPositives.length < 2 || validPositives.length > 3) {
-    return 'Riven requires 2 to 3 positive stats.';
+    return tr('riven.errors.positiveCount');
   }
 
   const allStats = new Set<string>();
   for (const s of validPositives) {
-    if (allStats.has(s.stat)) return 'Riven stats must be unique.';
+    if (allStats.has(s.stat)) return tr('riven.errors.unique');
     allStats.add(s.stat);
   }
   if (config.negative?.stat) {
-    if (allStats.has(config.negative.stat))
-      return 'Negative stat must be different from positive stats.';
+    if (allStats.has(config.negative.stat)) return tr('riven.errors.negativeDistinct');
   }
   return null;
 }
@@ -501,7 +497,7 @@ export function createRivenPlaceholderMod(imagePath?: string): Mod {
     compat_name: 'RIVEN',
     base_drain: 0,
     fusion_limit: 0,
-    description: JSON.stringify(['Place the mod to edit the perks']),
+    description: JSON.stringify([tr('riven.placeToEdit')]),
     image_path: imagePath,
   };
 }

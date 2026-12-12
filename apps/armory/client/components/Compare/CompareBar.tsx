@@ -1,5 +1,6 @@
 import { MaterialSymbol } from '@dark-avian-labs/ui';
 import { lazy, Suspense, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useCompare } from '../../context/CompareContext';
 import { LazySuspenseFallback } from '../ui/LazySuspenseFallback';
@@ -15,6 +16,7 @@ function formatDps(n: number): string {
 }
 
 export function CompareBar() {
+  const { t } = useTranslation();
   const { snapshots, removeSnapshot, clearAll } = useCompare();
   const [showModal, setShowModal] = useState(false);
 
@@ -25,7 +27,7 @@ export function CompareBar() {
       <div className="border-glass-border bg-surface/95 animate-slide-up fixed inset-x-0 bottom-0 z-[200] border-t backdrop-blur-md">
         <div className="mx-auto flex max-w-[2000px] items-center gap-4 px-6 py-3">
           <span className="text-muted shrink-0 text-xs font-semibold tracking-wider uppercase">
-            Compare
+            {t('compare.title')}
           </span>
 
           <div className="flex flex-1 items-center gap-3">
@@ -57,8 +59,8 @@ export function CompareBar() {
                   type="button"
                   className="text-muted hover:text-danger rounded-ui-sm ml-1 shrink-0 p-0.5 transition-colors"
                   onClick={() => removeSnapshot(snap.id)}
-                  title="Remove from comparison"
-                  aria-label="Remove from comparison"
+                  title={t('compare.remove')}
+                  aria-label={t('compare.remove')}
                 >
                   <MaterialSymbol name="close" className="leading-none" style={{ fontSize: 14 }} />
                 </button>
@@ -70,7 +72,7 @@ export function CompareBar() {
                 key={`empty-${i}`}
                 className="border-glass-border/50 rounded-ui flex h-[52px] w-32 items-center justify-center border border-dashed"
               >
-                <span className="text-muted/40 text-[10px]">Empty</span>
+                <span className="text-muted/40 text-[10px]">{t('common.empty')}</span>
               </div>
             ))}
           </div>
@@ -78,14 +80,14 @@ export function CompareBar() {
           <div className="flex shrink-0 items-center gap-2">
             {snapshots.length >= 2 && (
               <button className="btn btn-accent text-sm" onClick={() => setShowModal(true)}>
-                Compare {snapshots.length}
+                {t('compare.title')} {snapshots.length}
               </button>
             )}
             <button
               className="text-muted hover:text-danger text-xs transition-colors"
               onClick={clearAll}
             >
-              Clear all
+              {t('compare.clearAll')}
             </button>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import { MaterialSymbol } from '@dark-avian-labs/ui';
 import { apiFetch } from '@dark-avian-labs/ui';
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { APP_PATHS, buildLoadoutPath, buildReadOnlyPath } from '../../app/paths';
@@ -40,6 +41,7 @@ function isWeaponLike(t: EquipmentType): boolean {
 }
 
 export function LoadoutDetailPage() {
+  const { t } = useTranslation();
   const { loadoutId } = useParams<{ loadoutId: string }>();
   const shareTokenParam = useSearchParams()[0].get('token');
   const navigate = useNavigate();
@@ -77,7 +79,7 @@ export function LoadoutDetailPage() {
         const res = await apiFetch(`/api/loadouts/${encodeURIComponent(loadoutId)}${tokenQuery}`);
         if (!res.ok) {
           const errBody = (await res.json().catch(() => null)) as { error?: string } | null;
-          throw new Error(errBody?.error ?? 'Could not load this loadout. Please try again.');
+          throw new Error(errBody?.error ?? t('loadouts.loadFailedRetry'));
         }
         const body = (await res.json()) as {
           loadout?: {
@@ -114,7 +116,7 @@ export function LoadoutDetailPage() {
         setEntries(parsed);
       } catch (e) {
         if (!alive) return;
-        setError(e instanceof Error ? e.message : 'Failed to load loadout');
+        setError(e instanceof Error ? e.message : t('loadouts.loadFailed'));
         setEntries([]);
       } finally {
         if (alive) setLoading(false);
@@ -134,7 +136,7 @@ export function LoadoutDetailPage() {
           type="button"
           className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui-lg inline-flex h-9 w-9 items-center justify-center border text-lg transition-[color,background-color,border-color] duration-200"
           onClick={() => navigate(-1)}
-          aria-label="Back"
+          aria-label={t('common.back')}
         >
           <MaterialSymbol name="arrow_back" style={{ fontSize: 22 }} />
         </button>
@@ -144,10 +146,10 @@ export function LoadoutDetailPage() {
           </h1>
           <p className="text-muted text-xs">
             {visibility === 'public'
-              ? 'Public loadout'
+              ? t('loadouts.publicOne')
               : visibility === 'unlisted'
-                ? 'Unlisted'
-                : 'Private'}{' '}
+                ? t('visibility.unlisted')
+                : t('visibility.private')}{' '}
             · {entries.length} linked build{entries.length === 1 ? '' : 's'}
           </p>
         </div>
@@ -163,25 +165,29 @@ export function LoadoutDetailPage() {
               );
             }}
           >
-            {linkCopied === null ? 'Copy share link' : linkCopied ? 'Link copied' : 'Copy failed'}
+            {linkCopied === null
+              ? t('share.copyLink')
+              : linkCopied
+                ? t('share.linkCopied')
+                : t('share.copyFailed')}
           </button>
         ) : null}
         {isOwn ? (
           <Link className="btn btn-secondary btn-sm" to={APP_PATHS.myBuilds}>
-            Manage on My Builds
+            {t('loadouts.manage')}
           </Link>
         ) : null}
       </div>
 
       {loading ? (
         <div className="glass-shell flex h-48 items-center justify-center">
-          <p className="text-muted text-sm">Loading loadout…</p>
+          <p className="text-muted text-sm">{t('loadouts.loading')}</p>
         </div>
       ) : error ? (
         <div className="glass-shell flex h-48 flex-col items-center justify-center gap-2 p-6">
           <p className="text-danger text-sm">{error}</p>
           <Link className="text-accent text-sm" to={APP_PATHS.myBuilds}>
-            Back to My Builds
+            {t('loadouts.backToMyBuilds')}
           </Link>
         </div>
       ) : (
@@ -224,6 +230,7 @@ function LoadoutBuildSummaryCard({
   buildHref: string;
   equipmentRow?: Record<string, unknown>;
 }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const modTypes = getModTypesForEquipment(build.equipment_type);
   const { data: modCatalog } = useModCatalog(
@@ -315,19 +322,19 @@ function LoadoutBuildSummaryCard({
 
       {wfCalc && isCompanion ? (
         <dl className="text-muted grid grid-cols-2 gap-x-2 gap-y-1 text-[11px]">
-          <dt>Health</dt>
+          <dt>{t('stats.health')}</dt>
           <dd className="text-foreground text-right font-medium">
             {wfCalc.health.modded.toFixed(0)}
           </dd>
-          <dt>Shield</dt>
+          <dt>{t('stats.shield')}</dt>
           <dd className="text-foreground text-right font-medium">
             {wfCalc.shield.modded.toFixed(0)}
           </dd>
-          <dt>Armor</dt>
+          <dt>{t('stats.armor')}</dt>
           <dd className="text-foreground text-right font-medium">
             {wfCalc.armor.modded.toFixed(0)}
           </dd>
-          <dt>Energy</dt>
+          <dt>{t('stats.energy')}</dt>
           <dd className="text-foreground text-right font-medium">
             {wfCalc.energy.modded.toFixed(0)}
           </dd>
@@ -336,19 +343,19 @@ function LoadoutBuildSummaryCard({
 
       {wfCalc && !isCompanion ? (
         <dl className="text-muted grid grid-cols-2 gap-x-2 gap-y-1 text-[11px]">
-          <dt>Duration</dt>
+          <dt>{t('stats.duration')}</dt>
           <dd className="text-foreground text-right font-medium">
             {wfCalc.abilityDuration.modded.toFixed(0)}%
           </dd>
-          <dt>Efficiency</dt>
+          <dt>{t('stats.efficiency')}</dt>
           <dd className="text-foreground text-right font-medium">
             {wfCalc.abilityEfficiency.modded.toFixed(0)}%
           </dd>
-          <dt>Range</dt>
+          <dt>{t('stats.range')}</dt>
           <dd className="text-foreground text-right font-medium">
             {wfCalc.abilityRange.modded.toFixed(0)}%
           </dd>
-          <dt>Strength</dt>
+          <dt>{t('stats.strength')}</dt>
           <dd className="text-foreground text-right font-medium">
             {wfCalc.abilityStrength.modded.toFixed(0)}%
           </dd>
@@ -357,20 +364,20 @@ function LoadoutBuildSummaryCard({
 
       {abilityNames.length > 0 ? (
         <div className="text-muted text-[11px]">
-          <span className="text-foreground/90 font-semibold">Abilities: </span>
+          <span className="text-foreground/90 font-semibold">{t('loadouts.abilities')} </span>
           {abilityNames.join(' · ')}
         </div>
       ) : null}
 
       {wpnCalc ? (
         <dl className="text-muted grid grid-cols-2 gap-x-2 gap-y-1 text-[11px]">
-          <dt>Burst DPS</dt>
+          <dt>{t('stats.burstDps')}</dt>
           <dd className="text-foreground text-right font-medium">{wpnCalc.burstDps.toFixed(0)}</dd>
-          <dt>Sustained DPS</dt>
+          <dt>{t('stats.sustainedDps')}</dt>
           <dd className="text-foreground text-right font-medium">
             {wpnCalc.sustainedDps.toFixed(0)}
           </dd>
-          <dt>Total damage (modded)</dt>
+          <dt>{t('stats.totalDamageModded')}</dt>
           <dd className="text-foreground text-right font-medium">
             {wpnCalc.modded.totalDamage.toFixed(0)}
           </dd>
@@ -379,8 +386,8 @@ function LoadoutBuildSummaryCard({
 
       {!wfCalc && !wpnCalc ? (
         <p className="text-muted/70 text-[11px]">
-          Open the build for full mod breakdown
-          {!equipmentRow ? ' (equipment data still loading).' : '.'}
+          {t('loadouts.openForBreakdown')}
+          {!equipmentRow ? t('loadouts.equipmentStillLoading') : '.'}
         </p>
       ) : null}
 
@@ -389,7 +396,7 @@ function LoadoutBuildSummaryCard({
         className="btn btn-accent btn-sm mt-auto self-start"
         onClick={() => navigate(buildHref)}
       >
-        Open build
+        {t('loadouts.openBuild')}
       </button>
     </div>
   );

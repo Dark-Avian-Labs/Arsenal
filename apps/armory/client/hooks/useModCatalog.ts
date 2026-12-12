@@ -1,6 +1,8 @@
 import { apiFetch } from '@dark-avian-labs/ui';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
+import { tr } from '../i18n/tr';
 import type { Mod } from '../types/warframe';
 
 const TTL_MS = 5 * 60 * 1000;
@@ -24,7 +26,7 @@ async function fetchAllModPages(url: string): Promise<Mod[]> {
     const pageUrl = withPagination(url, PAGE_LIMIT, offset);
     const response = await apiFetch(pageUrl);
     if (!response.ok) {
-      throw new Error('Could not load mods. Please try again.');
+      throw new Error(tr('errors.modsLoad'));
     }
     const body = (await response.json()) as { items?: Mod[] };
     const items = Array.isArray(body.items) ? body.items : [];
@@ -58,6 +60,7 @@ interface ModCatalogState {
 }
 
 export function useModCatalog(url: string | null): ModCatalogState {
+  const { t } = useTranslation();
   const [state, setState] = useState<ModCatalogState>(() => ({
     data: null,
     loading: Boolean(url),
@@ -83,8 +86,7 @@ export function useModCatalog(url: string | null): ModCatalogState {
           setState({
             data: null,
             loading: false,
-            error:
-              error instanceof Error ? error.message : 'Could not load mods. Please try again.',
+            error: error instanceof Error ? error.message : t('errors.modsLoad'),
           });
         }
       });

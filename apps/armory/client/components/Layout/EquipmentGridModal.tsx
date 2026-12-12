@@ -1,6 +1,9 @@
 import { MaterialSymbol, Modal } from '@dark-avian-labs/ui';
+import { useLocale } from '@dark-avian-labs/ui';
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 
+import { localizedName } from '../../utils/localizedText';
 import { normalizeEquipmentName } from '../../utils/specialItems';
 import {
   CATEGORY_API,
@@ -22,6 +25,8 @@ interface EquipmentGridModalProps {
 }
 
 export function EquipmentGridModal({ onSelect, onClose }: EquipmentGridModalProps) {
+  const { t } = useTranslation();
+  const locale = useLocale();
   const [activeTab, setActiveTab] = useState<EquipmentPickerTab>('warframe');
   const [items, setItems] = useState<EquipmentItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -51,7 +56,7 @@ export function EquipmentGridModal({ onSelect, onClose }: EquipmentGridModalProp
         setError(null);
       } catch (err: unknown) {
         if (!alive) return;
-        const message = err instanceof Error ? err.message : 'Failed to load equipment data.';
+        const message = err instanceof Error ? err.message : t('equipmentPicker.loadFailed');
         setError(message);
       } finally {
         if (alive) setLoading(false);
@@ -63,8 +68,10 @@ export function EquipmentGridModal({ onSelect, onClose }: EquipmentGridModalProp
   }, [activeTab]);
 
   const query = search.trim().toLowerCase();
-  const filtered = items.filter((i) =>
-    normalizeEquipmentName(i.name).toLowerCase().includes(query),
+  const filtered = items.filter(
+    (i) =>
+      normalizeEquipmentName(i.name).toLowerCase().includes(query) ||
+      (i.name_de ?? '').toLowerCase().includes(query),
   );
 
   return (
@@ -78,20 +85,20 @@ export function EquipmentGridModal({ onSelect, onClose }: EquipmentGridModalProp
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 id="equipment-grid-title" className="text-foreground text-lg font-semibold">
-              Select equipment
+              {t('equipmentPicker.title')}
             </h2>
           </div>
           <button
             type="button"
             className="icon-toggle-btn h-10 w-10 text-lg"
             onClick={onClose}
-            aria-label="Close equipment picker"
+            aria-label={t('equipmentPicker.close')}
           >
             <MaterialSymbol name="close" style={{ fontSize: 22 }} />
           </button>
         </div>
 
-        <div className="tabs" role="tablist" aria-label="Equipment categories">
+        <div className="tabs" role="tablist" aria-label={t('catalog.categories')}>
           {visibleTabs.map((t) => (
             <button
               key={t}
@@ -113,8 +120,8 @@ export function EquipmentGridModal({ onSelect, onClose }: EquipmentGridModalProp
           name="search"
           type="search"
           autoComplete="off"
-          aria-label="Search equipment in picker"
-          placeholder="Search..."
+          aria-label={t('equipmentPicker.search')}
+          placeholder={t('common.searchPlaceholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="form-input mb-4"
@@ -124,16 +131,18 @@ export function EquipmentGridModal({ onSelect, onClose }: EquipmentGridModalProp
         <div className="custom-scroll max-h-[55vh] overflow-y-auto">
           {loading ? (
             <div className="flex h-32 items-center justify-center">
-              <p className="text-muted text-sm">Loading…</p>
+              <p className="text-muted text-sm">{t('common.loading')}</p>
             </div>
           ) : error ? (
             <div className="flex h-32 items-center justify-center">
-              <p className="text-danger text-sm">Failed to load equipment: {error}</p>
+              <p className="text-danger text-sm">
+                {t('equipmentPicker.loadFailedPrefix')} {error}
+              </p>
             </div>
           ) : filtered.length === 0 ? (
             <div className="flex h-32 items-center justify-center">
               <p className="text-muted text-sm">
-                {items.length === 0 ? 'No data. Import data first.' : 'No results.'}
+                {items.length === 0 ? t('equipmentPicker.noData') : t('equipmentPicker.noResults')}
               </p>
             </div>
           ) : (
@@ -150,7 +159,9 @@ export function EquipmentGridModal({ onSelect, onClose }: EquipmentGridModalProp
                     )
                   }
                   className={`${EQUIPMENT_PICKER_TILE_INTERACTIVE_CLASS} ${EQUIPMENT_PICKER_TILE_BUTTON_CLASS}`}
-                  aria-label={`Select ${normalizeEquipmentName(item.name)}`}
+                  aria-label={t('equipmentPicker.select', {
+                    name: normalizeEquipmentName(item.name),
+                  })}
                 >
                   <div
                     className={`bg-glass relative flex items-center justify-center overflow-hidden ${EQUIPMENT_PICKER_TILE_SIZE_CLASS}`}
@@ -168,7 +179,7 @@ export function EquipmentGridModal({ onSelect, onClose }: EquipmentGridModalProp
                       <span className="text-muted/50 text-[10px]">?</span>
                     )}
                     <span className="text-shadow-soft absolute inset-x-0 bottom-0 truncate bg-black/35 px-3 py-2 text-[11px] tracking-[0.12em] text-white uppercase">
-                      {normalizeEquipmentName(item.name)}
+                      {normalizeEquipmentName(localizedName(item, locale))}
                     </span>
                   </div>
                 </button>

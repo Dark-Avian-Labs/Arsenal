@@ -142,6 +142,8 @@ const IncarnonPickerPanel = lazy(() =>
   import('./IncarnonPickerPanel').then((m) => ({ default: m.IncarnonPickerPanel })),
 );
 
+import { useTranslation } from 'react-i18next';
+
 import {
   applySetPieceDelta,
   applySetRankDelta,
@@ -153,6 +155,7 @@ import {
 } from './modBuilderHelpers';
 
 export function ModBuilder() {
+  const { t } = useTranslation();
   const {
     buildId,
     equipmentType: routeEqType,
@@ -523,7 +526,7 @@ export function ModBuilder() {
       const response = await apiFetch(`/api/builds/${targetBuildId}${shareTokenQuery}`);
       if (!response.ok) {
         if (alive) {
-          setEquipmentLoadError('This build could not be loaded.');
+          setEquipmentLoadError(t('builder.buildLoadFailed'));
         }
         return;
       }
@@ -546,7 +549,7 @@ export function ModBuilder() {
       };
       if (!body.build) {
         if (alive) {
-          setEquipmentLoadError('This build could not be loaded.');
+          setEquipmentLoadError(t('builder.buildLoadFailed'));
         }
         return;
       }
@@ -688,8 +691,7 @@ export function ModBuilder() {
           applyCatalogSelection(item);
         } else {
           void setSpecialItemSelection(targetUniqueName).catch((error) => {
-            const message =
-              error instanceof Error ? error.message : 'Failed to load special equipment.';
+            const message = error instanceof Error ? error.message : t('builder.specialLoadFailed');
             setEquipmentLoadError(message);
           });
         }
@@ -701,8 +703,7 @@ export function ModBuilder() {
         applyCatalogSelection(item);
       } else if (!loaded) {
         void setSpecialItemSelection(decodedId).catch((error) => {
-          const message =
-            error instanceof Error ? error.message : 'Failed to load special equipment.';
+          const message = error instanceof Error ? error.message : t('builder.specialLoadFailed');
           setEquipmentLoadError(message);
         });
       }
@@ -1182,7 +1183,7 @@ export function ModBuilder() {
         return applySetPieceDelta(prev, updated);
       });
       if (showRivenLimitToastRef.current) {
-        setRivenToastMessage('Only one Riven mod can be equipped at a time.');
+        setRivenToastMessage(t('builder.oneRiven'));
         return;
       }
       if (openRivenEditorForSlotRef.current !== null) {
@@ -1544,9 +1545,7 @@ export function ModBuilder() {
       setIsFavorited(nextFavorited);
       return;
     }
-    const message = nextFavorited
-      ? 'Failed to add build to favorites'
-      : 'Failed to remove build from favorites';
+    const message = nextFavorited ? t('favorites.addFailed') : t('favorites.removeFailed');
     console.error(message);
     showSaveToast('error', message);
   };
@@ -1648,7 +1647,7 @@ export function ModBuilder() {
 
       showSaveToast('success', 'Build saved successfully');
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to save build';
+      const message = error instanceof Error ? error.message : t('builder.saveFailed');
       setSaveError(message);
       showSaveToast('error', message);
     }
@@ -1759,12 +1758,14 @@ export function ModBuilder() {
 
   if (compactOverview) {
     if (!equipmentLoadError && (!loaded || !selectedEquipment)) {
-      return <div className="text-muted px-6 py-10 text-center text-sm">Loading build…</div>;
+      return (
+        <div className="text-muted px-6 py-10 text-center text-sm">{t('builder.loadingBuild')}</div>
+      );
     }
     if (equipmentLoadError || !selectedEquipment) {
       return (
         <div className="error-msg px-6 py-10 text-center text-sm">
-          {equipmentLoadError ?? 'Equipment could not be loaded.'}
+          {equipmentLoadError ?? t('builder.equipmentLoadFailed')}
         </div>
       );
     }
@@ -1808,8 +1809,8 @@ export function ModBuilder() {
                     type="button"
                     className="btn btn-secondary flex h-9 w-9 shrink-0 items-center justify-center p-0"
                     onClick={() => setShowShareModal(true)}
-                    title="Share build image"
-                    aria-label="Share build image"
+                    title={t('builder.shareImage')}
+                    aria-label={t('builder.shareImage')}
                   >
                     <MaterialSymbol name="share" style={{ fontSize: 22 }} />
                   </button>
@@ -1827,8 +1828,8 @@ export function ModBuilder() {
                           () => showSaveToast('error', 'Could not copy the share link'),
                         );
                       }}
-                      title="Copy share link"
-                      aria-label="Copy share link"
+                      title={t('share.copyLink')}
+                      aria-label={t('share.copyLink')}
                     >
                       <MaterialSymbol name="content_copy" style={{ fontSize: 22 }} />
                     </button>
@@ -1839,8 +1840,8 @@ export function ModBuilder() {
                     onClick={() => {
                       void openBuildPip();
                     }}
-                    title="Open build in Picture-in-Picture"
-                    aria-label="Open build in Picture-in-Picture"
+                    title={t('builder.openPip')}
+                    aria-label={t('builder.openPip')}
                   >
                     <MaterialSymbol name="picture_in_picture" style={{ fontSize: 22 }} />
                   </button>
@@ -1916,18 +1917,20 @@ export function ModBuilder() {
                           to={userBuildsPath(viewOwnerUsername)}
                           className="text-muted hover:text-accent w-fit text-sm transition-colors"
                         >
-                          by {viewOwnerUsername}
+                          {t('builds.by')} {viewOwnerUsername}
                         </Link>
                       ) : buildOwnerUsername === deletedOwnerLabel ? (
-                        <span className="text-muted text-sm">by {deletedOwnerLabel}</span>
+                        <span className="text-muted text-sm">
+                          {t('builds.by')} {deletedOwnerLabel}
+                        </span>
                       ) : null)}
-                    <span className="text-muted/70 text-xs">View only</span>
+                    <span className="text-muted/70 text-xs">{t('builder.viewOnly')}</span>
                   </div>
                 ) : (
                   <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
                     <span className="display-title text-foreground text-[2rem]">{buildName}</span>
                     {!isOwnBuild && (
-                      <span className="text-muted/70 text-xs">Read-only shared build</span>
+                      <span className="text-muted/70 text-xs">{t('builder.readOnlyShared')}</span>
                     )}
                   </div>
                 )}
@@ -1938,9 +1941,9 @@ export function ModBuilder() {
                     className="btn btn-secondary text-sm"
                     onClick={addToCompare}
                     disabled={readOnly || compareFull}
-                    title={compareFull ? 'Max 3 snapshots' : 'Add current build to comparison'}
+                    title={compareFull ? t('compare.max') : t('compare.addCurrent')}
                   >
-                    Compare
+                    {t('compare.title')}
                   </button>
                 )}
                 {readOnly && currentBuildId ? (
@@ -1950,8 +1953,8 @@ export function ModBuilder() {
                         type="button"
                         className={readOnlyActionButtonClass}
                         onClick={openSaveModal}
-                        title="Copy build"
-                        aria-label="Copy build"
+                        title={t('builder.copyBuild')}
+                        aria-label={t('builder.copyBuild')}
                       >
                         <MaterialSymbol name="content_copy" style={{ fontSize: 22 }} />
                       </button>
@@ -1963,8 +1966,8 @@ export function ModBuilder() {
                           !isBuildOwner ? readOnlyAdminEditButtonClass : readOnlyActionButtonClass
                         }
                         onClick={() => navigate(buildEditPath(currentBuildId))}
-                        title={!isBuildOwner ? 'Edit build (admin)' : 'Edit build'}
-                        aria-label={!isBuildOwner ? 'Edit build (admin)' : 'Edit build'}
+                        title={!isBuildOwner ? t('builder.editAdmin') : t('builder.edit')}
+                        aria-label={!isBuildOwner ? t('builder.editAdmin') : t('builder.edit')}
                       >
                         <MaterialSymbol name="edit_document" style={{ fontSize: 22 }} />
                       </button>
@@ -1977,8 +1980,8 @@ export function ModBuilder() {
                           void handleToggleFavorite();
                         }}
                         disabled={favoriteBusy}
-                        title={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
-                        aria-label={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
+                        title={isFavorited ? t('favorites.remove') : t('favorites.add')}
+                        aria-label={isFavorited ? t('favorites.remove') : t('favorites.add')}
                         aria-pressed={isFavorited}
                       >
                         <MaterialSymbol
@@ -1993,8 +1996,8 @@ export function ModBuilder() {
                         <button
                           type="button"
                           className={readOnlyActionButtonClass}
-                          title="Sign in to favorite"
-                          aria-label="Sign in to favorite"
+                          title={t('favorites.signIn')}
+                          aria-label={t('favorites.signIn')}
                         >
                           <MaterialSymbol name="favorite" style={{ fontSize: 22 }} />
                         </button>
@@ -2011,17 +2014,17 @@ export function ModBuilder() {
                           className="btn btn-secondary"
                           onClick={openSaveAsCopy}
                         >
-                          Save as copy
+                          {t('builder.saveAsCopy')}
                         </button>
                       ) : null}
                       <button type="button" className="btn btn-accent" onClick={openSaveModal}>
-                        Save Build
+                        {t('builder.saveBuild')}
                       </button>
                     </Show>
                     <Show when="signed-out">
                       <SignInButton mode="modal" forceRedirectUrl={window.location.pathname}>
                         <button type="button" className="btn btn-accent">
-                          Sign in to save
+                          {t('builder.signInToSave')}
                         </button>
                       </SignInButton>
                     </Show>
@@ -2071,11 +2074,11 @@ export function ModBuilder() {
               />
             ) : (
               <div className="glass-shell empty-state">
-                <h2 className="empty-state__title">Preparing equipment</h2>
+                <h2 className="empty-state__title">{t('builder.preparing')}</h2>
                 <p className="empty-state__body">
                   {equipmentLoadError
-                    ? `Could not load equipment: ${equipmentLoadError}`
-                    : 'Loading equipment and assembling the builder surface.'}
+                    ? t('builder.equipmentLoadError', { equipmentLoadError })
+                    : t('builder.preparingHint')}
                 </p>
               </div>
             )}
@@ -2310,25 +2313,23 @@ export function ModBuilder() {
           className="glass-modal-surface max-w-md p-5 shadow-2xl"
         >
           <h3 id="unsaved-build-nav-title" className="text-foreground text-base font-semibold">
-            Unsaved changes
+            {t('builder.unsavedTitle')}
           </h3>
-          <p className="text-muted mt-2 text-sm">
-            If you leave now, your changes to this build will be lost.
-          </p>
+          <p className="text-muted mt-2 text-sm">{t('builder.unsavedBody')}</p>
           <div className="mt-5 flex justify-end gap-2">
             <button
               type="button"
               onClick={() => navigationBlocker.reset()}
               className="border-glass-border text-muted hover:border-glass-border-hover hover:text-foreground rounded-ui border px-[var(--pad-control-x)] py-[var(--pad-control-sm-y)] text-sm transition-colors"
             >
-              Stay
+              {t('builder.stay')}
             </button>
             <button
               type="button"
               onClick={() => navigationBlocker.proceed()}
               className="border-danger/50 bg-danger/10 text-danger hover:bg-danger/20 rounded-ui border px-[var(--pad-control-x)] py-[var(--pad-control-sm-y)] text-sm transition-colors"
             >
-              Leave without saving
+              {t('builder.leave')}
             </button>
           </div>
         </Modal>
@@ -2338,19 +2339,19 @@ export function ModBuilder() {
         open={showSaveModal}
         title={
           saveMode === 'save-as-copy'
-            ? 'Save as copy'
+            ? t('builder.saveAsCopy')
             : saveMode === 'copy'
-              ? 'Copy Build'
-              : 'Save Build'
+              ? t('builder.copyBuildTitle')
+              : t('builder.saveBuild')
         }
         confirmLabel={
-          saveMode === 'save-as-copy' ? 'Save as copy' : saveMode === 'copy' ? 'Copy' : 'Save'
-        }
-        hint={
           saveMode === 'save-as-copy'
-            ? 'The original build stays as it is. These edits are saved as a new build.'
-            : undefined
+            ? t('builder.saveAsCopy')
+            : saveMode === 'copy'
+              ? t('common.copy')
+              : t('common.save')
         }
+        hint={saveMode === 'save-as-copy' ? t('builder.saveAsCopyHint') : undefined}
         name={saveModalName}
         error={saveError}
         onNameChange={setSaveModalName}

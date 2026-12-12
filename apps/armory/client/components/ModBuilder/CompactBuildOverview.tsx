@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { EquipmentType, Mod, ModSlot } from '../../types/warframe';
 import { EQUIPMENT_SLOT_CONFIGS } from '../../types/warframe';
@@ -345,6 +346,7 @@ export function CompactBuildOverview({
   shardTypes,
   pipEmbed = false,
 }: CompactBuildOverviewProps) {
+  const { t } = useTranslation();
   const gridCells = buildMainCompactGrid({
     equipmentType,
     slots,
@@ -435,7 +437,7 @@ export function CompactBuildOverview({
         </p>
       </div>
 
-      <section aria-label="Mods and arcanes">
+      <section aria-label={t('builder.modsAndArcanes')}>
         <div
           className="grid gap-2"
           style={{
@@ -449,9 +451,9 @@ export function CompactBuildOverview({
       </section>
 
       {showShards ? (
-        <section aria-label="Archon shards">
+        <section aria-label={t('builder.archonShards')}>
           <h2 className="text-muted mb-2 text-[10px] font-semibold tracking-[0.2em] uppercase">
-            Archon shards
+            {t('builder.archonShards')}
           </h2>
           <ShardStrip shardSlots={shardSlots} shardTypes={shardTypes} />
         </section>

@@ -1,8 +1,10 @@
 import { MaterialSymbol } from '@dark-avian-labs/ui';
+import { useTranslation } from 'react-i18next';
 
 import { useAtragraphMods } from '../../context/AtragraphModsContext';
 
 export function AtragraphModsToggle() {
+  const { t } = useTranslation();
   const { atragraphModsEnabled, toggleAtragraphMods } = useAtragraphMods();
 
   return (
@@ -17,7 +19,7 @@ export function AtragraphModsToggle() {
         toggleAtragraphMods();
       }}
     >
-      <span>Atragraph mods</span>
+      <span>{t('layout.atragraphMods')}</span>
       {atragraphModsEnabled ? (
         <MaterialSymbol
           name="check"

@@ -1,5 +1,6 @@
 import { MaterialSymbol, Modal, SelectDropdown } from '@dark-avian-labs/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
   AP_ATTACK,
@@ -34,6 +35,7 @@ export function RivenBuilder({
   onSave,
   onClose,
 }: RivenBuilderProps) {
+  const { t } = useTranslation();
   const initialRows = useMemo<RivenStat[]>(() => {
     const p = config?.positive ?? [];
     const n = config?.negative;
@@ -107,7 +109,7 @@ export function RivenBuilder({
 
     const warn = [...resolved.warnings];
     if (resolved.adjusted) {
-      warn.push('Some values were clamped to the wiki legal min/max for this disposition.');
+      warn.push(t('riven.clamped'));
     }
     setInfo(warn.length ? warn.join(' ') : '');
     setError('');
@@ -124,38 +126,40 @@ export function RivenBuilder({
       <div className="modal--popover-host-scroll">
         <div className="mb-4 flex items-center justify-between">
           <h3 id="riven-builder-title" className="text-foreground text-sm font-semibold">
-            Riven Builder
+            {t('riven.title')}
           </h3>
           <button
             type="button"
             className="text-muted hover:text-foreground flex items-center justify-center p-1"
             onClick={onClose}
-            aria-label="Close riven builder"
+            aria-label={t('riven.close')}
           >
             <MaterialSymbol name="close" style={{ fontSize: 22 }} />
           </button>
         </div>
 
         <div className="border-riven bg-glass rounded-ui mb-4 border p-4">
-          <div className="text-riven-light mb-2 text-center text-sm font-semibold">Riven Mod</div>
+          <div className="text-riven-light mb-2 text-center text-sm font-semibold">
+            {t('riven.mod')}
+          </div>
           <p className="text-muted mb-2 text-center text-[10px]">
-            Disposition:{' '}
+            {t('riven.disposition')}{' '}
             <span className="text-foreground font-semibold">
               {clampDisposition(weaponDisposition).toFixed(2)}
             </span>{' '}
-            (from selected weapon; drives stat min/max per{' '}
+            {t('riven.dispositionHint')}{' '}
             <a
               href="https://wiki.warframe.com/w/Riven_Mods"
               target="_blank"
               rel="noreferrer"
               className="text-accent underline"
             >
-              wiki
+              {t('riven.wiki')}
             </a>
             )
           </p>
           <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="text-muted text-xs font-semibold">Polarity</span>
+            <span className="text-muted text-xs font-semibold">{t('riven.polarity')}</span>
             <div className="flex items-center gap-1.5">
               {[
                 {
@@ -212,7 +216,7 @@ export function RivenBuilder({
                 .filter((r) => r.stat)
                 .map((r) => ({ ...r, isNegative: false })),
               negative: rows[3]?.stat ? { ...rows[3], isNegative: true } : undefined,
-            }) || 'Select at least two positive stats'}
+            }) || t('riven.selectTwo')}
           </div>
         </div>
 
@@ -224,13 +228,12 @@ export function RivenBuilder({
               onChange={(e) => setAssumeMaxRankStats(e.target.checked)}
             />
             <span>
-              Values are <strong>max-rank</strong> (fully ranked) — matches in-game stats at mod
-              rank 8
+              {t('riven.valuesAre')} <strong>{t('riven.maxRank')}</strong> {t('riven.maxRankHint')}
             </span>
           </label>
           {!assumeMaxRankStats && (
             <div className="flex items-center gap-2 text-[11px]">
-              <span className="text-muted w-32 shrink-0">Mod rank (0–8)</span>
+              <span className="text-muted w-32 shrink-0">{t('riven.modRank')}</span>
               <input
                 type="number"
                 min={0}
@@ -241,9 +244,7 @@ export function RivenBuilder({
                 }
                 className="form-input w-16 text-xs"
               />
-              <span className="text-muted">
-                Values you entered are scaled to max-rank storage (see wiki).
-              </span>
+              <span className="text-muted">{t('riven.scaledHint')}</span>
             </div>
           )}
         </div>
@@ -257,7 +258,7 @@ export function RivenBuilder({
                     stat.isNegative ? 'text-danger' : 'text-success'
                   }`}
                 >
-                  {stat.isNegative ? 'Negative' : `Positive ${i + 1}`}
+                  {stat.isNegative ? t('riven.negative') : t('riven.positive', { n: i + 1 })}
                 </span>
                 <SelectDropdown
                   id={`riven-stat-${i}`}
@@ -265,13 +266,15 @@ export function RivenBuilder({
                   triggerClassName="form-input select-dropdown-trigger flex w-full cursor-pointer items-center justify-between gap-[var(--gap-icon)] text-left text-xs disabled:cursor-not-allowed disabled:opacity-50"
                   value={stat.stat}
                   options={[
-                    { value: '', label: 'None' },
+                    { value: '', label: t('common.none') },
                     ...getFilteredStats(stat.stat).map((s) => ({ value: s, label: s })),
                   ]}
                   onChange={(v) => updateRow(i, 'stat', v)}
-                  placeholder="None"
+                  placeholder={t('common.none')}
                   buttonAriaLabel={
-                    stat.isNegative ? 'Negative riven stat' : `Positive ${i + 1} riven stat`
+                    stat.isNegative
+                      ? t('riven.negativeStat')
+                      : t('riven.positiveStat', { n: i + 1 })
                   }
                   open={openStatRow === i}
                   onOpenChange={(next) => {
@@ -291,10 +294,7 @@ export function RivenBuilder({
           </div>
         </div>
 
-        <p className="text-muted mb-2 text-[11px]">
-          On save, stats are clamped to legal ranges for your weapon disposition (see wiki). Mod
-          rank on the slot scales the displayed bonus.
-        </p>
+        <p className="text-muted mb-2 text-[11px]">{t('riven.saveHint')}</p>
         {info && (
           <p className="text-muted mb-2 text-[11px] whitespace-pre-wrap" data-tone="info">
             {info}
@@ -304,7 +304,7 @@ export function RivenBuilder({
 
         <div className="modal-actions">
           <button type="button" className="btn btn-cancel text-xs" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -312,7 +312,7 @@ export function RivenBuilder({
             onClick={handleSave}
             disabled={rows.slice(0, 3).every((p) => !p.stat)}
           >
-            Apply Riven
+            {t('riven.apply')}
           </button>
         </div>
       </div>

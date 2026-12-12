@@ -1,10 +1,13 @@
+import { useLocale } from '@dark-avian-labs/ui';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { helminthReplacedAbilityIndex } from '../../../shared/buildReference.js';
 import { useApi } from '../../hooks/useApi';
 import { useHelminthReplacement } from '../../hooks/useHelminthReplacement';
 import type { Warframe, Ability, BuildConfig } from '../../types/warframe';
 import { parseWarframeAbilityRefs } from '../../utils/buildConfigPersist';
+import { localizedName, pickLocalizedText } from '../../utils/localizedText';
 import { DamageTypeInlineText } from '../DamageTypeInlineText';
 import { GlassTooltip } from '../GlassTooltip';
 
@@ -32,6 +35,8 @@ export function AbilityBar({
   onAbilityClick,
   readOnly = false,
 }: AbilityBarProps) {
+  const { t } = useTranslation();
+  const locale = useLocale();
   const warframeAbilityRefs = parseWarframeAbilityRefs(warframe);
   const { selectedReplacement } = useHelminthReplacement(helminthConfig, warframeAbilityRefs);
   const replacedAbilityIndex = helminthReplacedAbilityIndex(helminthConfig, warframeAbilityRefs);
@@ -98,13 +103,19 @@ export function AbilityBar({
 
   return (
     <div>
-      <div className="text-muted mb-2 text-[10px] font-semibold uppercase">Abilities</div>
+      <div className="text-muted mb-2 text-[10px] font-semibold uppercase">
+        {t('builder.abilities')}
+      </div>
       <div className="flex flex-wrap items-center justify-center gap-2">
         {ownAbilities.map((ability) => {
           const isReplaced = replacedAbilityIndex === ability.index;
           const isActive = activeAbilityIndex === ability.index;
+          const dbAbility = getDbAbility(ability);
+          const ownName = pickLocalizedText(ability.name, dbAbility?.name_de, locale);
           const displayName =
-            isReplaced && selectedReplacement ? selectedReplacement.name : ability.name;
+            isReplaced && selectedReplacement
+              ? localizedName(selectedReplacement, locale)
+              : ownName;
           const icon =
             isReplaced && selectedReplacement?.image_path
               ? `/images${selectedReplacement.image_path}`
@@ -122,22 +133,40 @@ export function AbilityBar({
                   <div className="flex items-center justify-between">
                     <div className="text-foreground text-xs font-semibold">{displayName}</div>
                     {energyCost != null && energyCost > 0 && (
-                      <div className="text-accent text-[10px] font-medium">{energyCost} Energy</div>
+                      <div className="text-accent text-[10px] font-medium">
+                        {energyCost} {t('stats.energy')}
+                      </div>
                     )}
                   </div>
                   {isReplaced && (
                     <div className="text-danger mt-0.5 text-[10px]">
-                      Replaced (was: {ability.name})
+                      {t('builder.replacedWas', { name: ownName })}
                     </div>
                   )}
                   {ability.description && !isReplaced && (
                     <div className="text-muted mt-0.5 text-[10px] leading-relaxed break-words whitespace-normal">
-                      <DamageTypeInlineText text={ability.description} />
+                      <DamageTypeInlineText
+                        text={
+                          pickLocalizedText(
+                            ability.description,
+                            dbAbility?.description_de,
+                            locale,
+                          ) ?? ''
+                        }
+                      />
                     </div>
                   )}
                   {isReplaced && selectedReplacement?.description && (
                     <div className="text-muted mt-0.5 text-[10px] leading-relaxed break-words whitespace-normal">
-                      <DamageTypeInlineText text={selectedReplacement.description} />
+                      <DamageTypeInlineText
+                        text={
+                          pickLocalizedText(
+                            selectedReplacement.description,
+                            selectedReplacement.description_de,
+                            locale,
+                          ) ?? ''
+                        }
+                      />
                     </div>
                   )}
                 </>
@@ -189,7 +218,7 @@ export function AbilityBar({
             onClick={handleRemoveHelminth}
             className="border-danger/30 text-danger hover:bg-danger/10 rounded-ui ml-2 border px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-[10px] transition-[color,background-color,border-color] duration-200"
           >
-            Reset
+            {t('common.reset')}
           </button>
         )}
       </div>

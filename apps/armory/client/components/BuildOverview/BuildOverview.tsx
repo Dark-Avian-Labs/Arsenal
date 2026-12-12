@@ -7,6 +7,7 @@ import {
 } from '@dark-avian-labs/ui';
 import { apiFetch } from '@dark-avian-labs/ui';
 import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { buildEditPath, buildReadOnlyPath } from '../../app/paths';
@@ -71,6 +72,7 @@ export function BuildOverview({
   ownerUserSlug,
   favoritesMode = false,
 }: BuildOverviewProps = {}) {
+  const { t } = useTranslation();
   const slug = ownerUserSlug?.trim() ?? ownerUserId?.trim() ?? '';
   const viewingUserBuilds = !favoritesMode && slug.length > 0;
   const ownDataEnabled = !favoritesMode && !viewingUserBuilds;
@@ -152,7 +154,7 @@ export function BuildOverview({
           : `/api/users/${encodeURIComponent(slug)}/builds?limit=500`;
         const res = await apiFetch(url);
         if (!res.ok) {
-          const message = await readApiErrorMessage(res, 'Failed to load builds');
+          const message = await readApiErrorMessage(res, t('builds.loadFailed'));
           if (alive) {
             setUserBuilds([]);
             setUserLoadouts([]);
@@ -195,7 +197,7 @@ export function BuildOverview({
           setUserBuilds([]);
           setUserLoadouts([]);
           setOwnerUsername(null);
-          setUserBuildsError(error instanceof Error ? error.message : 'Failed to load builds');
+          setUserBuildsError(error instanceof Error ? error.message : t('builds.loadFailed'));
         }
       } finally {
         if (alive) setUserBuildsLoading(false);
@@ -274,7 +276,7 @@ export function BuildOverview({
       setNewLoadoutName('');
       setShowNewLoadout(false);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to create loadout';
+      const message = error instanceof Error ? error.message : t('loadouts.createFailed');
       console.error('Failed to create loadout', error);
       setNewLoadoutError(message);
     }
@@ -309,13 +311,13 @@ export function BuildOverview({
     try {
       const slotType = getSlotTypeForBuild(linkingBuild, equipmentLookup);
       if (!slotType) {
-        setActionError('This build type is not supported in loadouts yet.');
+        setActionError(t('loadouts.unsupportedType'));
         return;
       }
       await linkBuild(loadoutId, linkingBuild.id, slotType);
       setLinkingBuild(null);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to link build to loadout';
+      const message = error instanceof Error ? error.message : t('loadouts.linkFailed');
       console.error('Failed to link build to loadout', error);
       setActionError(message);
     }
@@ -327,14 +329,13 @@ export function BuildOverview({
     try {
       const slotType = getSlotTypeForBuild(build, equipmentLookup);
       if (!slotType) {
-        setActionError('This build type is not supported in loadouts yet.');
+        setActionError(t('loadouts.unsupportedType'));
         return;
       }
       await linkBuild(linkingLoadout.id, build.id, slotType);
       setLinkingLoadout(null);
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Failed to link build to loadout slot';
+      const message = error instanceof Error ? error.message : t('loadouts.linkSlotFailed');
       console.error('Failed to link build to loadout slot', error);
       setActionError(message);
     }
@@ -363,7 +364,7 @@ export function BuildOverview({
     return (
       <div className="mx-auto max-w-[2000px]">
         <div className="glass-shell flex h-64 items-center justify-center">
-          <p className="text-muted">Loading builds...</p>
+          <p className="text-muted">{t('builds.loading')}</p>
         </div>
       </div>
     );
@@ -375,13 +376,13 @@ export function BuildOverview({
       {listError ? <LoadErrorBanner message={listError} /> : null}
       <ConfirmModal
         open={pendingDelete !== null}
-        title={pendingDelete?.kind === 'loadout' ? 'Delete loadout' : 'Delete build'}
+        title={pendingDelete?.kind === 'loadout' ? t('loadouts.delete') : t('builds.delete')}
         message={
           pendingDelete
-            ? `Delete "${pendingDelete.name}"? This cannot be undone.`
-            : 'Delete this item?'
+            ? t('builds.deleteConfirm', { name: pendingDelete.name })
+            : t('builds.deleteItemConfirm')
         }
-        confirmLabel="Delete"
+        confirmLabel={t('common.delete')}
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => {
           const target = pendingDelete;
@@ -392,7 +393,7 @@ export function BuildOverview({
               ? deleteLoadout(target.id)
               : Promise.resolve(deleteBuild(target.id));
           void run.catch((error: unknown) => {
-            const message = error instanceof Error ? error.message : 'Failed to delete';
+            const message = error instanceof Error ? error.message : t('builds.deleteFailed');
             console.error('Failed to delete', error);
             setActionError(message);
           });
@@ -400,13 +401,13 @@ export function BuildOverview({
       />
       {favoritesMode && (
         <div className="glass-shell px-4 py-3 sm:px-5">
-          <h1 className="display-title text-foreground text-2xl">Favorites</h1>
+          <h1 className="display-title text-foreground text-2xl">{t('nav.favorites')}</h1>
         </div>
       )}
       {viewingUserBuilds && (
         <div className="glass-shell px-4 py-3 sm:px-5">
           <h1 className="display-title text-foreground text-2xl">
-            {ownerUsername ? `Builds by ${ownerUsername}` : 'Public builds'}
+            {ownerUsername ? t('builds.byUser', { ownerUsername }) : t('builds.public')}
           </h1>
         </div>
       )}
@@ -416,7 +417,7 @@ export function BuildOverview({
             <div className="glass-shell overflow-hidden">
               <div className="border-glass-divider bg-glass-hover/50 flex items-center justify-between border-b px-4 py-2.5">
                 <h2 className="text-muted text-sm font-semibold tracking-wider uppercase">
-                  Public loadouts
+                  {t('loadouts.public')}
                   <span className="text-muted/60 ml-2 text-xs font-normal">
                     ({userLoadouts.length})
                   </span>
@@ -447,7 +448,7 @@ export function BuildOverview({
             <div className="glass-shell overflow-hidden">
               <div className="border-glass-divider bg-glass-hover/50 flex items-center justify-between border-b px-4 py-2.5">
                 <h2 className="text-muted text-sm font-semibold tracking-wider uppercase">
-                  Loadouts
+                  {t('loadouts.title')}
                   <span className="text-muted/60 ml-2 text-xs font-normal">
                     ({loadouts.length})
                   </span>
@@ -476,9 +477,7 @@ export function BuildOverview({
                         await unlinkBuild(loadout.id, slotType);
                       } catch (error) {
                         const message =
-                          error instanceof Error
-                            ? error.message
-                            : 'Failed to unlink build from loadout';
+                          error instanceof Error ? error.message : t('loadouts.unlinkFailed');
                         console.error('Failed to unlink build from loadout', error);
                         setActionError(message);
                       }
@@ -496,15 +495,13 @@ export function BuildOverview({
             <div className="glass-shell flex h-64 flex-col items-center justify-center gap-4">
               <p className="text-muted text-lg">
                 {favoritesMode
-                  ? 'No favorites yet'
+                  ? t('builds.noFavorites')
                   : viewingUserBuilds
-                    ? 'No public builds'
-                    : 'No builds yet'}
+                    ? t('builds.noPublic')
+                    : t('builds.none')}
               </p>
               {!viewingUserBuilds && !favoritesMode && (
-                <p className="text-muted text-sm">
-                  Click "Add Build" in the header to create your first build.
-                </p>
+                <p className="text-muted text-sm">{t('builds.noneHint')}</p>
               )}
             </div>
           ) : (
@@ -551,7 +548,7 @@ export function BuildOverview({
         {!viewingUserBuilds && !favoritesMode && (
           <div className="hidden w-80 shrink-0 space-y-4 lg:block">
             <div className="glass-surface p-4">
-              <h3 className="text-foreground mb-3 text-sm font-semibold">Loadouts</h3>
+              <h3 className="text-foreground mb-3 text-sm font-semibold">{t('loadouts.title')}</h3>
               {showNewLoadout ? (
                 <div className="space-y-2">
                   <div className="flex gap-2">
@@ -562,7 +559,7 @@ export function BuildOverview({
                         setNewLoadoutName(e.target.value);
                         if (newLoadoutError) setNewLoadoutError(null);
                       }}
-                      placeholder="Loadout name..."
+                      placeholder={t('loadouts.namePlaceholder')}
                       className="form-input flex-1 text-xs"
                       autoFocus
                       onKeyDown={(e) => {
@@ -577,7 +574,7 @@ export function BuildOverview({
                         void handleCreateLoadout();
                       }}
                     >
-                      Create
+                      {t('common.create')}
                     </button>
                     <button
                       className="btn btn-secondary btn-sm"
@@ -586,7 +583,7 @@ export function BuildOverview({
                         setNewLoadoutError(null);
                       }}
                     >
-                      Cancel
+                      {t('common.cancel')}
                     </button>
                   </div>
                   {newLoadoutError ? (
@@ -601,13 +598,13 @@ export function BuildOverview({
                     setNewLoadoutError(null);
                   }}
                 >
-                  + New Loadout
+                  {t('loadouts.new')}
                 </button>
               )}
             </div>
 
             <div className="glass-surface flex h-48 items-center justify-center">
-              <p className="text-muted/50 text-sm">Select a build to view details</p>
+              <p className="text-muted/50 text-sm">{t('builds.selectForDetails')}</p>
             </div>
           </div>
         )}
@@ -628,7 +625,7 @@ export function BuildOverview({
               type="button"
               className="text-muted hover:text-foreground flex items-center justify-center p-1"
               onClick={() => setLinkingBuild(null)}
-              aria-label="Close"
+              aria-label={t('common.close')}
             >
               <MaterialSymbol name="close" style={{ fontSize: 22 }} />
             </button>
@@ -643,7 +640,9 @@ export function BuildOverview({
                 className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui flex w-full items-center justify-between border px-[var(--pad-menu-x)] py-[var(--pad-menu-y)] text-left text-sm transition-[color,background-color,border-color] duration-200"
               >
                 <span>{loadout.name}</span>
-                <span className="text-muted/50 text-xs">{loadout.builds.length} builds</span>
+                <span className="text-muted/50 text-xs">
+                  {loadout.builds.length} {t('loadouts.buildsSuffix')}
+                </span>
               </button>
             ))}
           </div>
@@ -665,16 +664,13 @@ export function BuildOverview({
               type="button"
               className="text-muted hover:text-foreground flex items-center justify-center p-1"
               onClick={() => setLinkingLoadout(null)}
-              aria-label="Close add build dialog"
+              aria-label={t('loadouts.closeAddBuild')}
             >
               <MaterialSymbol name="close" style={{ fontSize: 22 }} />
             </button>
           </div>
           {loadoutCompatibleBuilds.length === 0 ? (
-            <p className="text-muted text-sm">
-              No compatible builds available. This loadout already has all supported categories
-              filled.
-            </p>
+            <p className="text-muted text-sm">{t('loadouts.noCompatible')}</p>
           ) : (
             <div className="space-y-2">
               {loadoutCompatibleBuilds.map((build) => (
@@ -721,6 +717,7 @@ function BuildRow({
   hasLoadouts: boolean;
   showManagementActions?: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <div
       className="group hover:bg-glass-hover flex cursor-pointer items-center gap-5 px-4 py-5 transition-[background-color,color] duration-200"
@@ -772,8 +769,8 @@ function BuildRow({
                 e.stopPropagation();
                 onLink();
               }}
-              title="Link to loadout"
-              aria-label="Link build to loadout"
+              title={t('loadouts.linkTo')}
+              aria-label={t('loadouts.linkBuild')}
             >
               <MaterialSymbol name="add_link" style={{ fontSize: 18 }} />
             </button>
@@ -785,8 +782,8 @@ function BuildRow({
                 e.stopPropagation();
                 onUnfavorite();
               }}
-              title="Remove from favorites"
-              aria-label="Remove from favorites"
+              title={t('favorites.remove')}
+              aria-label={t('favorites.remove')}
             >
               <MaterialSymbol name="favorite" filled style={{ fontSize: 18 }} />
             </button>
@@ -797,7 +794,7 @@ function BuildRow({
                 e.stopPropagation();
                 onDelete();
               }}
-              aria-label="Delete build"
+              aria-label={t('builds.delete')}
             >
               <MaterialSymbol name="close" style={{ fontSize: 18 }} />
             </button>
@@ -836,6 +833,7 @@ function LoadoutRow({
   onAddBuild: () => void;
   readOnly?: boolean;
 }) {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
@@ -859,7 +857,7 @@ function LoadoutRow({
       try {
         await updateLoadout(loadout.id, { visibility: next });
       } catch (e) {
-        setRowError(e instanceof Error ? e.message : 'Failed to update loadout');
+        setRowError(e instanceof Error ? e.message : t('loadouts.updateFailed'));
       } finally {
         setPublicBusy(false);
       }
@@ -870,7 +868,7 @@ function LoadoutRow({
       try {
         await updateLoadout(loadout.id, { visibility: 'public' });
       } catch (e) {
-        setRowError(e instanceof Error ? e.message : 'Failed to update loadout');
+        setRowError(e instanceof Error ? e.message : t('loadouts.updateFailed'));
       } finally {
         setPublicBusy(false);
       }
@@ -888,7 +886,7 @@ function LoadoutRow({
       await refreshBuilds();
       setPublishOpen(false);
     } catch (e) {
-      setPublishError(e instanceof Error ? e.message : 'Failed to publish loadout');
+      setPublishError(e instanceof Error ? e.message : t('loadouts.publishFailed'));
     } finally {
       setPublicBusy(false);
     }
@@ -933,7 +931,9 @@ function LoadoutRow({
         </span>
         <div className="min-w-0 flex-1">
           <span className="text-foreground text-sm font-medium">{loadout.name}</span>
-          <span className="text-muted/50 ml-2 text-xs">{loadout.builds.length} builds</span>
+          <span className="text-muted/50 ml-2 text-xs">
+            {loadout.builds.length} {t('loadouts.buildsSuffix')}
+          </span>
         </div>
         {!readOnly ? (
           <>
@@ -951,7 +951,7 @@ function LoadoutRow({
                   void handleVisibilityChange(v as BuildVisibility);
                 }}
                 disabled={publicBusy}
-                buttonAriaLabel="Loadout visibility"
+                buttonAriaLabel={t('loadouts.visibility')}
                 preserveOrder
               />
             </div>
@@ -960,14 +960,16 @@ function LoadoutRow({
                 className="text-muted/40 hover:bg-danger/10 hover:text-danger rounded-ui p-1.5 text-xs"
                 type="button"
                 onClick={onDelete}
-                aria-label="Delete loadout"
+                aria-label={t('loadouts.delete')}
               >
                 <MaterialSymbol name="close" style={{ fontSize: 18 }} />
               </button>
             </div>
           </>
         ) : (
-          <span className="text-success text-[10px] font-semibold uppercase">Public</span>
+          <span className="text-success text-[10px] font-semibold uppercase">
+            {t('visibility.public')}
+          </span>
         )}
       </div>
 
@@ -979,7 +981,7 @@ function LoadoutRow({
             </div>
           ) : null}
           {linkedBuildRows.length === 0 ? (
-            <div className="text-muted/40 py-2 text-xs">No builds added yet.</div>
+            <div className="text-muted/40 py-2 text-xs">{t('loadouts.noBuilds')}</div>
           ) : (
             linkedBuildRows.map(({ build, slotType }) => {
               const slotLabel = getLoadoutSlotDisplayLabel(build, slotType, equipmentLookup);
@@ -1020,7 +1022,7 @@ function LoadoutRow({
                       type="button"
                       onClick={() => onUnlink(slotType)}
                       className="text-muted/40 hover:text-danger opacity-0 transition-opacity group-hover:opacity-100"
-                      aria-label={`Unlink ${slotLabel}`}
+                      aria-label={t('loadouts.unlinkSlot', { slotLabel })}
                     >
                       <MaterialSymbol name="close" style={{ fontSize: 16 }} />
                     </button>
@@ -1040,14 +1042,16 @@ function LoadoutRow({
                 }}
                 className="text-accent hover:bg-accent/10 rounded-ui-sm px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-xs"
               >
-                {loadout.description?.trim() ? 'Edit description' : 'Add description'}
+                {loadout.description?.trim()
+                  ? t('loadouts.editDescription')
+                  : t('loadouts.addDescription')}
               </button>
               <button
                 type="button"
                 onClick={onAddBuild}
                 className="text-accent hover:bg-accent/10 rounded-ui-sm px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-xs"
               >
-                + Add Build
+                {t('loadouts.addBuild')}
               </button>
             </div>
           ) : null}
@@ -1064,17 +1068,15 @@ function LoadoutRow({
           ariaLabelledBy="loadout-description-title"
         >
           <h3 id="loadout-description-title" className="text-foreground mb-2 text-sm font-semibold">
-            Loadout description
+            {t('loadouts.description')}
           </h3>
-          <p className="text-muted mb-3 text-xs">
-            Plain text only. URLs will become links when someone views this loadout.
-          </p>
+          <p className="text-muted mb-3 text-xs">{t('loadouts.descriptionHint')}</p>
           <textarea
             value={descriptionDraft}
             onChange={(e) => setDescriptionDraft(e.target.value)}
             className="border-glass-border bg-glass/40 text-foreground placeholder:text-muted/50 focus:border-accent/50 rounded-ui mb-3 min-h-[8rem] w-full resize-y border px-[var(--pad-field-x)] py-[var(--pad-field-y)] text-sm outline-none"
-            placeholder="Notes for this loadout…"
-            aria-label="Loadout description"
+            placeholder={t('loadouts.descriptionPlaceholder')}
+            aria-label={t('loadouts.description')}
             disabled={descriptionBusy}
           />
           {descriptionError ? (
@@ -1089,7 +1091,7 @@ function LoadoutRow({
               disabled={descriptionBusy}
               onClick={() => setDescriptionModalOpen(false)}
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="button"
@@ -1103,14 +1105,14 @@ function LoadoutRow({
                     await updateLoadout(loadout.id, { description: descriptionDraft });
                     setDescriptionModalOpen(false);
                   } catch (e) {
-                    setDescriptionError(e instanceof Error ? e.message : 'Failed to save');
+                    setDescriptionError(e instanceof Error ? e.message : t('common.saveFailed'));
                   } finally {
                     setDescriptionBusy(false);
                   }
                 })();
               }}
             >
-              {descriptionBusy ? 'Saving…' : 'Save'}
+              {descriptionBusy ? t('common.saving') : t('common.save')}
             </button>
           </div>
         </Modal>
@@ -1126,12 +1128,9 @@ function LoadoutRow({
           ariaLabelledBy="publish-loadout-title"
         >
           <h3 id="publish-loadout-title" className="text-foreground mb-2 text-sm font-semibold">
-            Publish this loadout?
+            {t('loadouts.publishTitle')}
           </h3>
-          <p className="text-muted mb-3 text-xs">
-            All builds in a public loadout must be public or unlisted so others can open them for
-            stats. These linked builds are still private:
-          </p>
+          <p className="text-muted mb-3 text-xs">{t('loadouts.publishBody')}</p>
           <ul className="text-foreground mb-4 list-inside list-disc text-xs">
             {privateLinkedBuilds.map((b) => (
               <li key={b.id}>{b.name}</li>
@@ -1149,7 +1148,7 @@ function LoadoutRow({
               disabled={publicBusy}
               onClick={() => setPublishOpen(false)}
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="button"
@@ -1157,7 +1156,7 @@ function LoadoutRow({
               disabled={publicBusy}
               onClick={() => void handlePublishConfirm()}
             >
-              {publicBusy ? 'Publishing…' : 'Make all builds public and publish'}
+              {publicBusy ? t('loadouts.publishing') : t('loadouts.publishAll')}
             </button>
           </div>
         </Modal>

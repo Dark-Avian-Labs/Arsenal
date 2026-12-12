@@ -1,5 +1,6 @@
 import { Modal } from '@dark-avian-labs/ui';
 import { memo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 type BuildSaveModalProps = {
   open: boolean;
@@ -24,6 +25,7 @@ export const BuildSaveModal = memo(function BuildSaveModal({
   onClose,
   onConfirm,
 }: BuildSaveModalProps) {
+  const { t } = useTranslation();
   if (!open) return null;
 
   return (
@@ -46,7 +48,7 @@ export const BuildSaveModal = memo(function BuildSaveModal({
         htmlFor="save-build-name"
         className="text-muted mb-2 block text-xs tracking-[0.18em] uppercase"
       >
-        Build Name
+        {t('builder.buildName')}
       </label>
       <input
         id="save-build-name"
@@ -63,7 +65,7 @@ export const BuildSaveModal = memo(function BuildSaveModal({
       />
       <div className="flex justify-end gap-2">
         <button className="btn btn-secondary" onClick={onClose} type="button">
-          Cancel
+          {t('common.cancel')}
         </button>
         <button className="btn btn-accent" onClick={onConfirm} type="button">
           {confirmLabel}

@@ -1,5 +1,6 @@
 import { apiFetch } from '@dark-avian-labs/ui';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { buildLoadoutPath } from '../../app/paths';
@@ -12,6 +13,7 @@ type LoadoutRow = {
 };
 
 export function BuildLoadoutsPanel({ buildId }: { buildId: string }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [loadouts, setLoadouts] = useState<LoadoutRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -23,7 +25,7 @@ export function BuildLoadoutsPanel({ buildId }: { buildId: string }) {
       try {
         const res = await apiFetch(`/api/builds/${buildId}/loadouts`);
         if (!res.ok) {
-          throw new Error('Could not load loadouts. Please try again.');
+          throw new Error(t('loadouts.listLoadFailed'));
         }
         const body = (await res.json()) as { loadouts?: LoadoutRow[] };
         if (!alive) return;
@@ -31,7 +33,7 @@ export function BuildLoadoutsPanel({ buildId }: { buildId: string }) {
         setError(null);
       } catch (e) {
         if (!alive) return;
-        setError(e instanceof Error ? e.message : 'Could not load loadouts. Please try again.');
+        setError(e instanceof Error ? e.message : t('loadouts.listLoadFailed'));
       } finally {
         if (alive) setLoading(false);
       }
@@ -46,7 +48,7 @@ export function BuildLoadoutsPanel({ buildId }: { buildId: string }) {
 
   return (
     <div className="glass-shell p-4">
-      <h3 className="text-foreground mb-3 text-sm font-semibold">Loadouts</h3>
+      <h3 className="text-foreground mb-3 text-sm font-semibold">{t('loadouts.title')}</h3>
       {error ? <p className="text-danger text-sm">{error}</p> : null}
       <ul className="space-y-2">
         {loadouts.map((l) => (
@@ -61,7 +63,7 @@ export function BuildLoadoutsPanel({ buildId }: { buildId: string }) {
                 <span className="text-muted ml-2 text-xs">({l.owner_username})</span>
               ) : null}
               {l.is_own ? (
-                <span className="text-accent ml-2 text-xs font-semibold">Yours</span>
+                <span className="text-accent ml-2 text-xs font-semibold">{t('catalog.yours')}</span>
               ) : null}
             </button>
           </li>

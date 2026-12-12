@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 import type { ValenceBonus, ValenceDamageType } from '../../types/warframe';
 import { VALENCE_DAMAGE_TYPES } from '../../types/warframe';
 import { getElementColor } from '../../utils/elements';
@@ -28,6 +30,7 @@ interface ValenceBonusPanelProps {
 }
 
 export function ValenceBonusPanel({ value, onChange, readOnly = false }: ValenceBonusPanelProps) {
+  const { t } = useTranslation();
   const selectElement = (element: ValenceDamageType) => {
     onChange({
       element,
@@ -42,10 +45,10 @@ export function ValenceBonusPanel({ value, onChange, readOnly = false }: Valence
 
   return (
     <div className="glass-panel p-4">
-      <h3 className="text-muted text-sm font-semibold tracking-wider uppercase">Valence bonus</h3>
-      <p className="text-muted/80 mt-1 text-[10px] leading-snug">
-        Treated as weapon base damage for mod scaling.
-      </p>
+      <h3 className="text-muted text-sm font-semibold tracking-wider uppercase">
+        {t('builder.valenceBonus')}
+      </h3>
+      <p className="text-muted/80 mt-1 text-[10px] leading-snug">{t('builder.valenceHint')}</p>
 
       <div className="mt-3 flex flex-nowrap justify-center gap-0.5 overflow-x-auto pb-0.5">
         {VALENCE_DAMAGE_TYPES.map((el) => {
@@ -84,7 +87,7 @@ export function ValenceBonusPanel({ value, onChange, readOnly = false }: Valence
 
       <div className="mt-3 space-y-1.5">
         <div className="flex items-center justify-between text-[10px] uppercase">
-          <span className="text-muted">Bonus amount</span>
+          <span className="text-muted">{t('builder.valenceAmount')}</span>
           <span className="text-foreground font-mono font-semibold tabular-nums">
             {value.percent}%
           </span>
@@ -98,7 +101,7 @@ export function ValenceBonusPanel({ value, onChange, readOnly = false }: Valence
           disabled={readOnly}
           onChange={(e) => setPercent(Number(e.target.value))}
           className="accent-accent h-2 w-full cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
-          aria-label="Valence bonus percent"
+          aria-label={t('builder.valencePercent')}
         />
       </div>
     </div>

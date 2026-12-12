@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 import type { Weapon, ModSlot, ValenceBonus } from '../../types/warframe';
 import { calculateBuildDamage, formatDamage } from '../../utils/damage';
 import { getElementColor } from '../../utils/elements';
@@ -28,6 +30,7 @@ interface ElementOutputProps {
 }
 
 export function ElementOutput({ weapon, slots, valenceBonus }: ElementOutputProps) {
+  const { t } = useTranslation();
   const { totalDamage, damageBreakdown } = calculateBuildDamage(
     weapon,
     slots,
@@ -44,7 +47,9 @@ export function ElementOutput({ weapon, slots, valenceBonus }: ElementOutputProp
   return (
     <div className="glass-panel p-4">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-muted text-sm font-semibold tracking-wider uppercase">Damage Output</h3>
+        <h3 className="text-muted text-sm font-semibold tracking-wider uppercase">
+          {t('builder.damageOutput')}
+        </h3>
         <span className="text-foreground text-sm font-bold">{formatDamage(totalDamage)}</span>
       </div>
 

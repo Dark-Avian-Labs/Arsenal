@@ -1,8 +1,11 @@
+import { useLocale } from '@dark-avian-labs/ui';
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useApi } from '../../hooks/useApi';
 import type { EquipmentType } from '../../types/warframe';
 import { getMaxRank, getArcaneDescription } from '../../utils/arcaneUtils';
+import { localizedName, matchesLocalizedName } from '../../utils/localizedText';
 import { DamageTypeInlineText } from '../DamageTypeInlineText';
 import { GlassTooltip } from '../GlassTooltip';
 import { ArcaneCardPreview } from '../ModCard/ArcaneCardPreview';
@@ -26,13 +29,14 @@ export function ArcanePickerPanel({
   onRemove,
   onClose,
 }: ArcanePickerPanelProps) {
+  const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const { data, loading } = useApi<{ items: Arcane[] }>(
     `/api/arcanes?equipment_type=${encodeURIComponent(equipmentType)}`,
   );
   const arcanes = data?.items || [];
 
-  const filtered = arcanes.filter((a) => a.name.toLowerCase().includes(search.toLowerCase()));
+  const filtered = arcanes.filter((a) => matchesLocalizedName(a, search));
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const [cardScale, setCardScale] = useState<number>(0);
@@ -60,10 +64,10 @@ export function ArcanePickerPanel({
     <div className="mod-builder-side-panel flex min-h-0 flex-col">
       <div className="mb-3 flex items-center justify-between">
         <div>
-          <h2 className="text-foreground text-lg font-semibold">Arcanes</h2>
+          <h2 className="text-foreground text-lg font-semibold">{t('builder.arcanes')}</h2>
           {currentArcaneName && (
             <p className="text-muted text-xs">
-              Current: <span className="text-accent">{currentArcaneName}</span>
+              {t('builder.current')} <span className="text-accent">{currentArcaneName}</span>
             </p>
           )}
         </div>
@@ -71,7 +75,7 @@ export function ArcanePickerPanel({
           onClick={onClose}
           className="border-glass-border text-muted hover:bg-glass-hover hover:text-foreground rounded-ui border px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-xs transition-[color,background-color,border-color] duration-200"
         >
-          Back to Mods
+          {t('builder.backToMods')}
         </button>
       </div>
 
@@ -80,20 +84,22 @@ export function ArcanePickerPanel({
         name="search"
         type="search"
         autoComplete="off"
-        aria-label="Search arcanes"
-        placeholder="Search arcanes..."
+        aria-label={t('builder.searchArcanes')}
+        placeholder={t('builder.searchArcanesPlaceholder')}
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         className="form-input mb-3"
         autoFocus
       />
 
-      <div className="text-muted mb-2 text-xs">{filtered.length} arcanes available</div>
+      <div className="text-muted mb-2 text-xs">
+        {filtered.length} {t('builder.arcanesAvailable')}
+      </div>
 
       <div ref={scrollRef} className="custom-scroll max-h-[calc(100vh-420px)] overflow-y-auto">
-        {loading && <p className="text-muted text-sm">Loading arcanes…</p>}
+        {loading && <p className="text-muted text-sm">{t('builder.loadingArcanes')}</p>}
         {!loading && filtered.length === 0 && (
-          <p className="text-muted text-sm">No arcanes match the search.</p>
+          <p className="text-muted text-sm">{t('builder.noArcanes')}</p>
         )}
         <div className="grid grid-cols-4">
           {cardScale > 0 && !loading && filtered.length > 0 && (
@@ -126,7 +132,7 @@ export function ArcanePickerPanel({
                     layout={{ ...DEFAULT_ARCANE_LAYOUT, scale: cardScale }}
                     rarity="empty"
                     arcaneArt=""
-                    arcaneName="Remove"
+                    arcaneName={t('common.remove')}
                     rank={0}
                     maxRank={0}
                   />
@@ -157,7 +163,8 @@ function ArcanePickerCard({
   scale: number;
   onClick: () => void;
 }) {
-  const desc = getArcaneDescription(arcane);
+  const locale = useLocale();
+  const desc = getArcaneDescription(arcane, undefined, locale);
   const cardRef = useRef<HTMLDivElement>(null);
   const maxRank = getMaxRank(arcane);
 
@@ -181,7 +188,9 @@ function ArcanePickerCard({
 
   const tooltipContent = desc ? (
     <>
-      <div className="text-foreground mb-1 text-xs font-semibold">{arcane.name}</div>
+      <div className="text-foreground mb-1 text-xs font-semibold">
+        {localizedName(arcane, locale)}
+      </div>
       <div className="text-muted text-[10px] leading-tight">
         <DamageTypeInlineText text={desc} iconSize={12} />
       </div>
@@ -202,7 +211,7 @@ function ArcanePickerCard({
           layout={{ ...DEFAULT_ARCANE_LAYOUT, scale }}
           rarity={normalizeArcaneRarity(arcane.rarity)}
           arcaneArt={arcane.image_path ? `/images${arcane.image_path}` : ''}
-          arcaneName={arcane.name}
+          arcaneName={localizedName(arcane, locale)}
           rank={maxRank}
           maxRank={maxRank}
         />

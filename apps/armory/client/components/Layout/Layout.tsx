@@ -1,6 +1,7 @@
 import { useClerk, useUser } from '@clerk/react';
 import {
   DalAppNav,
+  LocaleSwitcher,
   MaterialSymbol,
   Menu,
   Modal,
@@ -22,6 +23,7 @@ import {
   useRef,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { APP_DISPLAY_NAME, APP_ID, APP_VERSION, LEGAL_PAGE_URL } from '../../app/config';
@@ -65,6 +67,7 @@ function getNavLinkClass(isActive: boolean): string {
 }
 
 export function Layout() {
+  const { t } = useTranslation();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [showAddBuild, setShowAddBuild] = useState(false);
@@ -97,7 +100,7 @@ export function Layout() {
 
   useEffect(() => {
     const handleUnauthorized = (): void => {
-      setSessionNotice('Your session expired. Please sign in again.');
+      setSessionNotice(t('session.expiredMessage'));
     };
     window.addEventListener(API_UNAUTHORIZED_EVENT, handleUnauthorized);
     return () => window.removeEventListener(API_UNAUTHORIZED_EVENT, handleUnauthorized);
@@ -197,7 +200,7 @@ export function Layout() {
     return (
       <div className="flex min-h-screen flex-col bg-[var(--color-bg-end)]">
         <a href="#main-content" className="skip-link">
-          Skip to main content
+          {t('layout.skipToContent')}
         </a>
         <main
           id="main-content"
@@ -206,13 +209,13 @@ export function Layout() {
         >
           {auth.status === 'error' ? (
             <div className="glass-panel mb-4 p-4" role="alert">
-              <p className="text-sm">Could not verify your session.</p>
+              <p className="text-sm">{t('session.verifyFailed')}</p>
               <button
                 type="button"
                 className="btn btn-secondary mt-3"
                 onClick={() => void refresh()}
               >
-                Retry
+                {t('common.retry')}
               </button>
             </div>
           ) : null}
@@ -229,7 +232,7 @@ export function Layout() {
   return (
     <div className="flex min-h-screen flex-col">
       <a href="#main-content" className="skip-link">
-        Skip to main content
+        {t('layout.skipToContent')}
       </a>
       <DalAppNav currentAppId={APP_ID} showSentinel={showSentinel} />
       <header className="relative z-30 min-h-14 px-6">
@@ -253,16 +256,12 @@ export function Layout() {
                 window.location.reload();
               }}
             >
-              <img
-                src={feathers}
-                alt="Dark Avian Labs feather mark"
-                className="brand-lockup__icon"
-              />
+              <img src={feathers} alt={t('layout.brandAlt')} className="brand-lockup__icon" />
               <span className="brand-lockup__title">{APP_DISPLAY_NAME}</span>
             </Link>
             <span
               className="text-muted font-mono text-[11px] leading-none"
-              title={`Client ${APP_VERSION}`}
+              title={t('layout.clientVersion', { version: APP_VERSION })}
             >
               v{APP_VERSION}
             </span>
@@ -278,14 +277,14 @@ export function Layout() {
                 className={({ isActive }) => getNavLinkClass(isActive)}
               >
                 <MaterialSymbol name="stacks" style={{ fontSize: 20 }} />
-                Builds
+                {t('nav.builds')}
               </NavLink>
               <NavLink
                 to={APP_PATHS.myBuilds}
                 className={({ isActive }) => getNavLinkClass(isActive)}
               >
                 <MaterialSymbol name="bookmark_stacks" style={{ fontSize: 20 }} />
-                My Builds
+                {t('nav.myBuilds')}
               </NavLink>
               {isLoggedIn ? (
                 <NavLink
@@ -293,7 +292,7 @@ export function Layout() {
                   className={({ isActive }) => getNavLinkClass(isActive)}
                 >
                   <MaterialSymbol name="favorite" style={{ fontSize: 20 }} />
-                  Favorites
+                  {t('nav.favorites')}
                 </NavLink>
               ) : null}
             </nav>
@@ -303,7 +302,7 @@ export function Layout() {
               onClick={() => setShowAddBuild(true)}
             >
               <MaterialSymbol name="note_stack_add" style={{ fontSize: 20 }} />
-              Add Build
+              {t('nav.addBuild')}
             </button>
 
             <button
@@ -328,7 +327,7 @@ export function Layout() {
                 aria-haspopup="menu"
                 aria-expanded={userMenuOpen}
                 aria-controls={userMenuOpen ? userMenuId : undefined}
-                aria-label="Open user menu"
+                aria-label={t('layout.userMenu')}
                 onClick={() => setUserMenuOpen((prev) => !prev)}
                 onKeyDown={(event) => {
                   if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
@@ -360,10 +359,11 @@ export function Layout() {
                             });
                           }}
                         >
-                          Profile
+                          {t('layout.profile')}
                         </button>
                         <div className="user-menu-divider" role="separator" />
                         <UiStyleSelector />
+                        <LocaleSwitcher />
                         <a
                           href={LEGAL_PAGE_URL}
                           className="user-menu-item"
@@ -371,7 +371,7 @@ export function Layout() {
                           target={LEGAL_PAGE_URL.startsWith('http') ? '_blank' : undefined}
                           rel={LEGAL_PAGE_URL.startsWith('http') ? 'noreferrer' : undefined}
                         >
-                          Legal
+                          {t('layout.legal')}
                         </a>
                         <AtragraphModsToggle />
                         {isAdmin ? (
@@ -381,7 +381,7 @@ export function Layout() {
                             role="menuitem"
                             onClick={() => setUserMenuOpen(false)}
                           >
-                            Admin
+                            {t('layout.admin')}
                           </Link>
                         ) : null}
                         <button
@@ -393,7 +393,7 @@ export function Layout() {
                             void clerk.signOut({ redirectUrl: APP_PATHS.home });
                           }}
                         >
-                          Sign out
+                          {t('layout.signOut')}
                         </button>
                       </>
                     ) : (
@@ -404,10 +404,11 @@ export function Layout() {
                           role="menuitem"
                           onClick={() => setUserMenuOpen(false)}
                         >
-                          Sign in
+                          {t('layout.signIn')}
                         </Link>
                         <div className="user-menu-divider" role="separator" />
                         <UiStyleSelector />
+                        <LocaleSwitcher />
                         <a
                           href={LEGAL_PAGE_URL}
                           className="user-menu-item"
@@ -415,7 +416,7 @@ export function Layout() {
                           target={LEGAL_PAGE_URL.startsWith('http') ? '_blank' : undefined}
                           rel={LEGAL_PAGE_URL.startsWith('http') ? 'noreferrer' : undefined}
                         >
-                          Legal
+                          {t('layout.legal')}
                         </a>
                         <AtragraphModsToggle />
                       </>
@@ -434,9 +435,9 @@ export function Layout() {
       >
         {auth.status === 'error' ? (
           <div className="glass-panel mb-4 p-4" role="alert">
-            <p className="text-sm">Could not verify your session.</p>
+            <p className="text-sm">{t('session.verifyFailed')}</p>
             <button type="button" className="btn btn-secondary mt-3" onClick={() => void refresh()}>
-              Retry
+              {t('common.retry')}
             </button>
           </div>
         ) : null}
@@ -462,6 +463,7 @@ export function Layout() {
 }
 
 function SessionExpiredModal({ message, onClose }: { message: string; onClose: () => void }) {
+  const { t } = useTranslation();
   return (
     <Modal
       open
@@ -471,15 +473,15 @@ function SessionExpiredModal({ message, onClose }: { message: string; onClose: (
     >
       <div className="space-y-4">
         <h2 id="armory-session-expired-title" className="text-foreground text-lg font-semibold">
-          Session expired
+          {t('session.expiredTitle')}
         </h2>
         <p className="text-muted text-sm">{message}</p>
         <div className="modal-actions">
           <Link to={APP_PATHS.signIn} className="btn btn-accent text-sm" onClick={onClose}>
-            Sign in
+            {t('layout.signIn')}
           </Link>
           <button type="button" className="btn btn-cancel text-sm" onClick={onClose}>
-            Dismiss
+            {t('common.dismiss')}
           </button>
         </div>
       </div>

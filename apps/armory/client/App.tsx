@@ -1,6 +1,7 @@
 import { ClerkProvider } from '@clerk/react';
 import { ui } from '@clerk/ui';
 import { AppShellProvider, AuthProvider } from '@dark-avian-labs/ui';
+import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 
 import {
@@ -13,6 +14,7 @@ import {
 import { APP_PATHS } from './app/paths';
 import { BuildStorageProvider } from './context/BuildStorageContext';
 import { CompareProvider } from './context/CompareContext';
+import { tr } from './i18n/tr';
 
 const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY?.trim() ?? '';
 
@@ -23,16 +25,17 @@ const shell = {
   clerkEnabled: publishableKey.length > 0,
   legalPageUrl: LEGAL_PAGE_URL,
   legalEntityName: LEGAL_ENTITY_NAME,
-  searchPlaceholder: 'Search equipment',
+  searchPlaceholder: tr('app.searchEquipment'),
   paths: APP_PATHS,
 };
 
 export function App() {
+  const { t } = useTranslation();
   if (!publishableKey) {
     return (
       <AppShellProvider value={shell}>
         <div className="flex min-h-screen items-center justify-center p-6 text-center" role="alert">
-          <p className="text-muted text-sm">Sign-in is not configured for this environment.</p>
+          <p className="text-muted text-sm">{t('auth.notConfigured')}</p>
         </div>
       </AppShellProvider>
     );

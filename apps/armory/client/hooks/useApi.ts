@@ -1,5 +1,6 @@
 import { apiFetch } from '@dark-avian-labs/ui';
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { readApiErrorMessage } from '../utils/apiError';
 
@@ -11,6 +12,7 @@ interface ApiState<T> {
 }
 
 export function useApi<T>(url: string | null): ApiState<T> {
+  const { t } = useTranslation();
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(() => Boolean(url));
   const [error, setError] = useState<string | null>(null);
@@ -32,9 +34,7 @@ export function useApi<T>(url: string | null): ApiState<T> {
     apiFetch(url, { signal: controller.signal, cache: 'no-store' })
       .then(async (res) => {
         if (!res.ok) {
-          throw new Error(
-            await readApiErrorMessage(res, 'Something went wrong. Please try again.'),
-          );
+          throw new Error(await readApiErrorMessage(res, t('errors.generic')));
         }
         return res.json();
       })
