@@ -4,6 +4,7 @@ import path from 'path';
 import {
   getAppPublicBaseUrl,
   loadAppEnv,
+  log,
   readPackageVersion,
   readReleaseVersion,
   readServerEnv,
@@ -132,7 +133,7 @@ function validateBaseProtocol(value: string | undefined): AllowedProtocol {
     return normalized as AllowedProtocol;
   }
 
-  console.warn(`Invalid BASE_PROTOCOL "${value}" provided; falling back to "https".`);
+  log('warn', 'Invalid BASE_PROTOCOL; falling back to https', { value });
   return 'https';
 }
 

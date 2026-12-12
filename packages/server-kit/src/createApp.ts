@@ -153,7 +153,8 @@ export function createApp(options: CreateAppOptions): AppBundle {
     const startedAt = Date.now();
     res.on('finish', () => {
       const status = res.statusCode;
-      if (status < 400) return;
+      // Signed-out probes (401) and unknown paths (404) are routine, so they are not logged.
+      if (status < 400 || status === 401 || status === 404) return;
       log(status >= 500 ? 'error' : 'warn', 'api_request', {
         requestId: getRequestId(res),
         method: req.method,

@@ -12,6 +12,7 @@ import {
 } from '@dark-avian-labs/warframe-catalog/server';
 import { Router, type Request, type Response } from 'express';
 
+import { armoryAdminLog } from '../adminLog.ts';
 import { bustCatalogResponseCache, sendCachedCatalogJson } from '../cache/catalogResponseCache.ts';
 import { getCachedModList } from '../cache/modListCache.ts';
 import { getCatalogDb, getUserDb } from '../db/connection.ts';
@@ -487,6 +488,14 @@ catalogRouter.patch(
       );
 
       bustCatalogResponseCache();
+      armoryAdminLog.record({
+        category: 'admin_change',
+        action: 'catalog.artifact_slots.update',
+        actorUserId: getClerkAuthState(req).userId,
+        target: uniqueName,
+        summary: `Artifact slots updated on ${table} ${uniqueName}; ${updatedBuilds} build(s) reconciled`,
+        details: { table, artifactSlots: body.artifact_slots, updatedBuilds },
+      });
       res.json({
         ok: true,
         unique_name: uniqueName,

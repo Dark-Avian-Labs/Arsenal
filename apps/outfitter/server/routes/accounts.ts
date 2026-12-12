@@ -2,6 +2,7 @@ import { requireAdmin, requireAuthApi, requireUserId } from '@dark-avian-labs/se
 import { Router } from 'express';
 
 import { accountIdSchema, accountNameSchema } from '../../shared/schemas.ts';
+import { outfitterAdminLog } from '../adminLog.ts';
 import { getAppDb } from '../db/appDb.ts';
 import * as q from '../db/queries.ts';
 import { asyncHandler, json, sendError } from '../http/handlers.ts';
@@ -93,10 +94,14 @@ adminRouter.get(
     json(res, q.catalogStatus(getAppDb()));
   }),
 );
+adminRouter.use('/logs', outfitterAdminLog.router());
 adminRouter.post(
   '/import-catalog',
-  asyncHandler((_req, res) => {
-    const summary = importCodexCatalog();
+  asyncHandler((req, res) => {
+    const summary = outfitterAdminLog.run(
+      { kind: 'catalog.manual_import', actorUserId: requireUserId(req) },
+      () => importCodexCatalog(),
+    );
     json(res, summary);
   }),
 );

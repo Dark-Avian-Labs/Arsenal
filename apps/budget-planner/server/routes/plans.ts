@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from 'express';
 
 import { computeMonthTotals } from '../../shared/dueThisMonth.ts';
 import { fieldErrors, planSchema } from '../../shared/schemas.ts';
+import { budgetAdminLog } from '../adminLog.ts';
 import type { MemberRole } from '../db/appSchema.ts';
 import { getAppDb } from '../db/connection.ts';
 import { listPlanEntries } from '../lib/planEntries.ts';
@@ -193,6 +194,13 @@ plansRouter.delete('/:planId', requirePlanAccess('owner'), (req: Request, res: R
     res.status(404).json({ error: 'Plan not found', code: 'not_found' });
     return;
   }
+  budgetAdminLog.record({
+    category: 'admin_change',
+    action: 'plan.delete',
+    actorUserId: req.appUser?.clerk_user_id ?? null,
+    target: `plan:${planId}`,
+    summary: 'Owner deleted the plan',
+  });
   res.status(204).end();
 });
 

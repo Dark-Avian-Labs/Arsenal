@@ -3,6 +3,7 @@ import os from 'node:os';
 
 import { log } from '@dark-avian-labs/server-kit';
 
+import { sentinelAdminLog } from '../adminLog.ts';
 import { SENTINEL_PM2_BRIDGE_INTERVAL_MS } from '../config.ts';
 import { notifyExitAlert } from '../metrics/alerts.ts';
 import { getMetricsDb } from '../metrics/db.ts';
@@ -196,8 +197,14 @@ export function startPm2Bridge(intervalMs = SENTINEL_PM2_BRIDGE_INTERVAL_MS): Pm
     inFlight = true;
     void pollOnce()
       .catch((err) => {
-        log('warn', 'pm2_bridge_poll_failed', {
-          error: err instanceof Error ? err.message : String(err),
+        const message = err instanceof Error ? err.message : String(err);
+        log('warn', 'pm2_bridge_poll_failed', { error: message });
+        sentinelAdminLog.record({
+          category: 'ops',
+          action: 'pm2.poll_failed',
+          level: 'warn',
+          summary: `PM2 bridge poll failed: ${message.slice(0, 300)}`,
+          dedupeKey: 'pm2.poll_failed',
         });
         try {
           writeHostSnapshot(Date.now());

@@ -1,4 +1,4 @@
-import { createDbSingleton } from '@dark-avian-labs/server-kit';
+import { createDbSingleton, log } from '@dark-avian-labs/server-kit';
 import type { SqliteDatabase } from '@dark-avian-labs/server-kit';
 
 import { WOR_CATALOG_DB_PATH, WOR_DB_PATH } from '../config.ts';
@@ -307,8 +307,12 @@ function repairDuplicateActiveAccounts(db: SqliteDatabase): boolean {
     }
   });
   transaction();
-  console.warn(
-    `[wor schema] Repaired duplicate active accounts for ${duplicates.length} user(s) before creating idx_game_accounts_single_active`,
+  log(
+    'warn',
+    'wor schema: repaired duplicate active accounts before creating idx_game_accounts_single_active',
+    {
+      users: duplicates.length,
+    },
   );
   return true;
 }

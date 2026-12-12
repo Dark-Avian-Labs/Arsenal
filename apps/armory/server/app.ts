@@ -1,9 +1,10 @@
 import path from 'path';
 
-import { createApp as createKitApp, log } from '@dark-avian-labs/server-kit';
+import { createApp as createKitApp, log, requireAdmin } from '@dark-avian-labs/server-kit';
 import type { SqliteDatabase } from '@dark-avian-labs/server-kit';
 import express from 'express';
 
+import { armoryAdminLog } from './adminLog.ts';
 import {
   APP_ID,
   APP_NAME,
@@ -101,6 +102,7 @@ export function createApp(options: CreateAppOptions = {}): AppBundle {
     },
   });
 
+  bundle.apiRouter.use('/admin/logs', requireAdmin, armoryAdminLog.router());
   bundle.apiRouter.use('/auth', authRouter);
   bundle.apiRouter.use(apiRouter);
   return { app: bundle.app };
