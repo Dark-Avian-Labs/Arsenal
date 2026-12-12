@@ -1,38 +1,35 @@
-import { openMemorySqlite, type SqliteDatabase } from '@dark-avian-labs/server-kit';
 import { stubClerkTestEnv, testRouteApp, withTestAuth } from '@dark-avian-labs/server-kit/testing';
+import type { Express } from 'express';
 import request from 'supertest';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { migrateActionsSchema } from './schema.ts';
-
-const state = vi.hoisted(() => ({ db: null as SqliteDatabase | null }));
-
-vi.mock('./db.ts', () => ({
-  getActionsDb: () => {
-    if (!state.db) throw new Error('Test DB not initialized');
-    return state.db;
-  },
-  closeActionsDb: () => {},
-}));
-
-import { actionsRouter } from './routes.ts';
 import { upsertRun } from './writer.ts';
 
 const auth = withTestAuth();
 const ROUTES = ['/api/actions/runs', '/api/actions/summary', '/api/actions/series', '/api/actions/sync'];
 
-function app() {
-  return testRouteApp({ auth, routes: { '/api/actions': actionsRouter }, locals: { appId: 'sentinel' } });
-}
+let actionsDb: typeof import('./db.ts');
+let app: Express;
+
+// Sentinel runs vitest with isolate: false; load fresh copies so the router and the test share one
+// in-memory actions DB (db.ts opens ':memory:' under NODE_ENV=test).
+beforeAll(async () => {
+  vi.resetModules();
+  actionsDb = await import('./db.ts');
+  const { actionsRouter } = await import('./routes.ts');
+  app = testRouteApp({ auth, routes: { '/api/actions': actionsRouter }, locals: { appId: 'sentinel' } });
+});
+
+afterAll(() => {
+  vi.resetModules();
+});
 
 describe('Sentinel actions routes requireAdmin gate', () => {
   beforeEach(() => {
     stubClerkTestEnv();
     auth.signOut();
-    state.db = openMemorySqlite();
-    migrateActionsSchema(state.db);
     const now = Date.now();
-    upsertRun(state.db, {
+    upsertRun(actionsDb.getActionsDb(), {
       owner: 'org',
       repo: 'Arsenal',
       runId: 1,
@@ -54,13 +51,12 @@ describe('Sentinel actions routes requireAdmin gate', () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
-    state.db?.close();
-    state.db = null;
+    actionsDb.closeActionsDb();
   });
 
   it('returns 401 for every route when signed out', async () => {
     for (const path of ROUTES) {
-      const res = await request(app()).get(path);
+      const res = await request(app).get(path);
       expect(res.status).toBe(401);
       expect(res.body).toEqual({ error: 'Unauthorized' });
     }
@@ -71,7 +67,7 @@ describe('Sentinel actions routes requireAdmin gate', () => {
     vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', '');
     vi.stubEnv('CLERK_SECRET_KEY', '');
     auth.asAdmin('sentinel');
-    const res = await request(app()).get('/api/actions/runs');
+    const res = await request(app).get('/api/actions/runs');
     expect(res.status).toBe(401);
   });
 
@@ -83,7 +79,7 @@ describe('Sentinel actions routes requireAdmin gate', () => {
     ]) {
       signIn();
       for (const path of ROUTES) {
-        const res = await request(app()).get(path);
+        const res = await request(app).get(path);
         expect(res.status).toBe(403);
         expect(res.body).toEqual({ error: 'Admin access required' });
       }
@@ -92,21 +88,21 @@ describe('Sentinel actions routes requireAdmin gate', () => {
 
   it('serves run data to a Sentinel admin and validates the range', async () => {
     auth.asAdmin('sentinel');
-    const listed = await request(app()).get('/api/actions/runs?range=24h');
+    const listed = await request(app).get('/api/actions/runs?range=24h');
     expect(listed.status).toBe(200);
     expect(listed.body.range).toBe('24h');
     expect(listed.body.runs).toEqual([expect.objectContaining({ owner: 'org', repo: 'Arsenal', status: 'success' })]);
 
-    const summary = await request(app()).get('/api/actions/summary');
+    const summary = await request(app).get('/api/actions/summary');
     expect(summary.status).toBe(200);
     expect(summary.body.range).toBe('24h');
 
-    const sync = await request(app()).get('/api/actions/sync');
+    const sync = await request(app).get('/api/actions/sync');
     expect(sync.status).toBe(200);
     expect(sync.body).toMatchObject({ bootstrapped: false, repos: [] });
 
     for (const path of ['/api/actions/runs', '/api/actions/summary', '/api/actions/series']) {
-      const bad = await request(app()).get(path + '?range=forever');
+      const bad = await request(app).get(path + '?range=forever');
       expect(bad.status).toBe(400);
       expect(bad.body).toEqual({ error: 'invalid range' });
     }

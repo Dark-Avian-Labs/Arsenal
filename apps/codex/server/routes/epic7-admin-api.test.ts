@@ -71,6 +71,7 @@ describeWithSqlite('Codex Epic7 admin base catalog CRUD', () => {
     harness = memorySqliteApp({
       auth,
       routes: { '/api/epic7': epic7ApiRouter },
+      locals: { appId: 'codex' },
       schema: createEpic7Schema,
     });
     dbState.db = harness.db;
@@ -112,7 +113,7 @@ describeWithSqlite('Codex Epic7 admin base catalog CRUD', () => {
           const req = request(harness.app)[method](path).set('Accept', 'application/json');
           const res = body ? await req.send(body) : await req;
           expect(res.status).toBe(403);
-          expect(res.body).toEqual({ error: 'Codex admin access required' });
+          expect(res.body).toEqual({ error: 'Admin access required' });
         }
       }
       expect(db().prepare('SELECT COUNT(*) AS n FROM base_heroes').get()).toEqual({ n: 0 });
