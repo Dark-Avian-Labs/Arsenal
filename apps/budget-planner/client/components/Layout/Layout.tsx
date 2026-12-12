@@ -140,7 +140,7 @@ function ClerkSessionMenu({ onClose }: { onClose: () => void }) {
           void clerk.signOut({ redirectUrl: APP_PATHS.home });
         }}
       >
-        {t('app.logout')}
+        {t('app.signOut')}
       </button>
     </>
   );

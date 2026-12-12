@@ -1,12 +1,10 @@
 {
   "app": {
-    "name": "BudgetPlanner",
     "loading": "Loading…",
     "signIn": "Sign in",
     "signOut": "Sign out",
     "profile": "Profile",
     "admin": "Admin",
-    "logout": "Logout",
     "userMenu": "Open user menu",
     "legal": "Legal",
     "theme": "Theme",
@@ -18,8 +16,6 @@
     "edit": "Edit",
     "delete": "Delete",
     "add": "Add",
-    "invite": "Invite",
-    "settings": "Settings",
     "copyLink": "Copy invite link",
     "copied": "Copied",
     "copyFailed": "Could not copy. Select the link and copy it manually.",
@@ -68,10 +64,7 @@
     "planName": "Plan name",
     "defaultName": "Household",
     "currency": "Currency",
-    "defaultPlan": "Default plan",
     "newEntry": "New entry",
-    "accounts": "Accounts",
-    "categories": "Categories",
     "addAccount": "Add account",
     "accountName": "Account name",
     "accountColor": "Color",
@@ -103,7 +96,7 @@
     "printView": "Print",
     "print": "Print",
     "printDue": "Day",
-    "printHint": "Only entries due in {{month}}. The page is A5 portrait. Leave the print scale at 100% so the type stays sharp.",
+    "printHint": "Entries due in {{month}} only. Prints on A5 portrait; keep the print scale at 100% for sharp text.",
     "printHintOverflow": "This month runs past one A5 page and continues on the next.",
     "printEmpty": "Nothing due in {{month}}.",
     "breakdownEmpty": "No due amounts in {{month}}.",
@@ -149,7 +142,6 @@
     "comment": "Comment",
     "endDate": "End date",
     "finalAmount": "Final installment",
-    "details": "Details",
     "noComment": "No comment",
     "deleteConfirm": "Delete “{{name}}”? This cannot be undone.",
     "invalidAmount": "Enter a valid amount.",
@@ -179,7 +171,8 @@
     "send": "Create invite",
     "acceptTitle": "Join plan",
     "accept": "Accept invite",
-    "acceptHint": "You will be able to {{role}} this budget plan.",
+    "acceptHint_editor": "You will be able to edit this budget plan.",
+    "acceptHint_viewer": "You will be able to view this budget plan.",
     "alreadyMember": "You already have access",
     "sendEmail": "Send by email",
     "mailSubject": "Join “{{name}}” on BudgetPlanner",
@@ -191,9 +184,17 @@
     "signInSubtitle": "Sign in to manage your household budget.",
     "signUpTitle": "Create account",
     "signUpSubtitle": "Create an account to start planning together.",
-    "clerkMissing": "Add your Clerk publishable key to .env to enable sign-in.",
-    "checkingSession": "Checking session...",
+    "clerkMissing": "Sign-in is not configured for this environment.",
+    "checkingSession": "Checking session…",
     "sessionErrorTitle": "Could not verify your session",
     "sessionErrorHint": "The server did not answer. Retry, or sign in again if this keeps happening."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "hint": "We could not find the page you were looking for.",
+    "home": "Go home"
+  },
+  "legal": {
+    "redirecting": "Redirecting to the legal information for {{name}}…"
   }
 }

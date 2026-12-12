@@ -260,13 +260,13 @@ export function BuildStorageProvider({ children }: { children: ReactNode }) {
         body: JSON.stringify({ name }),
       });
       if (!response.ok) {
-        const message = await readApiErrorMessage(response, 'Failed to copy build');
+        const message = await readApiErrorMessage(response, 'Could not copy this build.');
         throw new Error(message);
       }
       const body = (await response.json()) as { id?: number | string };
       const newId = body.id !== undefined ? String(body.id) : '';
       if (!newId) {
-        throw new Error('Copy succeeded but no id returned');
+        throw new Error('Could not copy this build.');
       }
       await refresh();
       return newId;

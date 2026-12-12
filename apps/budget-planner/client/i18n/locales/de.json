@@ -1,12 +1,10 @@
 {
   "app": {
-    "name": "BudgetPlanner",
     "loading": "Laden…",
     "signIn": "Anmelden",
     "signOut": "Abmelden",
     "profile": "Profil",
     "admin": "Admin",
-    "logout": "Abmelden",
     "userMenu": "Benutzermenü öffnen",
     "legal": "Rechtliches",
     "theme": "Design",
@@ -18,8 +16,6 @@
     "edit": "Bearbeiten",
     "delete": "Löschen",
     "add": "Hinzufügen",
-    "invite": "Einladen",
-    "settings": "Einstellungen",
     "copyLink": "Einladungslink kopieren",
     "copied": "Kopiert",
     "copyFailed": "Kopieren fehlgeschlagen. Markiere den Link und kopiere ihn manuell.",
@@ -68,10 +64,7 @@
     "planName": "Planname",
     "defaultName": "Haushalt",
     "currency": "Währung",
-    "defaultPlan": "Standardplan",
     "newEntry": "Neuer Eintrag",
-    "accounts": "Konten",
-    "categories": "Kategorien",
     "addAccount": "Konto hinzufügen",
     "accountName": "Kontoname",
     "accountColor": "Farbe",
@@ -103,7 +96,7 @@
     "printView": "Druck",
     "print": "Drucken",
     "printDue": "Tag",
-    "printHint": "Nur Einträge, die in {{month}} fällig sind. Die Seite ist A5 hochkant. Skalierung im Druckdialog auf 100 % lassen, sonst wird die Schrift unscharf.",
+    "printHint": "Nur in {{month}} fällige Einträge. Druck auf A5 hochkant; Skalierung auf 100 % lassen, damit die Schrift scharf bleibt.",
     "printHintOverflow": "Dieser Monat geht über eine A5-Seite hinaus und läuft auf der nächsten weiter.",
     "printEmpty": "In {{month}} nichts fällig.",
     "breakdownEmpty": "Keine fälligen Beträge in {{month}}.",
@@ -149,7 +142,6 @@
     "comment": "Kommentar",
     "endDate": "Enddatum",
     "finalAmount": "Letzte Rate",
-    "details": "Details",
     "noComment": "Kein Kommentar",
     "deleteConfirm": "„{{name}}“ löschen? Das kann nicht rückgängig gemacht werden.",
     "invalidAmount": "Bitte einen gültigen Betrag eingeben.",
@@ -179,7 +171,8 @@
     "send": "Einladung erstellen",
     "acceptTitle": "Plan beitreten",
     "accept": "Einladung annehmen",
-    "acceptHint": "Du kannst diesen Budgetplan {{role}}.",
+    "acceptHint_editor": "Du kannst diesen Budgetplan bearbeiten.",
+    "acceptHint_viewer": "Du kannst diesen Budgetplan ansehen.",
     "alreadyMember": "Du hast bereits Zugriff",
     "sendEmail": "Per E-Mail senden",
     "mailSubject": "Tritt „{{name}}“ auf BudgetPlanner bei",
@@ -188,12 +181,20 @@
   },
   "auth": {
     "signInTitle": "Anmelden",
-    "signInSubtitle": "Melde dich an, um euer Haushaltsbudget zu verwalten.",
+    "signInSubtitle": "Melde dich an, um dein Haushaltsbudget zu verwalten.",
     "signUpTitle": "Konto erstellen",
-    "signUpSubtitle": "Erstelle ein Konto und plant gemeinsam.",
-    "clerkMissing": "Trage deinen Clerk Publishable Key in .env ein, um die Anmeldung zu aktivieren.",
-    "checkingSession": "Sitzung wird geprüft...",
+    "signUpSubtitle": "Erstelle ein Konto und plane gemeinsam.",
+    "clerkMissing": "Die Anmeldung ist für diese Umgebung nicht eingerichtet.",
+    "checkingSession": "Sitzung wird geprüft…",
     "sessionErrorTitle": "Sitzung konnte nicht geprüft werden",
     "sessionErrorHint": "Der Server hat nicht geantwortet. Versuch es noch einmal, oder melde dich erneut an, wenn das so bleibt."
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "hint": "Wir konnten die gesuchte Seite nicht finden.",
+    "home": "Zur Startseite"
+  },
+  "legal": {
+    "redirecting": "Weiterleitung zu den rechtlichen Informationen von {{name}}…"
   }
 }

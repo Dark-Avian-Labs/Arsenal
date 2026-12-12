@@ -67,7 +67,7 @@ export function readSignedInClerk(): { email: string; publishable: string; secre
 export async function expectSignedInShell(page: Page): Promise<void> {
   await page.goto('/');
   await expect(async () => {
-    const logout = page.getByRole('menuitem', { name: 'Logout' });
+    const logout = page.getByRole('menuitem', { name: 'Sign out' });
     if (!(await logout.isVisible())) {
       await page.getByRole('button', { name: 'Open user menu' }).click();
     }

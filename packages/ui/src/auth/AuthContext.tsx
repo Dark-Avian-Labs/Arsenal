@@ -67,7 +67,7 @@ export function AuthProvider({
         applyAuth(UNAUTHENTICATED);
         return;
       }
-      if (!res.ok) throw new Error(`Unexpected status ${res.status}`);
+      if (!res.ok) throw new Error('Could not verify the session.');
       const data = (await res.json()) as { userId?: string | null; isAdmin?: boolean };
       if (!data.userId) {
         applyAuth(UNAUTHENTICATED);

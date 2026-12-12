@@ -199,7 +199,7 @@ export function SearchBar() {
           className="search-results absolute top-full right-0 z-50 mt-1 w-96"
         >
           {loading ? (
-            <div className="text-muted p-3 text-center text-sm">Searching...</div>
+            <div className="text-muted p-3 text-center text-sm">Searching…</div>
           ) : searchError ? (
             <div className="text-muted p-3 text-center text-sm">{searchError}</div>
           ) : !hasResults ? (

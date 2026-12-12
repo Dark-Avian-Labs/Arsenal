@@ -117,7 +117,7 @@ function ClerkUserMenuItems({
           void clerk.signOut({ redirectUrl: paths.home });
         }}
       >
-        Logout
+        Sign out
       </button>
     </>
   );
@@ -261,7 +261,7 @@ export function Layout({
             <Suspense
               fallback={
                 <p className="text-muted py-6 text-sm" role="status">
-                  Loading...
+                  Loading…
                 </p>
               }
             >

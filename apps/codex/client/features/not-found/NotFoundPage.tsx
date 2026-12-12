@@ -5,7 +5,7 @@ import { APP_PATHS } from '../../app/paths';
 export function NotFoundPage() {
   return (
     <div className="flex min-h-screen items-center justify-center p-6">
-      <section className="rounded-ui-lg mx-auto max-w-md space-y-3 border border-[var(--color-glass-border)] bg-[var(--color-glass)] p-8 text-center">
+      <section className="glass-shell mx-auto max-w-md space-y-3 p-8 text-center">
         <h1 className="text-foreground space-y-1">
           <span className="text-muted/80 block text-6xl leading-none font-bold">404</span>
           <span className="block text-xl font-semibold">Page not found</span>

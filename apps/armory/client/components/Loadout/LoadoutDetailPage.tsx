@@ -77,7 +77,7 @@ export function LoadoutDetailPage() {
         const res = await apiFetch(`/api/loadouts/${encodeURIComponent(loadoutId)}${tokenQuery}`);
         if (!res.ok) {
           const errBody = (await res.json().catch(() => null)) as { error?: string } | null;
-          throw new Error(errBody?.error ?? `Failed to load loadout (${res.status})`);
+          throw new Error(errBody?.error ?? 'Could not load this loadout. Please try again.');
         }
         const body = (await res.json()) as {
           loadout?: {

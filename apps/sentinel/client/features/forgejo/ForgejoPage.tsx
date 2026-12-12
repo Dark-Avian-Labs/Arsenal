@@ -183,7 +183,7 @@ export function ForgejoPage() {
           return;
         }
         if (responses.some((res) => !res.ok)) {
-          throw new Error('Actions request failed');
+          throw new Error('Could not load Forgejo actions. Please try again.');
         }
         const runsBody = (await runsRes.json()) as { runs: RunRow[] };
         const summaryBody = (await summaryRes.json()) as { summary: Summary };
@@ -198,7 +198,11 @@ export function ForgejoPage() {
         setUpdatedAt(Date.now());
       } catch (err: unknown) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to load actions');
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'Could not load Forgejo actions. Please try again.',
+          );
         }
       }
     }
@@ -350,9 +354,7 @@ export function ForgejoPage() {
       <ActionsChart points={series} />
 
       {sync && !sync.configured ? (
-        <p className="text-muted text-sm">
-          Forgejo polling is off. Set <code>FORGEJO_TOKEN</code> on the Sentinel server.
-        </p>
+        <p className="text-muted text-sm">Forgejo polling is not set up yet.</p>
       ) : null}
 
       {sync?.lastPollError ? (
