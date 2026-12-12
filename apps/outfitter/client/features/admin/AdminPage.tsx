@@ -34,7 +34,9 @@ export function AdminPage() {
     setRunning(true);
     setError(null);
     try {
-      const response = await apiFetch('/api/admin/import-catalog', { method: 'POST' });
+      const response = await apiFetch('/api/admin/import-catalog', {
+        method: 'POST',
+      });
       const body = (await response.json().catch(() => null)) as
         | (ImportSummary & { error?: string })
         | null;
@@ -58,14 +60,16 @@ export function AdminPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <section className="glass-surface max-w-xl p-6">
+    <div className="mx-auto flex max-w-4xl flex-col gap-6">
+      <section className="glass-shell p-6">
         <h1 className="text-2xl font-semibold">Admin</h1>
         <p className="text-muted mt-1 text-sm">
-          Copy Watcher of Realms heroes, artifacts, and portraits from the Codex database. Use this
-          on the live server; there is no CLI there.
+          Copy Watcher of Realms heroes, artifacts, and portraits from the Codex database.
         </p>
-        <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+      </section>
+      <section className="glass-surface space-y-3 p-4 sm:p-6">
+        <h2 className="text-lg font-semibold">Catalog</h2>
+        <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
           <div>
             <dt className="text-muted">Heroes</dt>
             <dd className="text-lg font-semibold">{status?.heroes ?? '—'}</dd>

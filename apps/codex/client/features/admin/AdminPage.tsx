@@ -248,7 +248,7 @@ export function AdminPage() {
 
   return (
     <section className="glass-shell space-y-4 p-6">
-      <h1 className="text-2xl font-semibold">Epic7 Admin: Base Tables</h1>
+      <h1 className="text-2xl font-semibold">Epic Seven Admin: Base Tables</h1>
       {error ? (
         <p className="text-danger text-sm" role="alert">
           {error}
