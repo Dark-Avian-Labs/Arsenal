@@ -25,17 +25,17 @@ update:
 
 catalog:
   '@clerk/express': ^2.1.106
-  '@clerk/react': ^6.20.1
-  '@clerk/testing': ^2.3.16
-  '@clerk/ui': ^1.47.2
+  '@clerk/react': ^6.21.0
+  '@clerk/testing': ^2.3.17
+  '@clerk/ui': ^1.47.3
   '@dotenvx/dotenvx': ^2.38.2
   '@fontsource-variable/cascadia-mono': ^5.3.1
   '@fontsource-variable/geist': ^5.3.1
   '@fontsource-variable/geist-mono': ^5.3.1
-  '@playwright/test': ^1.65.2
+  '@playwright/test': ^1.66.0
   '@tailwindcss/vite': ^4.3.5
   '@types/express': ^5.0.6
-  '@types/node': ^26.6.11
+  '@types/node': ^26.6.12
   '@types/react': ^19.3.3
   '@types/react-dom': ^19.3.0
   '@vitejs/plugin-react': ^6.3.1
