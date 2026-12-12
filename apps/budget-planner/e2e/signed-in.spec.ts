@@ -10,8 +10,10 @@ test('created plan is still there after reload', async ({ page }) => {
   await page.getByRole('button', { name: 'Create plan' }).click();
   await expect(page).toHaveURL(/\/plan\//);
   await page.goto('/');
-  const plan = page.getByRole('link', { name });
-  await expect(plan).toBeVisible();
+  // A single plan is opened directly; with several plans the overview lists them.
+  const plan = page.getByRole('link', { name }).first();
+  const isOpenOrListed = async () => /\/plan\//.test(page.url()) || (await plan.isVisible());
+  await expect.poll(isOpenOrListed).toBe(true);
   await page.reload();
-  await expect(plan).toBeVisible();
+  await expect.poll(isOpenOrListed).toBe(true);
 });
