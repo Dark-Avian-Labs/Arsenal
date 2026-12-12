@@ -14,7 +14,7 @@ export const PROJECT_ROOT = resolveProjectRoot(import.meta.url);
 loadAppEnv(PROJECT_ROOT);
 // Arsenal's unified host sets DATA_DIR to its shared data directory; the package directory
 // (inside the release's node_modules) is read-only there.
-export const DATA_DIR = process.env.DATA_DIR?.trim()
+const DATA_DIR = process.env.DATA_DIR?.trim()
   ? path.resolve(PROJECT_ROOT, process.env.DATA_DIR.trim())
   : path.join(PROJECT_ROOT, 'data');
 
@@ -35,7 +35,6 @@ export const APP_ID = serverEnv.APP_ID;
 export const APP_VERSION = readReleaseVersion(PROJECT_ROOT, readPackageVersion(PROJECT_ROOT));
 export const TRUST_PROXY = serverEnv.TRUST_PROXY;
 export const SECURE_COOKIES = serverEnv.SECURE_COOKIES;
-export const APP_PUBLIC_BASE_URL = serverEnv.APP_PUBLIC_BASE_URL;
 export const LEGAL_PAGE_URL = serverEnv.LEGAL_PAGE_URL;
 
 function resolveProjectPath(configured: string | undefined, fallbackRelative: string): string {

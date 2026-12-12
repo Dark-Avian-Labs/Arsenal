@@ -30,7 +30,7 @@ export function selectIncarnonPerk(
   );
 }
 
-export function getSelectionForTier(
+function getSelectionForTier(
   selections: IncarnonSelection[] | undefined,
   tier: number,
 ): IncarnonSelection | undefined {

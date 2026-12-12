@@ -1,8 +1,8 @@
-export function stripArchwingTag(value: string): string {
+function stripArchwingTag(value: string): string {
   return value.replace(/^<[^>]+>\s*/i, '');
 }
 
-export function stripKnownModeQualifier(value: string): string {
+function stripKnownModeQualifier(value: string): string {
   return value.replace(
     /\s*\((primary|secondary|dual(?:\s+\w+)?|heavy(?:\s+\w+)?|archgun|archmelee|rifle|shotgun|sniper|bow|pistol|sword|blade|scythe|staff|hammer|nikana|tonfa|whip|glaive)\)\s*$/i,
     '',

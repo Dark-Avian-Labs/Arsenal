@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import type { BuildVisibility } from '../types/warframe';
 import { getApiErrorDetails } from '../utils/apiErrorUtils';
 
-export interface LoadoutBuild {
+interface LoadoutBuild {
   build_id: string;
   slot_type: string;
 }

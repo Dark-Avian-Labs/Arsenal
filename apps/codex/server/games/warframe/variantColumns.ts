@@ -20,10 +20,3 @@ export function resolveVariantColumns(
   }
   return { baseColumnIds, primeColumnIds };
 }
-
-export function worksheetHasNormalAndPrimeColumns(
-  columns: Array<{ id: number; name: string }>,
-): boolean {
-  const { baseColumnIds, primeColumnIds } = resolveVariantColumns(columns);
-  return baseColumnIds.length > 0 && primeColumnIds.length > 0;
-}

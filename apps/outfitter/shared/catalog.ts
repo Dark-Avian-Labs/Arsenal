@@ -191,7 +191,7 @@ export const FILTER_STAR_RARITY_LABELS: Record<3 | 4 | 5 | 6, string> = {
 export const ARTIFACT_LEVEL_MIN = 1;
 export const ARTIFACT_LEVEL_MAX = 25;
 export const ARTIFACT_PROMOTION_MAX = 5;
-export const ARTIFACT_PROMOTION_MAX_LEVEL = [10, 13, 16, 19, 22, 25] as const;
+const ARTIFACT_PROMOTION_MAX_LEVEL = [10, 13, 16, 19, 22, 25] as const;
 
 export const ARTIFACT_SECONDARY_STATS = [
   'atkBonus',
@@ -205,17 +205,16 @@ export const ARTIFACT_SECONDARY_STATS = [
 ] as const;
 export type ArtifactSecondaryStat = (typeof ARTIFACT_SECONDARY_STATS)[number];
 
-export const ARTIFACT_SECONDARY_RANGE: Record<ArtifactSecondaryStat, { min: number; max: number }> =
-  {
-    atkBonus: { min: 3, max: 15 },
-    defBonus: { min: 3, max: 15 },
-    hpBonus: { min: 3, max: 15 },
-    rageRegen: { min: 3, max: 15 },
-    critRate: { min: 3, max: 15 },
-    critDmg: { min: 3, max: 15 },
-    healingEffect: { min: 3, max: 15 },
-    atkSpd: { min: 10, max: 50 },
-  };
+const ARTIFACT_SECONDARY_RANGE: Record<ArtifactSecondaryStat, { min: number; max: number }> = {
+  atkBonus: { min: 3, max: 15 },
+  defBonus: { min: 3, max: 15 },
+  hpBonus: { min: 3, max: 15 },
+  rageRegen: { min: 3, max: 15 },
+  critRate: { min: 3, max: 15 },
+  critDmg: { min: 3, max: 15 },
+  healingEffect: { min: 3, max: 15 },
+  atkSpd: { min: 10, max: 50 },
+};
 
 export function isArtifactSecondaryStat(value: string): value is ArtifactSecondaryStat {
   return (ARTIFACT_SECONDARY_STATS as readonly string[]).includes(value);
@@ -226,8 +225,8 @@ export function isArtifactSecondaryInRange(stat: ArtifactSecondaryStat, value: n
   return value >= range.min && value <= range.max;
 }
 
-export const ARTIFACT_HP_BONUS_RANGE = { min: 50, max: 4000 } as const;
-export const ARTIFACT_ATK_BONUS_RANGE = { min: 25, max: 1200 } as const;
+const ARTIFACT_HP_BONUS_RANGE = { min: 50, max: 4000 } as const;
+const ARTIFACT_ATK_BONUS_RANGE = { min: 25, max: 1200 } as const;
 
 type ArtifactBaseRange = { hp: { min: number; max: number }; atk: { min: number; max: number } };
 
@@ -241,7 +240,7 @@ const ARTIFACT_LEGENDARY_BASE: ArtifactBaseRange = {
   atk: { min: 150, max: 623 },
 };
 
-export function artifactBaseStatRange(rarity: string, starRating = 0): ArtifactBaseRange {
+function artifactBaseStatRange(rarity: string, starRating = 0): ArtifactBaseRange {
   const key = rarity.trim().toLowerCase();
   if (key === 'mythic' || starRating >= 6) return ARTIFACT_MYTHIC_BASE;
   if (key === 'legendary' || starRating === 5) return ARTIFACT_LEGENDARY_BASE;

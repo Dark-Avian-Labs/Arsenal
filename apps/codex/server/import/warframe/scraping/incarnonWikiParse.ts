@@ -25,7 +25,7 @@ export function extractFileNameFromCell($: CheerioAPI, cell: Element): string | 
   return match ? decodeURIComponent(match[1]) : null;
 }
 
-export function parseCompatibleWeaponNames($: CheerioAPI): string[] {
+function parseCompatibleWeaponNames($: CheerioAPI): string[] {
   const intro = $('#mw-content-text p')
     .filter((_, p) => normalizeWikiText($(p).text()).includes('add Incarnon upgrades to the'))
     .first();
@@ -323,7 +323,7 @@ export function parseGenesisPageWithWeaponValues(
   };
 }
 
-export function parseIntrinsicEvolutionTable($: CheerioAPI): IncarnonEvolutionTier[] {
+function parseIntrinsicEvolutionTable($: CheerioAPI): IncarnonEvolutionTier[] {
   const table = findEvolutionsTable($);
   if (!table) return [];
 

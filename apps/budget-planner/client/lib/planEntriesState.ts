@@ -1,7 +1,7 @@
 import { computeMonthTotals } from '../../shared/dueThisMonth';
 import type { Entry, PlanDetail } from './types';
 
-export function isEntryVisibleInMonth(entry: Entry, year: number, month: number): boolean {
+function isEntryVisibleInMonth(entry: Entry, year: number, month: number): boolean {
   if (entry.archived_at == null) return true;
   return entry.frequency === 'once' && entry.due_year === year && entry.due_month === month;
 }

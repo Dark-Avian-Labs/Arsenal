@@ -5,7 +5,7 @@ import type { SqliteDatabase } from '@dark-avian-labs/server-kit';
 const LEASE_ROW_ID = 1;
 const IMPORT_LEASE_TTL_MINUTES = 60;
 
-export function ensureWorImportLeaseColumns(db: SqliteDatabase): void {
+function ensureWorImportLeaseColumns(db: SqliteDatabase): void {
   const cols = db.prepare(`PRAGMA table_info(import_lease)`).all() as { name: string }[];
   if (!cols.some((col) => col.name === 'lock_token')) {
     db.exec(`ALTER TABLE import_lease ADD COLUMN lock_token TEXT`);
@@ -75,7 +75,7 @@ export function recoverWorImportLeaseOnStartup(db: SqliteDatabase): void {
   })();
 }
 
-export function renewWorImportLease(db: SqliteDatabase, lockToken: string): boolean {
+function renewWorImportLease(db: SqliteDatabase, lockToken: string): boolean {
   ensureWorImportLeaseColumns(db);
   const updated = db
     .prepare(`UPDATE import_lease SET locked_at = datetime('now') WHERE id = ? AND lock_token = ?`)

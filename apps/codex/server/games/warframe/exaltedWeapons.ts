@@ -51,7 +51,7 @@ export function isExaltedWeaponItem(itemName: string): boolean {
   return EXALTED_WEAPON_NAMES.has(normalized);
 }
 
-export function isExaltedWeaponWorksheet(worksheetName: string): boolean {
+function isExaltedWeaponWorksheet(worksheetName: string): boolean {
   return WEAPON_WORKSHEETS.has(worksheetName);
 }
 

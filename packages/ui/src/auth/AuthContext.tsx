@@ -12,7 +12,7 @@ import {
 
 import { API_UNAUTHORIZED_EVENT, apiFetch, setClerkTokenGetter } from '../api/apiFetch';
 
-export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'error';
+type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'error';
 
 export interface AuthState {
   status: AuthStatus;

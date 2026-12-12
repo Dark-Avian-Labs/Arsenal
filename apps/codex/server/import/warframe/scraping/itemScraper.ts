@@ -4,12 +4,12 @@ import { fetchOverframePageJson } from '../http/fetchOverframe.ts';
 import { FETCH_TIMEOUT_MS, isAbortError } from '../http/fetchWithTimeout.ts';
 import type { OverframeIndexEntry } from './indexScraper.ts';
 
-export interface ScrapedAbilityStat {
+interface ScrapedAbilityStat {
   label: string;
   value: string;
 }
 
-export interface ScrapedAbility {
+interface ScrapedAbility {
   name: string;
   description: string;
   stats: ScrapedAbilityStat[];
@@ -44,7 +44,7 @@ function parseItemData(payload: OverframeDetailJson): Record<string, unknown> {
   return payload.pageProps?.item?.data ?? {};
 }
 
-export async function scrapeItemPage(entry: OverframeIndexEntry): Promise<ScrapedItemData> {
+async function scrapeItemPage(entry: OverframeIndexEntry): Promise<ScrapedItemData> {
   const pagePath = pagePathForEntry(entry);
   const url = `https://overframe.gg${pagePath}`;
 

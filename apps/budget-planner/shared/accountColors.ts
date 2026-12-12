@@ -23,7 +23,7 @@ const LEGACY_ACCOUNT_COLORS: Record<string, AccountColor> = {
   fuchsia: 'pink',
 };
 
-export function isAccountColor(value: unknown): value is AccountColor {
+function isAccountColor(value: unknown): value is AccountColor {
   return typeof value === 'string' && (ACCOUNT_COLORS as readonly string[]).includes(value);
 }
 

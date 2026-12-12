@@ -72,9 +72,3 @@ export const PIPELINE_STEPS = [
 ] as const;
 
 export type PipelineStepKey = (typeof PIPELINE_STEPS)[number]['key'];
-
-export const PIPELINE_STEP_KEYS: PipelineStepKey[] = PIPELINE_STEPS.map((step) => step.key);
-
-export function isPipelineStepKey(value: unknown): value is PipelineStepKey {
-  return typeof value === 'string' && PIPELINE_STEP_KEYS.includes(value as PipelineStepKey);
-}

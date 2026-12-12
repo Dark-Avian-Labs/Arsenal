@@ -57,13 +57,10 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@clerk/express": "catalog:",
     "@dark-avian-labs/sentinel-agent": "workspace:*",
     "@dark-avian-labs/server-kit": "workspace:*",
     "@dotenvx/dotenvx": "catalog:",
     "express": "catalog:",
-    "express-rate-limit": "catalog:",
-    "helmet": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

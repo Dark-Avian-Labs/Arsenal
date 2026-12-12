@@ -11,7 +11,7 @@ import {
 
 export const PROJECT_ROOT = resolveProjectRoot(import.meta.url);
 loadAppEnv(PROJECT_ROOT);
-export const DATA_DIR = path.join(PROJECT_ROOT, 'data');
+const DATA_DIR = path.join(PROJECT_ROOT, 'data');
 
 function resolveMetricsDbPath(): string {
   const configured = process.env.METRICS_DB_PATH?.trim();
@@ -60,7 +60,6 @@ export const APP_ID = serverEnv.APP_ID;
 export const APP_VERSION = readReleaseVersion(PROJECT_ROOT, readPackageVersion(PROJECT_ROOT));
 export const TRUST_PROXY = serverEnv.TRUST_PROXY;
 export const SECURE_COOKIES = serverEnv.SECURE_COOKIES;
-export const APP_PUBLIC_BASE_URL = serverEnv.APP_PUBLIC_BASE_URL;
 export const LEGAL_PAGE_URL = serverEnv.LEGAL_PAGE_URL;
 
 export function ensureDataDirs(): void {

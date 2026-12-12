@@ -1,6 +1,6 @@
 import type { Weapon } from '../types/warframe';
 
-export const KUVA_SERIES_MOD_CAPACITY_EXTRA = 10;
+const KUVA_SERIES_MOD_CAPACITY_EXTRA = 10;
 
 function isKuvaSeriesName(name: string): boolean {
   return /^(Kuva|Tenet|Coda)\s/i.test(name.trim());

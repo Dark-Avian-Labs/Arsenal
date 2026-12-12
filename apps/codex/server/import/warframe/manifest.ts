@@ -58,7 +58,7 @@ export async function downloadAndParseManifest(): Promise<ManifestEntry[]> {
   return parseManifestText(text);
 }
 
-export async function decompressLzma(compressed: Buffer): Promise<string> {
+async function decompressLzma(compressed: Buffer): Promise<string> {
   if (compressed.length < LZMA_HEADER_SIZE) {
     throw new Error('LZMA payload is too short to contain a valid header');
   }
@@ -96,7 +96,7 @@ export async function decompressLzma(compressed: Buffer): Promise<string> {
   return Buffer.concat(parts).toString('utf-8');
 }
 
-export function parseManifestText(text: string): ManifestEntry[] {
+function parseManifestText(text: string): ManifestEntry[] {
   const entries: ManifestEntry[] = [];
 
   for (const line of text.split('\n')) {

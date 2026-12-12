@@ -49,7 +49,7 @@ function applyGearStat(bag: StatBag, stat: GearStatKey, value: number): StatBag 
   }
 }
 
-export function applySetBonus(bag: StatBag, bonus: SetStatBonus): StatBag {
+function applySetBonus(bag: StatBag, bonus: SetStatBonus): StatBag {
   return addStatBags(bag, {
     hpPct: bonus.hpPct,
     atkPct: bonus.atkPct,

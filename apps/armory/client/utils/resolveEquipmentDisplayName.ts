@@ -2,7 +2,7 @@ import { formatSiriusOrionBuildDisplayName } from '@dark-avian-labs/warframe-cat
 
 import { normalizeEquipmentName } from './specialItems';
 
-export function isLotusUniqueName(value: string): boolean {
+function isLotusUniqueName(value: string): boolean {
   return value.startsWith('/Lotus/');
 }
 

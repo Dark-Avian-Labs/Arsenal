@@ -49,10 +49,6 @@ export type ExitEvent = {
   source?: string;
 };
 
-export type IngestPayload = {
-  samples?: Array<ProcessSample | HttpSample | ExitEvent>;
-};
-
 const FORBIDDEN_KEYS = new Set([
   'ip',
   'userid',
@@ -77,7 +73,7 @@ const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\b/g;
 const IPV4_RE = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
 const IPV6_RE = /(?:[0-9a-fA-F]{1,4}:){2,7}[0-9a-fA-F]{0,4}|::(?:[0-9a-fA-F]{1,4}:?){1,7}/g;
 
-export function redactTelemetryText(raw: string): string {
+function redactTelemetryText(raw: string): string {
   return raw
     .replace(BEARER_RE, 'Bearer [redacted]')
     .replace(URL_RE, '[url]')

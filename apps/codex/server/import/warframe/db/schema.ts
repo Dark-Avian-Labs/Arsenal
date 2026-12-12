@@ -1,1 +1,1 @@
-export { createCatalogSchema as createAppSchema, createCatalogSchema } from './catalogSchema.ts';
+export { createCatalogSchema as createAppSchema } from './catalogSchema.ts';

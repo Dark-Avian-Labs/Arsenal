@@ -104,7 +104,7 @@ type DesiredEntry = {
   hasPrimeVariant: boolean;
 };
 
-export type WorksheetSyncResult = {
+type WorksheetSyncResult = {
   worksheet: WorksheetName;
   added: string[];
   deleted: string[];
@@ -112,7 +112,7 @@ export type WorksheetSyncResult = {
   mismatched: number[];
 };
 
-export type UserSyncResult = {
+type UserSyncResult = {
   clerkUserId: string;
   worksheets: WorksheetSyncResult[];
 };
@@ -135,7 +135,7 @@ export type WarframeSyncResult = {
   marketLinkSync: WarframeMarketLinkSyncSummary;
 };
 
-export type WarframeMarketLinkSyncSummary =
+type WarframeMarketLinkSyncSummary =
   | { ran: false }
   | {
       ran: true;

@@ -22,7 +22,7 @@ import {
 } from './GearTile';
 import type { ArtifactView, HeroRow } from './types';
 
-export function outfitResultStats(
+function outfitResultStats(
   stats: FinalStats,
   hero: HeroRow,
 ): Array<{ label: string; base: string; bonus: string }> {

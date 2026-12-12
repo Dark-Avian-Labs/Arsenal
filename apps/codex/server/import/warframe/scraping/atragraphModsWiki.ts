@@ -20,7 +20,7 @@ import { getWikiUserAgent } from './wikiUserAgent.ts';
 const WIKI_BASE = 'https://wiki.warframe.com';
 const ATRAGRAPH_WIKI_PAGE_TITLE = 'Atragraph_Mods';
 
-export const ARMORY_ATRAGRAPH_WIKI_PREFIX = '/ArmoryWiki/Atragraph/';
+const ARMORY_ATRAGRAPH_WIKI_PREFIX = '/ArmoryWiki/Atragraph/';
 const ARMORY_ATRAGRAPH_DISK_SEGMENTS = ['ArmoryWiki', 'Atragraph'] as const;
 
 export interface AtragraphModSet {

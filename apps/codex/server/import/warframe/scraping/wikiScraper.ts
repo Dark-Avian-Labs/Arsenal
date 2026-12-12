@@ -40,7 +40,7 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export interface WikiAbilityStats {
+interface WikiAbilityStats {
   energy_cost: number | null;
   strength: string | null;
   duration: string | null;
@@ -48,26 +48,26 @@ export interface WikiAbilityStats {
   misc: string[];
 }
 
-export interface WikiAbilityResult {
+interface WikiAbilityResult {
   uniqueName: string;
   name: string;
   stats: WikiAbilityStats;
 }
 
-export interface WikiPassiveResult {
+interface WikiPassiveResult {
   uniqueName: string;
   name: string;
   passive: string;
 }
 
-export interface WikiAugmentMapping {
+interface WikiAugmentMapping {
   augmentName: string;
   abilityName: string;
   abilityUniqueName: string;
   warframeName: string;
 }
 
-export interface WikiShardType {
+interface WikiShardType {
   id: string;
   name: string;
   icon_path: string;
@@ -75,7 +75,7 @@ export interface WikiShardType {
   sort_order: number;
 }
 
-export interface WikiShardBuff {
+interface WikiShardBuff {
   shard_type_id: string;
   description: string;
   base_value: number;
@@ -84,17 +84,17 @@ export interface WikiShardBuff {
   sort_order: number;
 }
 
-export interface WikiShardResult {
+interface WikiShardResult {
   types: WikiShardType[];
   buffs: WikiShardBuff[];
 }
 
-export interface WikiRivenDisposition {
+interface WikiRivenDisposition {
   weapon_name: string;
   disposition: number;
 }
 
-export interface WikiScrapeResult {
+interface WikiScrapeResult {
   abilities: WikiAbilityResult[];
   passives: WikiPassiveResult[];
   augments: WikiAugmentMapping[];
@@ -350,7 +350,7 @@ async function scrapeAbilityWithFallbacks(
   return null;
 }
 
-export async function scrapeAbilities(
+async function scrapeAbilities(
   onProgress?: (msg: string) => void,
   onlyMissing = false,
   helminthWikiHtml?: string | null,
@@ -492,7 +492,7 @@ async function scrapeWarframePage(wfName: string): Promise<string | null> {
 
 const WARFRAME_SUITS_BASE_WHERE = `product_category = 'Suits' AND name NOT LIKE '%Prime' AND name NOT LIKE '%Umbra'`;
 
-export async function scrapePassives(
+async function scrapePassives(
   onProgress?: (msg: string) => void,
   onlyMissing = false,
 ): Promise<WikiPassiveResult[]> {
@@ -595,9 +595,7 @@ async function fetchAugmentMappings(): Promise<WikiAugmentMapping[]> {
   return mappings;
 }
 
-export async function scrapeAugments(
-  onProgress?: (msg: string) => void,
-): Promise<WikiAugmentMapping[]> {
+async function scrapeAugments(onProgress?: (msg: string) => void): Promise<WikiAugmentMapping[]> {
   onProgress?.('Fetching Module:Ability/data...');
   const mappings = await fetchAugmentMappings();
   onProgress?.(`Found ${mappings.length} augment→ability mappings`);
@@ -642,9 +640,7 @@ export function hasArchonShardDataInDb(): boolean {
   }
 }
 
-export async function scrapeArchonShards(
-  onProgress?: (msg: string) => void,
-): Promise<WikiShardResult> {
+async function scrapeArchonShards(onProgress?: (msg: string) => void): Promise<WikiShardResult> {
   onProgress?.('Fetching Archon Shard wiki page...');
   const url = `${WIKI_BASE}/w/Archon_Shard`;
   const res = await fetchWithTimeout(url, {}, FETCH_TIMEOUT_MS.wikiFetch);
@@ -722,7 +718,7 @@ export async function scrapeArchonShards(
   return { types, buffs };
 }
 
-export async function scrapeRivenDispositions(
+async function scrapeRivenDispositions(
   onProgress?: (msg: string) => void,
 ): Promise<WikiRivenDisposition[]> {
   function dedupeDispositions(
@@ -938,7 +934,7 @@ function parseProjectileSpeedTables($: cheerio.CheerioAPI): Map<string, Array<nu
   return map;
 }
 
-export async function scrapeProjectileSpeedsFromWiki(
+async function scrapeProjectileSpeedsFromWiki(
   onProgress?: (msg: string) => void,
 ): Promise<Map<string, Array<number | null>>> {
   onProgress?.('Fetching Projectile Speed wiki page...');
@@ -1031,7 +1027,7 @@ function mergeProjectileSpeedsIntoWeapons(
   return updated;
 }
 
-export interface WikiMergeResult {
+interface WikiMergeResult {
   abilitiesUpdated: number;
   passivesUpdated: number;
   augmentsUpdated: number;
@@ -1042,7 +1038,7 @@ export interface WikiMergeResult {
   weaponsProjectileSpeedsUpdated: number;
 }
 
-export function mergeWikiData(
+function mergeWikiData(
   data: WikiScrapeResult,
   onProgress?: (msg: string) => void,
 ): WikiMergeResult {

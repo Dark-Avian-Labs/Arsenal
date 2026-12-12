@@ -37,7 +37,7 @@ export function parseDamageArray(weapon: Weapon): number[] {
   return emptyDamageArray;
 }
 
-export function applyValenceBonusToBaseDamage(
+function applyValenceBonusToBaseDamage(
   baseFromWeapon: number[],
   valence?: ValenceBonus | null,
 ): number[] {
@@ -69,7 +69,7 @@ export function applyValenceBonusToBaseDamage(
   return copy;
 }
 
-export function getInnateSecondaryElements(baseDamage: number[]): DamageEntry[] {
+function getInnateSecondaryElements(baseDamage: number[]): DamageEntry[] {
   const result: DamageEntry[] = [];
   const secondaryIndices = [7, 8, 9, 10, 11, 12];
   for (const idx of secondaryIndices) {
@@ -126,7 +126,7 @@ function parseElementPercentFromDescription(desc: string, element: string): numb
   return match ? parseFloat(match[1]) : 0;
 }
 
-export function extractCombinedElementMods(slots: ModSlot[]): Array<{
+function extractCombinedElementMods(slots: ModSlot[]): Array<{
   slotIndex: number;
   element: DamageType;
   value: number;
@@ -162,7 +162,7 @@ export function extractCombinedElementMods(slots: ModSlot[]): Array<{
   return result;
 }
 
-export function extractElementMods(slots: ModSlot[]): Array<{
+function extractElementMods(slots: ModSlot[]): Array<{
   slotIndex: number;
   element: (typeof PRIMARY_ELEMENTS)[number];
   value: number;

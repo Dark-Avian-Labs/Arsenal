@@ -1,6 +1,6 @@
 export const CARD_HOVER_TILT_MAX_DEG = 22;
 
-export const RARITIES = [
+const RARITIES = [
   'Empty',
   'Common',
   'Uncommon',
@@ -12,10 +12,10 @@ export const RARITIES = [
   'Riven',
 ] as const;
 
-export const SLOT_ICONS = ['', 'aura', 'stance', 'posture', 'exilus'] as const;
+const SLOT_ICONS = ['', 'aura', 'stance', 'posture', 'exilus'] as const;
 export type SlotIcon = (typeof SLOT_ICONS)[number];
 export type Rarity = (typeof RARITIES)[number];
-export const ARCANE_RARITIES = ['common', 'uncommon', 'rare', 'legendary', 'empty'] as const;
+const ARCANE_RARITIES = ['common', 'uncommon', 'rare', 'legendary', 'empty'] as const;
 export type ArcaneRarity = (typeof ARCANE_RARITIES)[number];
 
 export const DAMAGE_COLORS: Record<string, string> = {
@@ -62,7 +62,7 @@ export function getRarityBorderColor(rarity: Rarity): string {
   }
 }
 
-export function getRarityFoilColor(rarity: Rarity): string {
+function getRarityFoilColor(rarity: Rarity): string {
   switch (rarity) {
     case 'Common':
       return 'var(--color-rarity-uncommon)';
@@ -73,7 +73,7 @@ export function getRarityFoilColor(rarity: Rarity): string {
   }
 }
 
-export function modImageUrl(imagePath?: string): string {
+function modImageUrl(imagePath?: string): string {
   const path = imagePath?.trim();
   return path ? `/images${path}` : '';
 }
@@ -109,15 +109,11 @@ export function resolveModCardArt(
   };
 }
 
-export function hasModHoloFoil(foilOverlayPath?: string): boolean {
-  return !!foilOverlayPath?.trim();
-}
-
 export function getModCardFoilClass(_foilOverlayPath?: string): string {
   return 'mod-card-foil';
 }
 
-export const ART_FADE_PX = 10;
+const ART_FADE_PX = 10;
 
 export function getArtFadeMask(scale: number): string {
   return `linear-gradient(to bottom, black calc(100% - ${ART_FADE_PX * scale}px), transparent 100%)`;
@@ -190,15 +186,15 @@ export function dbRarityToCardRarity(dbRarity?: string, modName?: string): Rarit
   }
 }
 
-export function isArchonMod(nameOrUniqueName: string): boolean {
+function isArchonMod(nameOrUniqueName: string): boolean {
   return nameOrUniqueName.startsWith('Archon ') || nameOrUniqueName.includes('/Archon/');
 }
 
-export function isGalvanizedMod(nameOrUniqueName: string): boolean {
+function isGalvanizedMod(nameOrUniqueName: string): boolean {
   return nameOrUniqueName.startsWith('Galvanized ') || nameOrUniqueName.includes('/Galvanized/');
 }
 
-export function isAmalgamMod(nameOrUniqueName: string): boolean {
+function isAmalgamMod(nameOrUniqueName: string): boolean {
   return nameOrUniqueName.startsWith('Amalgam ') || nameOrUniqueName.includes('/Amalgam/');
 }
 
@@ -384,22 +380,6 @@ export function normalizeArcaneRarity(rarity?: string): ArcaneRarity {
     EMPTY: 'empty',
   };
   return map[(rarity || '').toUpperCase()] ?? 'empty';
-}
-
-export function mapRarityToArcaneRarity(rarity: Rarity): ArcaneRarity {
-  const map: Record<Rarity, ArcaneRarity> = {
-    Empty: 'empty',
-    Common: 'common',
-    Uncommon: 'uncommon',
-    Rare: 'rare',
-    Legendary: 'legendary',
-    Amalgam: 'legendary',
-    Galvanized: 'legendary',
-    Archon: 'legendary',
-    Riven: 'legendary',
-  };
-  const _exhaustiveCheck: Record<Rarity, ArcaneRarity> = map;
-  return _exhaustiveCheck[rarity];
 }
 
 export function getArcaneAsset(rarity?: string | ArcaneRarity): string {

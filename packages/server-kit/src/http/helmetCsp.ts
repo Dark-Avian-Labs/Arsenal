@@ -1,7 +1,7 @@
 import helmet from 'helmet';
 
 const DEFAULT_CLERK_FAPI_ORIGIN = 'https://clerk.darkavianlabs.com';
-export const DAL_HOMEPAGE_ORIGIN = 'https://darkavianlabs.com';
+const DAL_HOMEPAGE_ORIGIN = 'https://darkavianlabs.com';
 
 export function getClerkFapiOrigin(): string {
   const fromEnv = process.env.CLERK_FAPI_URL?.trim() || process.env.VITE_CLERK_FAPI_URL?.trim();
@@ -9,7 +9,7 @@ export function getClerkFapiOrigin(): string {
   return fromEnv.replace(/\/+$/, '');
 }
 
-export function getAppConnectSrc(clerkFapi = getClerkFapiOrigin()): string[] {
+function getAppConnectSrc(clerkFapi = getClerkFapiOrigin()): string[] {
   return ["'self'", clerkFapi, 'https://*.protect.clerk.com:*', DAL_HOMEPAGE_ORIGIN];
 }
 

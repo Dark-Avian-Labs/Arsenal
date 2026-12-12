@@ -15,7 +15,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource-variable/cascadia-mono": "catalog:",
     "@fontsource-variable/geist": "catalog:",
     "@fontsource-variable/geist-mono": "catalog:"
   },

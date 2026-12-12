@@ -31,10 +31,6 @@ const FACTION_ICONS = assetStemMap(
   }) as Record<string, string>,
 );
 
-export function starIconSrc(starRating: number, isLord = false): string | undefined {
-  return STAR_ICONS[isLord ? 'star6' : `star${starRating}`];
-}
-
 export function renderStars(count?: number, iconKey?: string): ReactNode {
   if (!count || count <= 0) return null;
   const iconSrc = STAR_ICONS[iconKey ?? `star${count}`];

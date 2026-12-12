@@ -65,7 +65,7 @@ export const PROSPECTOR_SLUG_ALIASES: Record<string, string> = {
   jezabelle: 'jezebelle',
 };
 
-export type ProspectorTerm = {
+type ProspectorTerm = {
   id: number;
   slug: string;
   name: string;
@@ -369,7 +369,7 @@ function parseArtifactRecord(value: unknown): ProspectorArtifactRecord | null {
   };
 }
 
-export function parseProspectorSnapshot(value: unknown): ProspectorSnapshot | null {
+function parseProspectorSnapshot(value: unknown): ProspectorSnapshot | null {
   if (!isRecord(value) || !isRecord(value.terms) || !isRecord(value.media)) return null;
   if (!Array.isArray(value.heroes) || !Array.isArray(value.artifacts)) return null;
   const heroes: ProspectorHeroRecord[] = [];
@@ -790,7 +790,7 @@ async function fetchProspectorSnapshot(
   };
 }
 
-export function prospectorCachePath(cacheDir: string): string {
+function prospectorCachePath(cacheDir: string): string {
   return path.join(cacheDir, 'prospector.json');
 }
 

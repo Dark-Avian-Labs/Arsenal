@@ -580,7 +580,7 @@ export function parseGearOcrText(text: string): DetectedGearStat[] {
   return parseGearOcr(text).stats;
 }
 
-export function slotForMainStat(stat: GearStatKey, preferred: GearSlot): GearSlot {
+function slotForMainStat(stat: GearStatKey, preferred: GearSlot): GearSlot {
   if (SLOT_MAIN_STATS[preferred].includes(stat)) return preferred;
   return GEAR_SLOTS.find((slot) => SLOT_MAIN_STATS[slot].includes(stat)) ?? preferred;
 }

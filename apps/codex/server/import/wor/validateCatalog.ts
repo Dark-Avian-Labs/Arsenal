@@ -1,7 +1,7 @@
 import type { CatalogBundle } from './catalogQueries.ts';
 import { isValidFactionKey, isValidHeroClassKey } from './normalize.ts';
 
-export type WorValidationIssue = {
+type WorValidationIssue = {
   level: 'error' | 'warning';
   message: string;
 };

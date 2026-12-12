@@ -1,26 +1,15 @@
 import { PIPELINE_STEPS } from './pipelineSteps.ts';
 import type { StartupPipelineSummary, StepSummaryBase } from './pipelineSummaryTypes.ts';
 
-export type PipelineSummaryStepKey = Exclude<
+type PipelineSummaryStepKey = Exclude<
   keyof StartupPipelineSummary,
   'durationMs' | 'blockingIssues'
 >;
 
-export const MISSING_PIPELINE_STEP_SUMMARY: StepSummaryBase = {
+const MISSING_PIPELINE_STEP_SUMMARY: StepSummaryBase = {
   outcome: 'skipped',
   detail: 'No result recorded for this step.',
 };
-
-export function resolvePipelineStepSummary(
-  summary: StartupPipelineSummary | null | undefined,
-  key: PipelineSummaryStepKey,
-): StepSummaryBase {
-  const step = summary?.[key];
-  if (step && typeof step === 'object' && 'outcome' in step && typeof step.outcome === 'string') {
-    return step as StepSummaryBase;
-  }
-  return MISSING_PIPELINE_STEP_SUMMARY;
-}
 
 export function normalizeStartupPipelineSummary(
   summary: Partial<StartupPipelineSummary> | null | undefined,

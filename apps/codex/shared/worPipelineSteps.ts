@@ -1,4 +1,4 @@
-export const WOR_PIPELINE_STEPS = [
+const WOR_PIPELINE_STEPS = [
   'schema',
   'fastidiousCatalog',
   'prospectorCatalog',

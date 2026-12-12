@@ -14,8 +14,6 @@ import {
 import { downloadAndParseManifest, type ManifestEntry } from './manifest.ts';
 import { sanitizePathSegment } from './safeImagePath.ts';
 
-export type { ImportPipelineStats };
-
 function assertUnderExportsRoot(candidatePath: string): string {
   const root = path.resolve(EXPORTS_DIR);
   const resolved = path.resolve(candidatePath);

@@ -10,13 +10,9 @@ export type WorSourceHashes = {
   overrides?: string;
 };
 
-export function hashFileContents(filePath: string): string {
+function hashFileContents(filePath: string): string {
   const raw = fs.readFileSync(filePath);
   return createHash('sha256').update(raw).digest('hex');
-}
-
-export function hashString(value: string): string {
-  return createHash('sha256').update(value).digest('hex');
 }
 
 export function readProcessedSourceHashes(): WorSourceHashes | null {

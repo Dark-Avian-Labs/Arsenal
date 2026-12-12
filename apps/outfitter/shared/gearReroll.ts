@@ -19,7 +19,7 @@ import {
 } from './gearRating.ts';
 import { SET_BY_KEY } from './sets.ts';
 
-export const REROLL_TOOL_IDS = [
+const REROLL_TOOL_IDS = [
   'recasting_hammer',
   'advanced_recasting_hammer',
   'refining_crystal',
@@ -415,7 +415,7 @@ export function suggestReroll(piece: RerollableGear): RerollSuggestion[] {
   return [refine, recast, transmute, ascend].filter((row): row is RerollSuggestion => row != null);
 }
 
-export function setDisplayName(setKey: string): string {
+function setDisplayName(setKey: string): string {
   return SET_BY_KEY[setKey]?.name ?? setKey;
 }
 

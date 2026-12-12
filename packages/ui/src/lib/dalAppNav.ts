@@ -58,7 +58,7 @@ export function dalAppNavEntries(page?: PageLocation): DalAppNavEntry[] {
   }));
 }
 
-export function normalizeAppId(id: string): string {
+function normalizeAppId(id: string): string {
   return id.trim().toLowerCase().replace(/-/g, '');
 }
 

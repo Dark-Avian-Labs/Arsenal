@@ -5,11 +5,9 @@ import { type Request, type Response } from 'express';
 import { DELETED_USER_LABEL, getOwnerDisplayName } from '../auth/armoryUsers.ts';
 
 export const MAX_NAME_LENGTH = 255;
-export const MAX_DESCRIPTION_LENGTH = 8000;
+const MAX_DESCRIPTION_LENGTH = 8000;
 export const MAX_BUILDS_PER_USER = 250;
 export const MAX_LOADOUTS_PER_USER = 50;
-export const MAX_EQUIPMENT_TYPE_LENGTH = 64;
-export const MAX_EQUIPMENT_UNIQUE_NAME_LENGTH = 512;
 export const COPY_PREFIX = 'Copy of ';
 export const BUILD_SELECT_LIST =
   'id, clerk_user_id, name, equipment_type, equipment_unique_name, mod_config, created_at, updated_at, visibility, description, share_token';
@@ -17,8 +15,8 @@ export const BUILD_SELECT_LIST_FROM_B =
   'b.id, b.clerk_user_id, b.name, b.equipment_type, b.equipment_unique_name, b.mod_config, b.created_at, b.updated_at, b.visibility, b.description, b.share_token';
 export const LOADOUT_SELECT_LIST =
   'id, clerk_user_id, name, visibility, description, created_at, updated_at, share_token';
-export const MODS_PAGE_MAX = 500;
-export const LIST_PAGE_DEFAULT = 100;
+const MODS_PAGE_MAX = 500;
+const LIST_PAGE_DEFAULT = 100;
 
 export const WEAPON_JUNK_PREFIXES = [
   '/Lotus/Types/Friendly/Pets/CreaturePets/',
@@ -94,9 +92,9 @@ export function fetchPublicLoadoutsForUser(
   }));
 }
 
-export const MOD_JUNK_SEGMENTS = ['/Beginner/', '/Intermediate/', '/Nemesis/'];
-export const MOD_JUNK_SUFFIXES = ['SubMod'];
-export const ARMORY_STANCE_WIKI_IMAGE_PREFIX = '/ArmoryWiki/StanceMod/';
+const MOD_JUNK_SEGMENTS = ['/Beginner/', '/Intermediate/', '/Nemesis/'];
+const MOD_JUNK_SUFFIXES = ['SubMod'];
+const ARMORY_STANCE_WIKI_IMAGE_PREFIX = '/ArmoryWiki/StanceMod/';
 
 export const MOD_API_SELECT_LIST = `m.*,
   ms_member.set_unique_name AS _set_unique_from_member,

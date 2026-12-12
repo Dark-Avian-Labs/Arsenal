@@ -107,18 +107,6 @@ export interface RivenConfig {
   rivenRank?: number;
 }
 
-export interface ModLevelStat {
-  mod_unique_name: string;
-  rank: number;
-  stats: string;
-}
-
-export interface ModSet {
-  unique_name: string;
-  num_in_set?: number;
-  stats?: string;
-}
-
 export interface Ability {
   unique_name: string;
   name: string;
@@ -266,9 +254,6 @@ export {
   AP_ATTACK,
   AP_DEFENSE,
   AP_TACTIC,
-  AP_WARD,
-  AP_POWER,
-  AP_PRECEPT,
   AP_UMBRA,
   AP_ANY,
   REGULAR_POLARITIES,
@@ -312,6 +297,4 @@ export const ELEMENT_COMBINATIONS: Record<string, { a: PrimaryElement; b: Primar
 };
 
 export const ELEMENT_PRIORITY: PrimaryElement[] = ['Heat', 'Cold', 'Electricity', 'Toxin'];
-
-export type { EquipmentSlotConfig } from '@dark-avian-labs/warframe-catalog';
 export { EQUIPMENT_SLOT_CONFIGS } from '@dark-avian-labs/warframe-catalog';

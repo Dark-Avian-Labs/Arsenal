@@ -19,7 +19,7 @@ export type RunListItem = {
   durationMs: number | null;
 };
 
-export type RepoRollup = {
+type RepoRollup = {
   owner: string;
   repo: string;
   failedCount: number;

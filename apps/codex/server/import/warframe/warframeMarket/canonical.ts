@@ -1,8 +1,8 @@
-export function stripArchwingTag(value: string): string {
+function stripArchwingTag(value: string): string {
   return value.replace(/^<[^>]+>\s*/i, '');
 }
 
-export function stripKnownModeQualifier(value: string): string {
+function stripKnownModeQualifier(value: string): string {
   return value.replace(
     /\s*\((primary|secondary|dual(?:\s+\w+)?|heavy(?:\s+\w+)?|archgun|archmelee|rifle|shotgun|sniper|bow|pistol|sword|blade|scythe|staff|hammer|nikana|tonfa|whip|glaive)\)\s*$/i,
     '',
@@ -11,7 +11,7 @@ export function stripKnownModeQualifier(value: string): string {
 
 const PAREN_PRIME_SUFFIX = '(prime)';
 
-export function stripPrimeSuffix(value: string): string {
+function stripPrimeSuffix(value: string): string {
   let s = value.trimEnd();
   const lower = s.toLowerCase();
   if (lower.endsWith(PAREN_PRIME_SUFFIX)) {
@@ -49,11 +49,11 @@ export function isPrimeVariantName(value: string): boolean {
   return j < pIdx;
 }
 
-export function normalizeNameForKey(value: string): string {
+function normalizeNameForKey(value: string): string {
   return normalizeDisplayName(value).toLowerCase();
 }
 
-export const MATCH_NAME_ALIASES = new Map<string, string>([
+const MATCH_NAME_ALIASES = new Map<string, string>([
   ['pangolin', 'pangolin sword'],
   ['prime laser rifle', 'laser rifle'],
   ['venari prime claws', 'venari claws'],

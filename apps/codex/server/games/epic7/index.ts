@@ -1,18 +1,4 @@
-export {
-  ARTIFACT_CLASSES,
-  ARTIFACT_GAUGE_EMPTY,
-  ARTIFACT_GAUGE_FILLED,
-  ARTIFACT_GAUGE_MAX,
-  CLASS_DISPLAY_NAMES,
-  ELEMENT_DISPLAY_NAMES,
-  ELEMENTS,
-  GAUGE_COLORS,
-  HERO_CLASSES,
-  HERO_RATINGS,
-  RATING_COLORS,
-  STAR_RATINGS,
-} from './constants.ts';
-export type { ClassKey, ElementKey, HeroClassKey, HeroRating } from './constants.ts';
+export { ARTIFACT_GAUGE_MAX } from './constants.ts';
 export { EPIC7_DB_PATH } from './config.ts';
 export { closeDb as closeEpic7Db, getDb as getEpic7Db } from './db/schema.ts';
 export * as epic7Queries from './db/queries.ts';

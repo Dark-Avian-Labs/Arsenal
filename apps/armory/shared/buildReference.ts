@@ -14,7 +14,7 @@ import {
   buildAbilityKeyFromDePath,
 } from './abilitySlugRegistry.ts';
 
-export interface HelminthConfigV1 {
+interface HelminthConfigV1 {
   replaced_ability_index: number;
   replacement_ability_unique_name: string;
 }
@@ -118,7 +118,7 @@ export function resolveArchonShardKey(
   return buildArchonShardKey(color, variant, slug);
 }
 
-export function abilityKeyForWarframeRef(ref: WarframeAbilityRef): string {
+function abilityKeyForWarframeRef(ref: WarframeAbilityRef): string {
   const name = ref.abilityName ?? ref.name;
   const unique = ref.abilityUniqueName ?? ref.uniqueName;
   if (unique) return buildAbilityKeyFromDePath(unique, name);

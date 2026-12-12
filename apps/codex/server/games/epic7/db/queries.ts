@@ -34,23 +34,6 @@ export interface Artifact {
   display_order?: number;
 }
 
-export interface BaseHero {
-  id: number;
-  name: string;
-  class: string;
-  element: string;
-  star_rating: number;
-  display_order?: number;
-}
-
-export interface BaseArtifact {
-  id: number;
-  name: string;
-  class: string;
-  star_rating: number;
-  display_order?: number;
-}
-
 const heroClasses = HERO_CLASSES as readonly string[];
 const artifactClasses = ARTIFACT_CLASSES as readonly string[];
 const elements = ELEMENTS as readonly string[];
@@ -208,28 +191,6 @@ export function getHeroes(
   return db.prepare(sql).all(...params) as Hero[];
 }
 
-export function getHeroStats(
-  db: SqliteDatabase,
-  accountId: number,
-): { total: number; owned: number; maxed: number } {
-  const row = db
-    .prepare(
-      `
-    SELECT
-      COUNT(*) as total,
-      SUM(CASE WHEN rating != '-' THEN 1 ELSE 0 END) as owned,
-      SUM(CASE WHEN rating = 'SSS' THEN 1 ELSE 0 END) as maxed
-    FROM account_heroes WHERE account_id = ?
-  `,
-    )
-    .get(accountId) as { total: number; owned: number; maxed: number };
-  return {
-    total: Number(row.total),
-    owned: Number(row.owned ?? 0),
-    maxed: Number(row.maxed ?? 0),
-  };
-}
-
 export function getArtifacts(
   db: SqliteDatabase,
   accountId: number,
@@ -244,48 +205,6 @@ export function getArtifacts(
   }
   sql += ' ORDER BY display_order ASC';
   return db.prepare(sql).all(...params) as Artifact[];
-}
-
-export function getArtifactStats(
-  db: SqliteDatabase,
-  accountId: number,
-): { total: number; owned: number; maxed: number } {
-  const row = db
-    .prepare(
-      `
-    SELECT
-      COUNT(*) as total,
-      SUM(CASE WHEN gauge_level > 0 THEN 1 ELSE 0 END) as owned,
-      SUM(CASE WHEN gauge_level = ? THEN 1 ELSE 0 END) as maxed
-    FROM account_artifacts WHERE account_id = ?
-  `,
-    )
-    .get(ARTIFACT_GAUGE_MAX, accountId) as {
-    total: number;
-    owned: number;
-    maxed: number;
-  };
-  return {
-    total: Number(row.total),
-    owned: Number(row.owned ?? 0),
-    maxed: Number(row.maxed ?? 0),
-  };
-}
-
-export function getBaseHeroes(db: SqliteDatabase): BaseHero[] {
-  return db
-    .prepare(
-      'SELECT id, name, class, element, star_rating, display_order FROM base_heroes ORDER BY name ASC',
-    )
-    .all() as BaseHero[];
-}
-
-export function getBaseArtifacts(db: SqliteDatabase): BaseArtifact[] {
-  return db
-    .prepare(
-      'SELECT id, name, class, star_rating, display_order FROM base_artifacts ORDER BY name ASC',
-    )
-    .all() as BaseArtifact[];
 }
 
 export function updateHeroRating(
@@ -506,19 +425,3 @@ export function addBaseArtifactToAllAccounts(
   `,
   ).run(baseArtifactId, name, cls, starRating, displayOrder);
 }
-
-export function getBaseHeroMaxOrder(db: SqliteDatabase): number {
-  const row = db.prepare('SELECT MAX(display_order) as m FROM base_heroes').get() as {
-    m: number | null;
-  };
-  return (row?.m ?? -1) + 1;
-}
-
-export function getBaseArtifactMaxOrder(db: SqliteDatabase): number {
-  const row = db.prepare('SELECT MAX(display_order) as m FROM base_artifacts').get() as {
-    m: number | null;
-  };
-  return (row?.m ?? -1) + 1;
-}
-
-export { heroClasses, artifactClasses, elements, heroRatings, ARTIFACT_GAUGE_MAX };

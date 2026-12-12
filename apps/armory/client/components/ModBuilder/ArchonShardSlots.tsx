@@ -14,7 +14,7 @@ export interface ShardSlotConfig {
   armory_shard_key?: string;
 }
 
-export interface ShardBuff {
+interface ShardBuff {
   id: number | string;
   description: string;
   base_value: number;

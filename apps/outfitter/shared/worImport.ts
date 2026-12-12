@@ -113,7 +113,7 @@ export type ImportOptions = {
   heroes?: CatalogHeroRef[];
 };
 
-export type CatalogHeroRef = { slug: string; name: string };
+type CatalogHeroRef = { slug: string; name: string };
 
 export type StashGear = GearIdentitySource & { id: number; game_uid: string | null };
 export type StashArtifact = {
@@ -151,13 +151,13 @@ export type PlannedArtifact = {
   write: ArtifactBody;
 };
 
-export type ImportReject = { uid: string; reason: string };
-export type ImportMissing = { id: number; label: string };
-export type ImportLink = { id: number; game_uid: string };
+type ImportReject = { uid: string; reason: string };
+type ImportMissing = { id: number; label: string };
+type ImportLink = { id: number; game_uid: string };
 
 export type ImportEquip = { id: number | null; game_uid: string; hero_slug: string };
 
-export type ImportBucket<T> = {
+type ImportBucket<T> = {
   add: T[];
   update: T[];
   links: ImportLink[];
