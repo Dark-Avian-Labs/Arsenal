@@ -7,7 +7,7 @@ import {
   SUPPORTED_LOCALES,
   detectLocale,
   normalizeLocale,
-  writeStoredLocale,
+  persistLocale,
   type Locale,
 } from './locale';
 import de from './locales/de.json';
@@ -66,7 +66,8 @@ export interface AppI18nOptions {
 
 /**
  * Registers the app's translations next to the shared "ui" namespace, picks the starting
- * language (saved choice, then browser language, then English) and keeps <html lang> in sync.
+ * language (shared cookie, then saved choice, then browser language, then English) and keeps
+ * <html lang> in sync.
  * Call once at startup before rendering.
  */
 export function initAppI18n(options: AppI18nOptions = {}): I18nInstance {
@@ -88,9 +89,9 @@ export function getLocale(): Locale {
   return normalizeLocale(i18n.resolvedLanguage ?? i18n.language);
 }
 
-/** Switches the display language and remembers it in localStorage. */
+/** Switches the display language and remembers it in the shared locale cookie and localStorage. */
 export async function setLocale(locale: Locale): Promise<void> {
-  writeStoredLocale(locale, { storageKey });
+  persistLocale(locale, { storageKey });
   syncDocumentLang(locale);
   if (i18n.language !== locale) await i18n.changeLanguage(locale);
 }

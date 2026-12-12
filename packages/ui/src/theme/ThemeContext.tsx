@@ -8,6 +8,8 @@ import {
   type ReactNode,
 } from 'react';
 
+import { readSharedCookie, writeSharedCookie } from '../lib/sharedCookie';
+
 export type ThemeMode = 'light' | 'dark';
 
 export const UI_STYLES = ['ink', 'acrylic'] as const;
@@ -39,11 +41,8 @@ interface ThemeContextValue {
 
 const SHARED_THEME_STORAGE_KEY = 'dal.theme.mode';
 const THEME_COOKIE = 'dal.theme.mode';
-const THEME_COOKIE_DOMAIN =
-  (import.meta.env.VITE_SHARED_THEME_COOKIE_DOMAIN as string | undefined) ?? '';
 const UI_STYLE_STORAGE_KEY = 'dal.ui.style';
 const UI_STYLE_COOKIE = 'dal.ui.style';
-const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
@@ -56,13 +55,7 @@ function safeReadStorage(key: string): string | null {
 }
 
 function parseThemeCookie(): ThemeMode | null {
-  const raw = document.cookie
-    .split(';')
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(`${THEME_COOKIE}=`))
-    ?.split('=')
-    .slice(1)
-    .join('=');
+  const raw = readSharedCookie(THEME_COOKIE);
   if (raw === 'light' || raw === 'dark') return raw;
   return null;
 }
@@ -87,14 +80,7 @@ function normalizeUiStyle(raw: string | null | undefined): UiStyle | null {
 }
 
 function parseUiStyleCookie(): UiStyle | null {
-  const raw = document.cookie
-    .split(';')
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(`${UI_STYLE_COOKIE}=`))
-    ?.split('=')
-    .slice(1)
-    .join('=');
-  return normalizeUiStyle(raw);
+  return normalizeUiStyle(readSharedCookie(UI_STYLE_COOKIE));
 }
 
 function readStoredMode(keys: string[]): ThemeMode | null {
@@ -124,25 +110,7 @@ function resolveInitialUiStyle(legacyUiStyleKeys: string[]): UiStyle {
 }
 
 function writeThemeCookie(mode: ThemeMode): void {
-  const secure = window.location.protocol === 'https:' ? '; Secure' : '';
-  const base = `${THEME_COOKIE}=${mode}; Max-Age=${ONE_YEAR_SECONDS}; Path=/; SameSite=Lax${secure}`;
-  const domain = THEME_COOKIE_DOMAIN.trim();
-  if (domain) {
-    document.cookie = `${base}; Domain=${domain}`;
-    return;
-  }
-  document.cookie = base;
-}
-
-function writeUiStyleCookie(style: UiStyle): void {
-  const secure = window.location.protocol === 'https:' ? '; Secure' : '';
-  const base = `${UI_STYLE_COOKIE}=${style}; Max-Age=${ONE_YEAR_SECONDS}; Path=/; SameSite=Lax${secure}`;
-  const domain = THEME_COOKIE_DOMAIN.trim();
-  if (domain) {
-    document.cookie = `${base}; Domain=${domain}`;
-    return;
-  }
-  document.cookie = base;
+  writeSharedCookie(THEME_COOKIE, mode);
 }
 
 export function ThemeProvider({
@@ -192,7 +160,7 @@ export function ThemeProvider({
       return;
     }
     try {
-      writeUiStyleCookie(uiStyle);
+      writeSharedCookie(UI_STYLE_COOKIE, uiStyle);
       window.localStorage.setItem(UI_STYLE_STORAGE_KEY, uiStyle);
     } catch (error) {
       console.warn('Failed to persist UI style to localStorage or cookie.', error);
