@@ -132,7 +132,7 @@ function GearTileFace({
   const factionSrc = gear.exclusive_faction ? factionIconSrc(gear.exclusive_faction) : undefined;
   const overlay = gear.exclusive_hero_portrait ? (
     <img
-      className="gear-tile__overlay gear-tile__overlay--tl"
+      className="gear-tile__overlay gear-tile__overlay--tl object-top"
       src={gear.exclusive_hero_portrait}
       alt={gear.exclusive_hero_name ?? 'Exclusive'}
     />
@@ -146,7 +146,7 @@ function GearTileFace({
   const equipped =
     showEquipped && size >= 64 && gear.equipped_hero_portrait && !equippedFailed ? (
       <img
-        className="gear-tile__overlay gear-tile__overlay--br"
+        className="gear-tile__overlay gear-tile__overlay--br object-top"
         src={gear.equipped_hero_portrait}
         alt={gear.equipped_hero_name ?? 'Equipped'}
         title={gear.equipped_hero_name ?? undefined}
@@ -188,7 +188,9 @@ export function WearerMark({
   return (
     <div className="gear-hover-card__wearer">
       <span className="gear-hover-card__wearer-label">{label}</span>
-      {portrait && !failed ? <img src={portrait} alt="" onError={() => setFailed(true)} /> : null}
+      {portrait && !failed ? (
+        <img className="object-top" src={portrait} alt="" onError={() => setFailed(true)} />
+      ) : null}
       {name ? <span className="gear-hover-card__wearer-name">{name}</span> : null}
     </div>
   );

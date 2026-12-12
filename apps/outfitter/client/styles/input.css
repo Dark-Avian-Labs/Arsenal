@@ -445,6 +445,7 @@ html .filter-group .user-menu-select-trigger:focus-visible {
   margin-inline: auto;
   border-radius: 6px;
   object-fit: cover;
+  object-position: top;
 }
 
 .gear-table td.stats-col {

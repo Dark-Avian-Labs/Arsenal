@@ -10,7 +10,7 @@ function ArtifactMark({ row }: { row: ArtifactView }) {
   if (row.exclusive_hero_portrait) {
     return (
       <img
-        className="gear-tile__overlay gear-tile__overlay--tl"
+        className="gear-tile__overlay gear-tile__overlay--tl object-top"
         src={row.exclusive_hero_portrait}
         alt={row.exclusive_hero_name ?? 'Exclusive'}
       />
