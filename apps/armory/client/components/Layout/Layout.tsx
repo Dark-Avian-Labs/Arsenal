@@ -1,32 +1,21 @@
-import { useClerk, useUser } from '@clerk/react';
+import { useUser } from '@clerk/react';
 import {
   DalAppNav,
-  LocaleSwitcher,
   MaterialSymbol,
-  Menu,
   Modal,
   StaleClientUpdateBanner,
-  UiStyleSelector,
-  buildClerkProfileAppearance,
+  UserMenu,
   isSentinelAdmin,
   useTheme,
 } from '@dark-avian-labs/ui';
 import { useAuth } from '@dark-avian-labs/ui';
 import { API_UNAUTHORIZED_EVENT } from '@dark-avian-labs/ui';
 import feathers from '@dark-avian-labs/ui/feathers.svg';
-import {
-  lazy,
-  Suspense,
-  useState,
-  useCallback,
-  useEffect,
-  useRef,
-  type KeyboardEvent as ReactKeyboardEvent,
-} from 'react';
+import { lazy, Suspense, useState, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
 
-import { APP_DISPLAY_NAME, APP_ID, APP_VERSION, LEGAL_PAGE_URL } from '../../app/config';
+import { APP_DISPLAY_NAME, APP_ID, APP_VERSION } from '../../app/config';
 import { APP_PATHS, buildNewPath } from '../../app/paths';
 import { ChunkErrorBoundary, RouteFallback } from '../../app/routes';
 import { useCompare } from '../../context/CompareContext';
@@ -71,22 +60,15 @@ export function Layout() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [showAddBuild, setShowAddBuild] = useState(false);
-  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
-  const menuRef = useRef<HTMLDivElement | null>(null);
-  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
-  const prevUserMenuOpenRef = useRef(false);
-  const userMenuId = 'armory-user-menu';
   const navigate = useNavigate();
   const { snapshots } = useCompare();
   const { mode, toggleMode } = useTheme();
   const { auth, refresh } = useAuth();
-  const clerk = useClerk();
   const { isLoaded: clerkUserLoaded, user: clerkUser } = useUser();
   const showSentinel = clerkUserLoaded && isSentinelAdmin(clerkUser?.publicMetadata);
   const compareBarVisible = snapshots.length > 0;
   const isLoggedIn = auth.status === 'authenticated';
-  const isAdmin = auth.status === 'authenticated' && auth.isAdmin;
   const compactModBuilderUi =
     searchParams.get('compact') === '1' && isCompactModBuilderRoute(location.pathname);
 
@@ -111,90 +93,6 @@ export function Layout() {
       setSessionNotice(null);
     }
   }, [auth.status]);
-
-  useEffect(() => {
-    if (!userMenuOpen) return undefined;
-    const handlePointerDown = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (menuRef.current?.contains(target)) return;
-      if (target instanceof Element && target.closest('.select-dropdown-menu')) return;
-      setUserMenuOpen(false);
-    };
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        if (document.querySelector('.select-dropdown-menu')) return;
-        setUserMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('keydown', handleEscape);
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, [userMenuOpen]);
-
-  useEffect(() => {
-    const container = menuRef.current;
-    if (!container) return;
-    const items = container.querySelectorAll<HTMLElement>(
-      '[role="menuitem"], [role="menuitemcheckbox"]',
-    );
-    if (userMenuOpen && items.length > 0) {
-      items[0].focus();
-    }
-    if (prevUserMenuOpenRef.current && !userMenuOpen) {
-      menuButtonRef.current?.focus();
-    }
-    prevUserMenuOpenRef.current = userMenuOpen;
-  }, [userMenuOpen]);
-
-  const handleUserMenuKeyDown = useCallback(
-    (event: ReactKeyboardEvent) => {
-      if (!userMenuOpen || !menuRef.current) return;
-      const items = Array.from(
-        menuRef.current.querySelectorAll<HTMLElement>(
-          '[role="menuitem"], [role="menuitemcheckbox"]',
-        ),
-      );
-      if (items.length === 0) return;
-      const activeIndex = items.findIndex((item) => item === document.activeElement);
-      const first = items[0];
-      const last = items[items.length - 1];
-
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        setUserMenuOpen(false);
-        return;
-      }
-      if (event.key === 'ArrowDown') {
-        event.preventDefault();
-        const next = activeIndex < 0 ? 0 : (activeIndex + 1) % items.length;
-        items[next].focus();
-      } else if (event.key === 'ArrowUp') {
-        event.preventDefault();
-        const next =
-          activeIndex < 0 ? items.length - 1 : (activeIndex - 1 + items.length) % items.length;
-        items[next].focus();
-      } else if (event.key === 'Home') {
-        event.preventDefault();
-        first.focus();
-      } else if (event.key === 'End') {
-        event.preventDefault();
-        last.focus();
-      } else if (event.key === 'Tab') {
-        event.preventDefault();
-        if (event.shiftKey) {
-          const next = activeIndex <= 0 ? items.length - 1 : activeIndex - 1;
-          items[next].focus();
-        } else {
-          const next = activeIndex < 0 ? 0 : (activeIndex + 1) % items.length;
-          items[next].focus();
-        }
-      }
-    },
-    [userMenuOpen],
-  );
 
   if (compactModBuilderUi) {
     return (
@@ -319,112 +217,11 @@ export function Layout() {
               )}
             </button>
 
-            <div ref={menuRef} className="relative">
-              <button
-                type="button"
-                className="icon-toggle-btn"
-                ref={menuButtonRef}
-                aria-haspopup="menu"
-                aria-expanded={userMenuOpen}
-                aria-controls={userMenuOpen ? userMenuId : undefined}
-                aria-label={t('layout.userMenu')}
-                onClick={() => setUserMenuOpen((prev) => !prev)}
-                onKeyDown={(event) => {
-                  if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    setUserMenuOpen(true);
-                  }
-                }}
-              >
-                <MaterialSymbol name="person" filled />
-              </button>
-              {userMenuOpen && (
-                <Menu baseClass="user-menu">
-                  <div
-                    id={userMenuId}
-                    role="menu"
-                    aria-orientation="vertical"
-                    onKeyDown={handleUserMenuKeyDown}
-                  >
-                    {isLoggedIn ? (
-                      <>
-                        <button
-                          type="button"
-                          className="user-menu-item text-left"
-                          role="menuitem"
-                          onClick={() => {
-                            setUserMenuOpen(false);
-                            clerk.openUserProfile({
-                              appearance: buildClerkProfileAppearance(mode),
-                            });
-                          }}
-                        >
-                          {t('layout.profile')}
-                        </button>
-                        <div className="user-menu-divider" role="separator" />
-                        <UiStyleSelector />
-                        <LocaleSwitcher />
-                        <a
-                          href={LEGAL_PAGE_URL}
-                          className="user-menu-item"
-                          role="menuitem"
-                          target={LEGAL_PAGE_URL.startsWith('http') ? '_blank' : undefined}
-                          rel={LEGAL_PAGE_URL.startsWith('http') ? 'noreferrer' : undefined}
-                        >
-                          {t('layout.legal')}
-                        </a>
-                        <AtragraphModsToggle />
-                        {isAdmin ? (
-                          <Link
-                            to={APP_PATHS.admin}
-                            className="user-menu-item"
-                            role="menuitem"
-                            onClick={() => setUserMenuOpen(false)}
-                          >
-                            {t('layout.admin')}
-                          </Link>
-                        ) : null}
-                        <button
-                          type="button"
-                          className="user-menu-item text-left"
-                          role="menuitem"
-                          onClick={() => {
-                            setUserMenuOpen(false);
-                            void clerk.signOut({ redirectUrl: APP_PATHS.home });
-                          }}
-                        >
-                          {t('layout.signOut')}
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <Link
-                          to={APP_PATHS.signIn}
-                          className="user-menu-item"
-                          role="menuitem"
-                          onClick={() => setUserMenuOpen(false)}
-                        >
-                          {t('layout.signIn')}
-                        </Link>
-                        <div className="user-menu-divider" role="separator" />
-                        <UiStyleSelector />
-                        <LocaleSwitcher />
-                        <a
-                          href={LEGAL_PAGE_URL}
-                          className="user-menu-item"
-                          role="menuitem"
-                          target={LEGAL_PAGE_URL.startsWith('http') ? '_blank' : undefined}
-                          rel={LEGAL_PAGE_URL.startsWith('http') ? 'noreferrer' : undefined}
-                        >
-                          {t('layout.legal')}
-                        </a>
-                        <AtragraphModsToggle />
-                      </>
-                    )}
-                  </div>
-                </Menu>
-              )}
-            </div>
+            <UserMenu
+              adminPath={APP_PATHS.admin}
+              extraSettings={<AtragraphModsToggle />}
+              menuId="armory-user-menu"
+            />
           </div>
         </div>
       </header>

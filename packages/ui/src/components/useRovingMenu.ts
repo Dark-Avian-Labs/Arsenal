@@ -2,7 +2,9 @@ import { useEffect, useRef, type KeyboardEvent } from 'react';
 
 function enabledMenuItems(root: HTMLElement | null): HTMLElement[] {
   if (!root) return [];
-  return Array.from(root.querySelectorAll<HTMLElement>('[role="menuitem"]')).filter((item) => {
+  return Array.from(
+    root.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemcheckbox"]'),
+  ).filter((item) => {
     if (item.hasAttribute('disabled')) return false;
     return item.getAttribute('aria-disabled') !== 'true';
   });

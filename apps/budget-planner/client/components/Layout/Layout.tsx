@@ -1,50 +1,22 @@
-import { useAuth, useClerk, useUser } from '@clerk/react';
+import { useAuth, useUser } from '@clerk/react';
 import {
   ChunkErrorBoundary,
   DalAppNav,
-  LocaleSwitcher,
   MaterialSymbol,
-  Menu,
   StaleClientUpdateBanner,
-  UiStyleSelector,
-  buildClerkProfileAppearance,
+  UserMenu,
   isSentinelAdmin,
-  useRovingMenu,
-  useAuth as useAppAuth,
   useTheme,
 } from '@dark-avian-labs/ui';
 import feathers from '@dark-avian-labs/ui/feathers.svg';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useLocation } from 'react-router';
 
-import {
-  APP_DISPLAY_NAME,
-  APP_ID,
-  APP_VERSION,
-  CLERK_PUBLISHABLE_KEY,
-  LEGAL_PAGE_URL,
-} from '../../app/config';
+import { APP_DISPLAY_NAME, APP_ID, APP_VERSION, CLERK_PUBLISHABLE_KEY } from '../../app/config';
 import { APP_PATHS } from '../../app/paths';
 import { saveUserLocale, syncLocaleFromServer } from '../../lib/locale';
 import { PlanSwitcher } from './PlanSwitcher';
-
-function LegalMenuItem() {
-  const { t } = useTranslation();
-  const external = LEGAL_PAGE_URL.startsWith('http');
-  return (
-    <a
-      href={LEGAL_PAGE_URL}
-      className="user-menu-item"
-      role="menuitem"
-      tabIndex={-1}
-      target={external ? '_blank' : undefined}
-      rel={external ? 'noreferrer' : undefined}
-    >
-      {t('app.legal')}
-    </a>
-  );
-}
 
 function ClerkDalAppNav() {
   const { isLoaded, user } = useUser();
@@ -67,88 +39,11 @@ function ClerkTokenBridge() {
   return null;
 }
 
-function ClerkSessionMenu({ onClose }: { onClose: () => void }) {
-  const { t } = useTranslation();
-  const clerk = useClerk();
-  const { isSignedIn } = useAuth();
-  const { auth } = useAppAuth();
-  const { mode } = useTheme();
-
-  if (!isSignedIn) {
-    return (
-      <>
-        <Link
-          to={APP_PATHS.signIn}
-          className="user-menu-item"
-          role="menuitem"
-          tabIndex={-1}
-          onClick={onClose}
-        >
-          {t('app.signIn')}
-        </Link>
-        <div className="user-menu-divider" role="separator" />
-        <LocaleSwitcher />
-        <UiStyleSelector />
-        <LegalMenuItem />
-      </>
-    );
-  }
-
-  return (
-    <>
-      <button
-        type="button"
-        className="user-menu-item text-left"
-        role="menuitem"
-        tabIndex={-1}
-        onClick={() => {
-          onClose();
-          clerk.openUserProfile({
-            appearance: buildClerkProfileAppearance(mode),
-          });
-        }}
-      >
-        {t('app.profile')}
-      </button>
-      <div className="user-menu-divider" role="separator" />
-      <LocaleSwitcher onLocaleChange={saveUserLocale} />
-      <UiStyleSelector />
-      <LegalMenuItem />
-      {auth.status === 'authenticated' && auth.isAdmin ? (
-        <Link
-          to={APP_PATHS.admin}
-          className="user-menu-item"
-          role="menuitem"
-          tabIndex={-1}
-          onClick={onClose}
-        >
-          {t('app.admin')}
-        </Link>
-      ) : null}
-      <button
-        type="button"
-        className="user-menu-item text-left"
-        role="menuitem"
-        tabIndex={-1}
-        onClick={() => {
-          onClose();
-          void clerk.signOut({ redirectUrl: APP_PATHS.home });
-        }}
-      >
-        {t('app.signOut')}
-      </button>
-    </>
-  );
-}
-
 export function Layout() {
   const location = useLocation();
   const { t } = useTranslation();
   const { mode, toggleMode } = useTheme();
-  const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const { menuRef, triggerRef, onMenuKeyDown } = useRovingMenu(userMenuOpen, setUserMenuOpen);
   const clerkEnabled = Boolean(CLERK_PUBLISHABLE_KEY);
-  const userMenuId = 'budgetplanner-user-menu';
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -201,40 +96,11 @@ export function Layout() {
               <MaterialSymbol name={mode === 'dark' ? 'light_mode' : 'dark_mode'} />
             </button>
 
-            <div ref={menuRef} className="relative">
-              <button
-                ref={triggerRef}
-                type="button"
-                className="icon-toggle-btn"
-                aria-haspopup="menu"
-                aria-expanded={userMenuOpen}
-                aria-controls={userMenuOpen ? userMenuId : undefined}
-                aria-label={t('app.userMenu')}
-                onClick={() => setUserMenuOpen((prev) => !prev)}
-              >
-                <MaterialSymbol name="person" filled />
-              </button>
-              {userMenuOpen ? (
-                <Menu>
-                  <div
-                    id={userMenuId}
-                    role="menu"
-                    aria-orientation="vertical"
-                    onKeyDown={onMenuKeyDown}
-                  >
-                    {clerkEnabled ? (
-                      <ClerkSessionMenu onClose={() => setUserMenuOpen(false)} />
-                    ) : (
-                      <>
-                        <LocaleSwitcher />
-                        <UiStyleSelector />
-                        <LegalMenuItem />
-                      </>
-                    )}
-                  </div>
-                </Menu>
-              ) : null}
-            </div>
+            <UserMenu
+              adminPath={APP_PATHS.admin}
+              onLocaleChange={saveUserLocale}
+              menuId="budgetplanner-user-menu"
+            />
           </div>
         </div>
       </header>
