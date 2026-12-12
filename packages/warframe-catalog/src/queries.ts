@@ -12,6 +12,13 @@ import {
 import { classifyArcaneCompatTags } from './arcaneCompat.ts';
 import { syncCodexModularWeaponsTable } from './codexModularWeapons.ts';
 import { helminthEntryByDePath } from './helminthRegistry.ts';
+import {
+  buildLocalizedRows,
+  buildModDescription,
+  CATALOG_DISPLAY_LOCALES,
+  LOCALIZED_EXPORT_CATEGORIES,
+  writeLocalizedStrings,
+} from './localizedStrings.ts';
 
 export type AtragraphPathRecord = {
   atragraph_card_path: string;
@@ -96,6 +103,8 @@ export function processExports(options?: { skipPreserve?: boolean }): {
     counts.arcanes = processArcanes(data);
   });
 
+  processLocalizedExports();
+
   if (!skipPreserve) {
     restoreImagePaths(savedImagePaths);
     restoreModAtragraphPaths(savedAtragraphPaths);
@@ -108,6 +117,41 @@ export function processExports(options?: { skipPreserve?: boolean }): {
   }
 
   return counts;
+}
+
+/**
+ * Ingests display-only localized names/descriptions (e.g. ExportWarframes_de)
+ * into localized_strings. English rows are never touched; a missing or broken
+ * localized file only means that locale keeps its previous rows (or none).
+ */
+function processLocalizedExports(): void {
+  for (const locale of CATALOG_DISPLAY_LOCALES) {
+    const exportsByCategory: Partial<Record<string, Record<string, unknown[]>>> = {};
+    let available = 0;
+    for (const category of LOCALIZED_EXPORT_CATEGORIES) {
+      const data = readExport(category + '_' + locale);
+      if (!data) continue;
+      exportsByCategory[category] = data;
+      available += 1;
+    }
+    if (available === 0) continue;
+    try {
+      const rows = buildLocalizedRows(exportsByCategory);
+      const written = writeLocalizedStrings(getCatalogDb(), locale, rows, {
+        replaceAll: available === LOCALIZED_EXPORT_CATEGORIES.length,
+      });
+      log('info', 'Processed localized catalog strings', {
+        locale,
+        rows: written,
+        exports: available,
+      });
+    } catch (error) {
+      log('warn', 'Localized catalog strings failed; English catalog unaffected', {
+        locale,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
 }
 
 const IMAGE_PATH_TABLES = [
@@ -619,31 +663,8 @@ function processMods(data: Record<string, unknown[]>): number {
       const rawType = (item.type as string) ?? null;
       const resolvedType = resolveGenericModType(rawType, item.compatName as string | undefined);
 
-      let description: string | null = null;
-      const baseDesc = item.description as string[] | undefined;
+      const description = buildModDescription(item);
       const levelStats = item.levelStats as Array<{ stats?: string[] }> | undefined;
-      if (levelStats) {
-        const levelDescs = levelStats.map((ls) => {
-          const stats = ls.stats;
-          if (Array.isArray(stats) && stats.length > 0) {
-            return stats.join('\n').replace(/\r\n/g, '\n').trim();
-          }
-          return '';
-        });
-        const hasLevelDescs = levelDescs.some((d) => d.length > 0);
-
-        if (baseDesc && Array.isArray(baseDesc) && hasLevelDescs) {
-          const prefix = baseDesc.join('\n').replace(/\r\n/g, '\n').trim();
-          const descs = levelDescs.map((ld) => (ld ? `${prefix} ${ld}` : prefix));
-          description = JSON.stringify(descs);
-        } else if (hasLevelDescs) {
-          description = JSON.stringify(levelDescs);
-        } else if (baseDesc) {
-          description = JSON.stringify(baseDesc);
-        }
-      } else if (baseDesc) {
-        description = JSON.stringify(baseDesc);
-      }
 
       const rawModSetRef = typeof item.modSet === 'string' ? (item.modSet as string) : null;
       const modSetRef =

@@ -3,7 +3,12 @@ import { SqliteDatabase } from '@dark-avian-labs/server-kit';
 
 import { WARFRAME_CATALOG_DB_PATH } from '../../config.ts';
 import { getWarframeDb } from '../../games/warframe/index.ts';
-import { loadWorksheetSource, syncCatalogMasterFromSource } from '../../services/warframeSync.ts';
+import {
+  loadCatalogDisplayNamesDe,
+  loadWorksheetSource,
+  syncCatalogMasterFromSource,
+  syncCatalogNamesDe,
+} from '../../services/warframeSync.ts';
 
 export function copyCatalogToCollection(): {
   worksheets: number;
@@ -23,6 +28,7 @@ export function copyCatalogToCollection(): {
       arcaneMaxLevelByCanonicalKey,
       true,
     );
+    syncCatalogNamesDe(collectionDb, loadCatalogDisplayNamesDe(catalogDb));
     let totalNames = 0;
     for (const names of Object.values(sourceByWorksheet)) {
       totalNames += names.size;

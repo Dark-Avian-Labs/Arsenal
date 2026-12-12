@@ -4,6 +4,7 @@ import type { SqliteDatabase } from '@dark-avian-labs/server-kit';
 import { backfillArchonBuffArmoryKeys, backfillHelminthArmoryKeys } from './catalogKeys.ts';
 import { ensureCatalogKeyColumns } from './catalogMigrations.ts';
 import { ensureCodexModularWeaponsPopulated } from './codexModularWeapons.ts';
+import { ensureLocalizedStringsTable } from './localizedStrings.ts';
 
 const CATALOG_SCHEMA_SQL = `
     CREATE TABLE IF NOT EXISTS warframes (
@@ -212,6 +213,7 @@ const CATALOG_SCHEMA_SQL = `
 
 export function ensureWarframeCatalogTables(db: SqliteDatabase): void {
   db.exec(CATALOG_SCHEMA_SQL);
+  ensureLocalizedStringsTable(db);
   ensureCatalogKeyColumns(db);
 }
 

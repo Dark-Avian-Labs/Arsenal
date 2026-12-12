@@ -413,6 +413,62 @@ type WorksheetSourceBundle = {
   arcaneMaxLevelByCanonicalKey: Map<string, number>;
 };
 
+const DISPLAY_NAME_DE_TABLES = [
+  'warframes',
+  'weapons',
+  'companions',
+  'arcanes',
+  'codex_modular_weapons',
+] as const;
+
+/**
+ * EN catalog name -> display-only German name, from the catalog's
+ * localized_strings. Empty when the catalog has no German strings yet.
+ */
+export function loadCatalogDisplayNamesDe(catalogDb: SqliteDatabase): Map<string, string> {
+  const map = new Map<string, string>();
+  const tableExists = (table: string): boolean =>
+    catalogDb.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table) !=
+    null;
+  if (!tableExists('localized_strings')) return map;
+  for (const table of DISPLAY_NAME_DE_TABLES) {
+    if (!tableExists(table)) continue;
+    const rows = catalogDb
+      .prepare(
+        'SELECT t.name AS name, ls.name AS name_de FROM ' +
+          table +
+          " t JOIN localized_strings ls ON ls.unique_name = t.unique_name AND ls.locale = 'de'" +
+          " WHERE t.name IS NOT NULL AND ls.name IS NOT NULL AND TRIM(ls.name) <> ''" +
+          ' ORDER BY length(t.unique_name), t.unique_name',
+      )
+      .all() as Array<{ name: string; name_de: string }>;
+    for (const row of rows) {
+      const key = row.name.trim();
+      if (key && !map.has(key)) map.set(key, row.name_de.trim());
+    }
+  }
+  return map;
+}
+
+/** Writes catalog_rows.item_name_de (display only) when the column exists. */
+export function syncCatalogNamesDe(
+  codexDb: SqliteDatabase,
+  nameDeByName: Map<string, string>,
+): number {
+  const cols = codexDb.prepare('PRAGMA table_info(catalog_rows)').all() as { name: string }[];
+  if (!cols.some((c) => c.name === 'item_name_de')) return 0;
+  const update = codexDb.prepare('UPDATE catalog_rows SET item_name_de = ? WHERE item_name = ?');
+  let changed = 0;
+  const apply = codexDb.transaction(() => {
+    codexDb.prepare('UPDATE catalog_rows SET item_name_de = NULL').run();
+    for (const [name, nameDe] of nameDeByName) {
+      changed += update.run(nameDe, name).changes;
+    }
+  });
+  apply();
+  return changed;
+}
+
 export function loadWorksheetSource(armoryDb: SqliteDatabase): WorksheetSourceBundle {
   const warframes = new Set(
     loadNames(armoryDb, "SELECT name FROM warframes WHERE product_category = 'Suits'"),
@@ -1110,6 +1166,9 @@ export async function runWarframeSync(
       arcaneMaxLevelByCanonicalKey,
       options.execute,
     );
+    if (options.execute) {
+      syncCatalogNamesDe(codexDb, loadCatalogDisplayNamesDe(armoryDb));
+    }
     const armoryMarketLinks = loadArmoryMarketLinkMap(armoryDb);
     if (options.execute) {
       refreshCatalogMasterMarketHrefs(codexDb, armoryMarketLinks);

@@ -152,6 +152,14 @@ export function ensureWarframeCatalogMaxLevelColumn(db: SqliteDatabase): void {
   }
 }
 
+/** Display-only German item name (EN item_name stays the key and fallback). */
+export function ensureWarframeCatalogNameDeColumn(db: SqliteDatabase): void {
+  const cols = db.prepare('PRAGMA table_info(catalog_rows)').all() as { name: string }[];
+  if (cols.length > 0 && !cols.some((c) => c.name === 'item_name_de')) {
+    db.exec('ALTER TABLE catalog_rows ADD COLUMN item_name_de TEXT');
+  }
+}
+
 export function ensureWarframeRowOrphanColumn(db: SqliteDatabase): void {
   const cols = db.prepare(`PRAGMA table_info(rows)`).all() as { name: string }[];
   if (!cols.some((c) => c.name === 'orphaned')) {
@@ -195,6 +203,7 @@ const { getDb, closeDb } = createDbSingleton(WARFRAME_DB_PATH, {
     ensureWarframeCatalogMasterTable(db);
     ensureWarframeCatalogActiveColumn(db);
     ensureWarframeCatalogMaxLevelColumn(db);
+    ensureWarframeCatalogNameDeColumn(db);
     ensureWarframeRowMarketHrefColumns(db);
     ensureWarframeRowOrphanColumn(db);
     ensureWarframeAdvancedProgressTable(db);

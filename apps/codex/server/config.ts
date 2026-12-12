@@ -90,6 +90,10 @@ export const IMAGES_DIR = WARFRAME_IMAGES_DIR;
 export const EXPORTS_DIR = path.join(DATA_DIR, 'warframe-exports');
 
 export const MANIFEST_URL = 'https://origin.warframe.com/PublicExport/index_en.txt.lzma';
+/** Display-only localized manifests; English stays the source of truth. */
+export const LOCALIZED_MANIFEST_URLS = {
+  de: 'https://origin.warframe.com/PublicExport/index_de.txt.lzma',
+} as const;
 export const CONTENT_BASE_URL = 'https://content.warframe.com/PublicExport/Manifest/';
 export const IMAGE_BASE_URL = 'https://content.warframe.com/PublicExport';
 

@@ -147,7 +147,11 @@ function upgradesExportChanged(
   current: Record<string, string>,
   previous: Record<string, string> | null,
 ): boolean {
-  const upgradesKey = Object.keys(current).find((key) => key.startsWith('ExportUpgrades'));
+  const upgradesKey =
+    Object.keys(current).find((key) => key === 'ExportUpgrades_en') ??
+    Object.keys(current).find(
+      (key) => key.startsWith('ExportUpgrades') && !/_(?!en$)[a-z]{2}$/.test(key),
+    );
   if (!upgradesKey) return false;
   return exportHashChanged(upgradesKey, current, previous);
 }

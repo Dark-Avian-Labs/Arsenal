@@ -2,9 +2,15 @@ import fs from 'fs';
 import path from 'path';
 
 import { log } from '@dark-avian-labs/server-kit';
+import { LOCALIZED_EXPORT_CATEGORIES } from '@dark-avian-labs/warframe-catalog/server';
 
 import type { ImportPipelineStats } from '../../../shared/warframeImport/pipelineSummaryTypes.ts';
-import { CONTENT_BASE_URL, EXPORTS_DIR, REQUIRED_EXPORTS } from '../../config.ts';
+import {
+  CONTENT_BASE_URL,
+  EXPORTS_DIR,
+  LOCALIZED_MANIFEST_URLS,
+  REQUIRED_EXPORTS,
+} from '../../config.ts';
 import {
   FETCH_BYTE_LIMITS,
   FETCH_TIMEOUT_MS,
@@ -234,6 +240,10 @@ export async function runImportPipeline(
     }
   }
 
+  const localized = await downloadLocalizedExports(report);
+  pipeStats.downloaded.push(...localized.downloaded);
+  pipeStats.skippedUnchanged.push(...localized.skippedUnchanged);
+
   const summaryMsg =
     pipeStats.failed.length > 0
       ? `Finished with ${pipeStats.failed.length} download error(s). ` +
@@ -249,6 +259,105 @@ export async function runImportPipeline(
   });
 
   return { files: results, stats: pipeStats };
+}
+
+/** Picks the localized export entries (e.g. ExportUpgrades_de) from a localized manifest. */
+export function selectLocalizedExportEntries(
+  entries: ManifestEntry[],
+  locale: string,
+): ManifestEntry[] {
+  const suffix = '_' + locale;
+  return entries.filter(
+    (entry) =>
+      entry.category.endsWith(suffix) &&
+      (LOCALIZED_EXPORT_CATEGORIES as readonly string[]).includes(
+        entry.category.slice(0, -suffix.length),
+      ),
+  );
+}
+
+async function downloadExportJson(entry: ManifestEntry): Promise<'downloaded' | 'unchanged'> {
+  const safeCategory = safeExportCategory(entry.category);
+  const localPath = assertUnderExportsRoot(path.join(EXPORTS_DIR, safeCategory + '.json'));
+  const hashPath = assertUnderExportsRoot(path.join(EXPORTS_DIR, safeCategory + '.hash'));
+  if (fs.existsSync(localPath) && fs.existsSync(hashPath)) {
+    if (fs.readFileSync(hashPath, 'utf-8').trim() === entry.hash) return 'unchanged';
+  }
+  let result: Awaited<ReturnType<typeof fetchBounded>>;
+  try {
+    result = await fetchBounded(
+      CONTENT_BASE_URL + entry.fullFilename,
+      {},
+      FETCH_TIMEOUT_MS.exportDownload,
+      FETCH_BYTE_LIMITS.manifest,
+    );
+  } catch (error: unknown) {
+    if (isAbortError(error)) {
+      throw new Error('Export download timed out (' + entry.category + ')');
+    }
+    throw error;
+  }
+  if (!result.response.ok) {
+    throw new Error('HTTP ' + result.response.status + ': ' + result.response.statusText);
+  }
+  const text = result.body.toString('utf-8');
+  try {
+    JSON.parse(text);
+  } catch {
+    throw new Error('Downloaded ' + entry.category + ' is not valid JSON; keeping existing file');
+  }
+  const tmpPath = localPath + '.tmp';
+  fs.writeFileSync(tmpPath, text, 'utf-8');
+  fs.renameSync(tmpPath, localPath);
+  fs.writeFileSync(hashPath, entry.hash, 'utf-8');
+  return 'downloaded';
+}
+
+/**
+ * Downloads the display-only localized exports (index_de + Export*_de.json).
+ * Never throws: a localized failure is a warning and the English sync goes on.
+ */
+export async function downloadLocalizedExports(
+  report: (status: ImportStatus) => void,
+): Promise<{ downloaded: string[]; skippedUnchanged: string[]; warnings: string[] }> {
+  const outcome = {
+    downloaded: [] as string[],
+    skippedUnchanged: [] as string[],
+    warnings: [] as string[],
+  };
+  const warn = (message: string): void => {
+    outcome.warnings.push(message);
+    log('warn', message);
+    report({ step: 'download', message: 'Warning: ' + message });
+  };
+  for (const [locale, url] of Object.entries(LOCALIZED_MANIFEST_URLS)) {
+    let entries: ManifestEntry[];
+    try {
+      entries = selectLocalizedExportEntries(
+        await downloadAndParseManifest({ url, saveAs: 'manifest_' + locale + '.txt' }),
+        locale,
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      warn('Localized manifest (' + locale + ') unavailable, keeping English only: ' + msg);
+      continue;
+    }
+    for (const entry of entries) {
+      try {
+        const result = await downloadExportJson(entry);
+        if (result === 'downloaded') {
+          outcome.downloaded.push(entry.category);
+          report({ step: 'download', message: 'Downloaded ' + entry.category });
+        } else {
+          outcome.skippedUnchanged.push(entry.category);
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        warn('Localized export ' + entry.category + ' failed, English unaffected: ' + msg);
+      }
+    }
+  }
+  return outcome;
 }
 
 export function listExportFiles(): ExportFileInfo[] {

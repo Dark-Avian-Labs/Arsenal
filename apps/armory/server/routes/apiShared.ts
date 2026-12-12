@@ -1,5 +1,9 @@
 import { getRequestId, log } from '@dark-avian-labs/server-kit';
 import type { SqliteDatabase } from '@dark-avian-labs/server-kit';
+import {
+  hasLocalizedStringsTable,
+  localizedColumnsSql,
+} from '@dark-avian-labs/warframe-catalog/server';
 import { type Request, type Response } from 'express';
 
 import { DELETED_USER_LABEL, getOwnerDisplayName } from '../auth/armoryUsers.ts';
@@ -118,6 +122,20 @@ LEFT JOIN (
   ) AS ranked_member_set
   WHERE ranked_member_set.rn = 1
 ) AS ms_member ON ms_member.mod_unique_name = m.unique_name`;
+
+/**
+ * Display-only German columns for the mod API (name_de, description_de in the
+ * mods.description JSON shape, set_stats_de in the mod_sets.stats shape).
+ * Empty when the catalog has no localized_strings table. EN stays canonical.
+ */
+export function modApiLocalizedSql(db: SqliteDatabase): string {
+  const base = localizedColumnsSql(db, 'm');
+  if (!base) return '';
+  return (
+    base +
+    ", (SELECT ls.description FROM localized_strings ls WHERE ls.unique_name = COALESCE(NULLIF(TRIM(COALESCE(m.mod_set, '')), ''), ms_member.set_unique_name) AND ls.locale = 'de') AS set_stats_de"
+  );
+}
 
 export function normalizeModApiRow(row: Record<string, unknown>): Record<string, unknown> {
   const { _set_unique_from_member, ...rest } = row;
@@ -277,7 +295,7 @@ export function loadDedupedMods(
 ): Array<Record<string, unknown>> {
   const { typesRaw, typeRaw, rarity, search } = query;
 
-  let sql = `SELECT ${MOD_API_SELECT_LIST}
+  let sql = `SELECT ${MOD_API_SELECT_LIST}${modApiLocalizedSql(db)}
       ${MOD_API_FROM}
       WHERE 1=1`;
   const params: unknown[] = [];
@@ -306,8 +324,14 @@ export function loadDedupedMods(
   }
   if (search) {
     const escapedSearch = search.replace(/[\\%_]/g, '\\$&');
-    sql += " AND m.name LIKE ? ESCAPE '\\'";
-    params.push(`%${escapedSearch}%`);
+    if (hasLocalizedStringsTable(db)) {
+      sql +=
+        " AND (m.name LIKE ? ESCAPE '\\' OR EXISTS (SELECT 1 FROM localized_strings ls WHERE ls.unique_name = m.unique_name AND ls.locale = 'de' AND ls.name LIKE ? ESCAPE '\\'))";
+      params.push(`%${escapedSearch}%`, `%${escapedSearch}%`);
+    } else {
+      sql += " AND m.name LIKE ? ESCAPE '\\'";
+      params.push(`%${escapedSearch}%`);
+    }
   }
 
   sql += ' ORDER BY m.name';
