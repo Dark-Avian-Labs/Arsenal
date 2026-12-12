@@ -88,7 +88,7 @@ export function AdminPage() {
             Last sync copied {lastImport.portraitsCopied} portraits.
           </p>
         ) : null}
-        {error ? <p className="mt-3 text-sm text-[var(--color-danger)]">{error}</p> : null}
+        {error ? <p className="text-danger mt-3 text-sm">{error}</p> : null}
         <div className="modal-actions mt-5 justify-start">
           <Button variant="accent" disabled={running} onClick={() => void importCatalog()}>
             {running ? 'Syncing…' : 'Sync catalog from Codex'}

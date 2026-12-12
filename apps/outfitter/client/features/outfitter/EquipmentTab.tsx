@@ -449,9 +449,7 @@ export function EquipmentTab({
                 ))}
               </div>
             </div>
-            {formError ? (
-              <p className="mt-3 text-sm text-[var(--color-danger)]">{formError}</p>
-            ) : null}
+            {formError ? <p className="text-danger mt-3 text-sm">{formError}</p> : null}
             <div className="modal-actions">
               <Button variant="cancel" onClick={() => setSelectedHero(null)}>
                 Close

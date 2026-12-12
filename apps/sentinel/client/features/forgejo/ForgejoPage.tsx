@@ -106,7 +106,7 @@ function shortSha(sha: string | null): string {
 
 function statusClass(status: string): string {
   if (status === 'success') return 'text-[var(--color-success)]';
-  if (status === 'failure') return 'text-[var(--color-danger)]';
+  if (status === 'failure') return 'text-danger';
   if (status === 'running' || status === 'waiting') return 'text-[var(--color-warning)]';
   return 'text-muted';
 }

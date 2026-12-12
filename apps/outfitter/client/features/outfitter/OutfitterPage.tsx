@@ -199,7 +199,7 @@ export function OutfitterPage() {
         </div>
       </div>
 
-      {loadError ? <p className="mb-4 text-sm text-[var(--color-danger)]">{loadError}</p> : null}
+      {loadError ? <p className="text-danger mb-4 text-sm">{loadError}</p> : null}
       {loading ? <p className="text-muted text-sm">Loading…</p> : null}
       {!loading && accounts.length === 0 ? (
         <p className="text-muted text-sm">Create an account to store gear.</p>
