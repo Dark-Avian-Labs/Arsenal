@@ -58,6 +58,13 @@ export { useStaleBundlePrompt } from './hooks/useStaleBundlePrompt';
 export { isSentinelAdmin, visibleDalAppNavApps } from './lib/dalAppNav';
 export { Layout, type LayoutProps } from './layout/Layout';
 export { DalAppNav } from './layout/DalAppNav';
+export { UserMenu, type UserMenuProps } from './layout/UserMenu';
+export { UserMenuContent, type UserMenuContentProps } from './layout/UserMenuContent';
+export {
+  getUserMenuEntries,
+  type UserMenuEntryId,
+  type UserMenuModelInput,
+} from './layout/userMenuModel';
 export { StaleClientUpdateBanner } from './layout/StaleClientUpdateBanner';
 export { NotFoundPage } from './pages/NotFoundPage';
 export {

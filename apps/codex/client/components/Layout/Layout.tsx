@@ -1,33 +1,21 @@
-import { useClerk, useUser } from '@clerk/react';
+import { useUser } from '@clerk/react';
 import {
   ChunkErrorBoundary,
   DalAppNav,
-  LocaleSwitcher,
   MaterialSymbol,
-  Menu,
   StaleClientUpdateBanner,
-  UiStyleSelector,
-  buildClerkProfileAppearance,
+  UserMenu,
   isSentinelAdmin,
   useTheme,
 } from '@dark-avian-labs/ui';
 import { useAuth } from '@dark-avian-labs/ui';
 import feathers from '@dark-avian-labs/ui/feathers.svg';
 import worFavicon from '@dark-avian-labs/wor-assets/favicon.png';
-import {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  Suspense,
-  type ReactNode,
-  useRef,
-  useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-} from 'react';
+import { useEffect, Suspense, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { Link, Outlet, useLocation } from 'react-router';
 
-import { APP_DISPLAY_NAME, APP_ID, APP_VERSION, LEGAL_PAGE_URL } from '../../app/config';
+import { APP_DISPLAY_NAME, APP_ID, APP_VERSION } from '../../app/config';
 import { APP_PATHS } from '../../app/paths';
 import epic7Favicon from '../../assets/games/epic7/favicon.svg';
 import warframeFavicon from '../../assets/games/warframe/favicon.svg';
@@ -45,32 +33,12 @@ export function Layout() {
   const { mode, toggleMode } = useTheme();
   const location = useLocation();
   const { auth, refresh } = useAuth();
-  const clerk = useClerk();
   const { isLoaded: clerkUserLoaded, user: clerkUser } = useUser();
   const showSentinel = clerkUserLoaded && isSentinelAdmin(clerkUser?.publicMetadata);
-  const isLoggedIn = auth.status === 'authenticated' && auth.userId !== null;
-  const isAdmin = auth.status === 'authenticated' && auth.isAdmin;
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement | null>(null);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const firstMenuItemRef = useRef<HTMLElement | null>(null);
-  const menuItemRefs = useRef<Array<HTMLElement | null>>([]);
-  const menuItemNodeMap = useRef<Record<string, HTMLElement | null>>({});
-  const prevMenuOpenRef = useRef(menuOpen);
-  const userMenuId = 'codex-user-menu';
   const [headerCenter, setHeaderCenter] = useState<ReactNode | null>(null);
   const [headerActions, setHeaderActions] = useState<ReactNode | null>(null);
   const [subheaderTarget, setSubheaderTarget] = useState<HTMLDivElement | null>(null);
   const [collectionFill, setCollectionFill] = useState(false);
-  const menuItemIds = useMemo(() => {
-    if (!isLoggedIn) {
-      return ['login', 'legal'];
-    }
-    return isAdmin ? ['profile', 'admin', 'legal', 'logout'] : ['profile', 'legal', 'logout'];
-  }, [isAdmin, isLoggedIn]);
-  const menuItemIndexById = useMemo(() => {
-    return new Map(menuItemIds.map((id, index) => [id, index]));
-  }, [menuItemIds]);
   const isWarframeRoute = location.pathname.startsWith(APP_PATHS.warframe);
   const isEpic7Route = location.pathname.startsWith(APP_PATHS.epic7);
   const isWorRoute = location.pathname.startsWith(APP_PATHS.wor);
@@ -87,91 +55,10 @@ export function Layout() {
         ? 'Watcher of Realms'
         : '';
   const baseTitle = APP_DISPLAY_NAME;
-  const setMenuItemRef = (id: string) => (node: HTMLElement | null) => {
-    menuItemNodeMap.current[id] = node;
-  };
-  const nextMenuItemRef = (id: string) => setMenuItemRef(id);
 
   useEffect(() => {
     rememberLastGamePath(location.pathname);
   }, [location.pathname]);
-
-  useLayoutEffect(() => {
-    if (!menuOpen) {
-      menuItemRefs.current = [];
-      firstMenuItemRef.current = null;
-      return;
-    }
-
-    const refsInOrder = menuItemIds.map((id) => menuItemNodeMap.current[id] ?? null);
-    menuItemRefs.current = refsInOrder;
-    firstMenuItemRef.current =
-      refsInOrder.find((item): item is HTMLElement => item !== null) ?? null;
-
-    for (const id of Object.keys(menuItemNodeMap.current)) {
-      if (!menuItemIndexById.has(id)) {
-        delete menuItemNodeMap.current[id];
-      }
-    }
-  }, [menuItemIds, menuItemIndexById, menuOpen]);
-
-  const onMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    const { key } = event;
-    if (
-      key !== 'ArrowDown' &&
-      key !== 'ArrowUp' &&
-      key !== 'Home' &&
-      key !== 'End' &&
-      key !== 'Escape'
-    ) {
-      return;
-    }
-
-    if (key === 'Escape') {
-      event.preventDefault();
-      if (document.querySelector('.select-dropdown-menu')) return;
-      setMenuOpen(false);
-      return;
-    }
-
-    const enabledItems = menuItemRefs.current.filter((item): item is HTMLElement => {
-      if (!item) {
-        return false;
-      }
-      if (item.hasAttribute('disabled')) {
-        return false;
-      }
-      return item.getAttribute('aria-disabled') !== 'true';
-    });
-
-    if (enabledItems.length === 0) {
-      return;
-    }
-
-    event.preventDefault();
-
-    if (key === 'Home') {
-      enabledItems[0]?.focus();
-      return;
-    }
-    if (key === 'End') {
-      enabledItems[enabledItems.length - 1]?.focus();
-      return;
-    }
-
-    const activeElement =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const currentIndex = activeElement ? enabledItems.indexOf(activeElement) : -1;
-    const direction = key === 'ArrowDown' ? 1 : -1;
-    const nextIndex =
-      currentIndex === -1
-        ? key === 'ArrowDown'
-          ? 0
-          : enabledItems.length - 1
-        : (currentIndex + direction + enabledItems.length) % enabledItems.length;
-
-    enabledItems[nextIndex]?.focus();
-  };
 
   useEffect(() => {
     const path = location.pathname;
@@ -197,31 +84,6 @@ export function Layout() {
     favicon.removeAttribute('type');
     favicon.href = faviconHref;
   }, [location.pathname]);
-
-  useEffect(() => {
-    if (!menuOpen) {
-      return undefined;
-    }
-    const onMouseDown = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (menuRef.current?.contains(target)) return;
-      if (target instanceof Element && target.closest('.select-dropdown-menu')) return;
-      setMenuOpen(false);
-    };
-    document.addEventListener('mousedown', onMouseDown);
-    return () => {
-      document.removeEventListener('mousedown', onMouseDown);
-    };
-  }, [menuOpen]);
-
-  useEffect(() => {
-    if (menuOpen) {
-      firstMenuItemRef.current?.focus();
-    } else if (prevMenuOpenRef.current) {
-      triggerRef.current?.focus();
-    }
-    prevMenuOpenRef.current = menuOpen;
-  }, [menuOpen]);
 
   return (
     <div className="flex h-dvh max-h-dvh flex-col overflow-hidden">
@@ -265,116 +127,7 @@ export function Layout() {
               )}
             </button>
 
-            <div ref={menuRef} className="relative">
-              <button
-                ref={triggerRef}
-                type="button"
-                className="icon-toggle-btn"
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                aria-controls={menuOpen ? userMenuId : undefined}
-                aria-label={t('layout.userMenu')}
-                onClick={() => setMenuOpen((prev) => !prev)}
-              >
-                <MaterialSymbol name="person" filled />
-              </button>
-              {menuOpen ? (
-                <Menu>
-                  <div
-                    id={userMenuId}
-                    role="menu"
-                    aria-orientation="vertical"
-                    onKeyDown={onMenuKeyDown}
-                  >
-                    {!isLoggedIn ? (
-                      <>
-                        <Link
-                          ref={nextMenuItemRef('login')}
-                          to={APP_PATHS.signIn}
-                          className="user-menu-item"
-                          role="menuitem"
-                          tabIndex={-1}
-                          onClick={() => setMenuOpen(false)}
-                        >
-                          {t('common.signIn')}
-                        </Link>
-                        <div className="user-menu-divider" role="separator" />
-                        <LocaleSwitcher />
-                        <UiStyleSelector />
-                        <a
-                          ref={nextMenuItemRef('legal')}
-                          href={LEGAL_PAGE_URL}
-                          className="user-menu-item"
-                          role="menuitem"
-                          tabIndex={-1}
-                          target={LEGAL_PAGE_URL.startsWith('http') ? '_blank' : undefined}
-                          rel={LEGAL_PAGE_URL.startsWith('http') ? 'noreferrer' : undefined}
-                        >
-                          {t('layout.legal')}
-                        </a>
-                      </>
-                    ) : (
-                      <>
-                        <button
-                          ref={nextMenuItemRef('profile')}
-                          className="user-menu-item text-left"
-                          role="menuitem"
-                          type="button"
-                          tabIndex={-1}
-                          onClick={() => {
-                            setMenuOpen(false);
-                            clerk.openUserProfile({
-                              appearance: buildClerkProfileAppearance(mode),
-                            });
-                          }}
-                        >
-                          {t('layout.profile')}
-                        </button>
-                        <div className="user-menu-divider" role="separator" />
-                        <LocaleSwitcher />
-                        <UiStyleSelector />
-                        <a
-                          ref={nextMenuItemRef('legal')}
-                          href={LEGAL_PAGE_URL}
-                          className="user-menu-item"
-                          role="menuitem"
-                          tabIndex={-1}
-                          target={LEGAL_PAGE_URL.startsWith('http') ? '_blank' : undefined}
-                          rel={LEGAL_PAGE_URL.startsWith('http') ? 'noreferrer' : undefined}
-                        >
-                          {t('layout.legal')}
-                        </a>
-                        {isAdmin ? (
-                          <NavLink
-                            ref={nextMenuItemRef('admin')}
-                            to={adminPath}
-                            className="user-menu-item"
-                            role="menuitem"
-                            tabIndex={-1}
-                            onClick={() => setMenuOpen(false)}
-                          >
-                            {t('common.admin')}
-                          </NavLink>
-                        ) : null}
-                        <button
-                          ref={nextMenuItemRef('logout')}
-                          className="user-menu-item text-left"
-                          role="menuitem"
-                          type="button"
-                          tabIndex={-1}
-                          onClick={() => {
-                            setMenuOpen(false);
-                            void clerk.signOut({ redirectUrl: APP_PATHS.home });
-                          }}
-                        >
-                          {t('layout.signOut')}
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </Menu>
-              ) : null}
-            </div>
+            <UserMenu adminPath={adminPath} menuId="codex-user-menu" />
           </div>
         </div>
       </header>

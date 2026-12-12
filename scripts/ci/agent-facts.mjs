@@ -205,7 +205,7 @@ if (!security.includes('if: always() && !cancelled()') || !security.includes('ex
   fail('security job stays green when the audit steps are skipped, and fails when the audit fails');
 }
 
-if (!read('packages/ui/src/layout/Layout.tsx').includes('<LegalMenuItem')) {
+if (!read('packages/ui/src/layout/userMenuModel.ts').includes("entries.push('legal')")) {
   fail('the legal link stays in the user menu');
 }
 
