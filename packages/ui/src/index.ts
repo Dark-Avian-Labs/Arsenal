@@ -5,6 +5,7 @@ export {
   apiJson,
   setClerkTokenGetter,
 } from './api/apiFetch';
+export { AdminLogPanel, type AdminLogPanelProps } from './adminLog/AdminLogPanel';
 export { AccountRequired } from './auth/AccountRequired';
 export { AuthProvider, DisabledAuthProvider, useAuth } from './auth/AuthContext';
 export { ProtectedRoute } from './auth/ProtectedRoute';

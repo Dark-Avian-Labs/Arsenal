@@ -5,6 +5,7 @@ export const APP_PATHS = {
   signUp: '/sign-up',
   invite: '/invite/:token',
   legal: '/legal',
+  admin: '/admin',
 } as const;
 
 export function planPath(planId: string): string {

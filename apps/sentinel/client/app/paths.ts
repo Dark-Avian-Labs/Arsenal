@@ -1,6 +1,7 @@
 export const APP_PATHS = {
   home: '/',
   forgejo: '/forgejo',
+  logs: '/logs',
   appDetail: '/apps/:appId',
   legal: '/legal',
   signIn: '/sign-in',

@@ -28,6 +28,12 @@ const ForgejoPage = lazy(() =>
   })),
 );
 
+const LogsPage = lazy(() =>
+  import('../features/logs/LogsPage').then((mod) => ({
+    default: mod.LogsPage,
+  })),
+);
+
 export const router = createBrowserRouter(
   createRoutesFromElements(
     <Route
@@ -64,6 +70,14 @@ export const router = createBrowserRouter(
         />
         <Route path={`${APP_PATHS.signIn}/*`} element={<SignInPage />} />
         <Route path={`${APP_PATHS.signUp}/*`} element={<SignUpPage />} />
+        <Route
+          path={APP_PATHS.logs}
+          element={
+            <ProtectedRoute requireAdmin>
+              <LogsPage />
+            </ProtectedRoute>
+          }
+        />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Route>,

@@ -1,3 +1,5 @@
+import { AdminLogPanel } from '@dark-avian-labs/ui';
+
 import { ArtifactSlotsAdminTool } from '../Admin/ArtifactSlotsAdminTool';
 
 export function AdminPage() {
@@ -8,6 +10,7 @@ export function AdminPage() {
         <p className="text-muted mt-1 text-sm">Artifact slot tools.</p>
       </div>
       <ArtifactSlotsAdminTool />
+      <AdminLogPanel />
     </div>
   );
 }
