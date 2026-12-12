@@ -1,4 +1,4 @@
-import { log } from '@dark-avian-labs/server-kit';
+import { getClerkAuthState, getClerkUserId, log, requireAdmin } from '@dark-avian-labs/server-kit';
 import { ARTIFACT_SLOT_STORAGE_VALUES } from '@dark-avian-labs/warframe-catalog';
 import { MAX_ARTIFACT_SLOTS_STORAGE_LENGTH } from '@dark-avian-labs/warframe-catalog';
 import {
@@ -12,8 +12,6 @@ import {
 } from '@dark-avian-labs/warframe-catalog/server';
 import { Router, type Request, type Response } from 'express';
 
-import { getClerkUserId } from '../auth/clerkUser.ts';
-import { getClerkAuthState, requireArmoryAdmin } from '../auth/middleware.ts';
 import { bustCatalogResponseCache, sendCachedCatalogJson } from '../cache/catalogResponseCache.ts';
 import { getCachedModList } from '../cache/modListCache.ts';
 import { getCatalogDb, getUserDb } from '../db/connection.ts';
@@ -217,7 +215,7 @@ catalogRouter.get('/search', (req: Request, res: Response) => {
       .slice(0, limit);
 
     const sessionUserId = getClerkUserId(req);
-    const canListUsers = Boolean(sessionUserId) || getClerkAuthState(req).isArmoryAdmin;
+    const canListUsers = Boolean(sessionUserId) || getClerkAuthState(req).isAdmin;
     const users = canListUsers
       ? (
           db
@@ -439,7 +437,7 @@ function resolveArtifactSlotsTable(
 
 catalogRouter.patch(
   '/admin/catalog/artifact-slots',
-  requireArmoryAdmin,
+  requireAdmin,
   (req: Request, res: Response) => {
     try {
       const body = req.body as { unique_name?: unknown; artifact_slots?: unknown };

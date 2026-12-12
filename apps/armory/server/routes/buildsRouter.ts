@@ -1,3 +1,4 @@
+import { getClerkAuthState, getClerkUserId } from '@dark-avian-labs/server-kit';
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 
@@ -8,8 +9,6 @@ import {
   resolveOwnerUsernames,
   resolveClerkUserIdByUsername,
 } from '../auth/armoryUsers.ts';
-import { getClerkUserId } from '../auth/clerkUser.ts';
-import { getClerkAuthState } from '../auth/middleware.ts';
 import { canReadBuild, loadoutGrantsBuild } from '../buildAccess.ts';
 import { renderBuildCardSvg } from '../buildCard.ts';
 import { bustCatalogResponseCache, sendCachedCatalogJson } from '../cache/catalogResponseCache.ts';
@@ -318,7 +317,7 @@ buildsRouter.get('/builds/favorites', (req: Request, res: Response) => {
       return;
     }
 
-    const isAdmin = getClerkAuthState(req).isArmoryAdmin;
+    const isAdmin = getClerkAuthState(req).isAdmin;
     const { limit, offset } = parseListPagination(req, {
       defaultLimit: MAX_BUILDS_PER_USER,
       max: MAX_BUILDS_PER_USER,
@@ -367,7 +366,7 @@ buildsRouter.post('/builds/:id/favorite', (req: Request, res: Response) => {
     }
 
     const authState = getClerkAuthState(req);
-    const readContext = buildReadAccessContext(req, clerkUserId, authState.isArmoryAdmin);
+    const readContext = buildReadAccessContext(req, clerkUserId, authState.isAdmin);
     if (!canReadBuild(row, readContext)) {
       res.status(404).json({ error: 'Build not found' });
       return;
@@ -424,7 +423,7 @@ buildsRouter.get('/builds/:id/loadouts', async (req: Request, res: Response) => 
       | BuildRow
       | undefined;
     const authState = getClerkAuthState(req);
-    const readContext = buildReadAccessContext(req, uid, authState.isArmoryAdmin);
+    const readContext = buildReadAccessContext(req, uid, authState.isAdmin);
     if (!buildRow || !canReadBuildForRequest(db, req, buildRow, readContext)) {
       res.status(404).json({ error: 'Build not found' });
       return;
@@ -479,11 +478,7 @@ buildsRouter.get('/builds/:id/card.svg', async (req: Request, res: Response) => 
       return;
     }
 
-    const access = buildReadAccessContext(
-      req,
-      getClerkUserId(req),
-      getClerkAuthState(req).isArmoryAdmin,
-    );
+    const access = buildReadAccessContext(req, getClerkUserId(req), getClerkAuthState(req).isAdmin);
     if (!canReadBuildForRequest(db, req, row, access)) {
       res.status(404).json({ error: 'Build not found' });
       return;
@@ -547,7 +542,7 @@ buildsRouter.get('/builds/:id', async (req: Request, res: Response) => {
     const sessionUserId = getClerkUserId(req);
     const isOwner = row.clerk_user_id === sessionUserId;
     const authState = getClerkAuthState(req);
-    const isGameAdmin = authState.isArmoryAdmin;
+    const isGameAdmin = authState.isAdmin;
     const accessContext = buildReadAccessContext(req, sessionUserId, isGameAdmin);
     if (!canReadBuildForRequest(db, req, row, accessContext)) {
       res.status(404).json({ error: 'Build not found' });
@@ -668,7 +663,7 @@ buildsRouter.put('/builds/:id', (req: Request, res: Response) => {
     const hasVisibility = Object.prototype.hasOwnProperty.call(bodyRecord, 'visibility');
 
     const authState = getClerkAuthState(req);
-    const isGameAdmin = authState.isArmoryAdmin;
+    const isGameAdmin = authState.isAdmin;
 
     const existing = isGameAdmin
       ? (db.prepare('SELECT visibility, share_token FROM builds WHERE id = ?').get(id) as
@@ -744,7 +739,7 @@ buildsRouter.delete('/builds/:id', (req: Request, res: Response) => {
       return;
     }
     const authState = getClerkAuthState(req);
-    const isGameAdmin = authState.isArmoryAdmin;
+    const isGameAdmin = authState.isAdmin;
 
     const changes = db.transaction(() => {
       const row = isGameAdmin
@@ -795,7 +790,7 @@ buildsRouter.post('/builds/:id/copy', (req: Request, res: Response) => {
     }
 
     const authState = getClerkAuthState(req);
-    const isGameAdmin = authState.isArmoryAdmin;
+    const isGameAdmin = authState.isAdmin;
     const readContext = buildReadAccessContext(req, clerkUserId, isGameAdmin);
     if (!canReadBuildForRequest(db, req, source, readContext)) {
       res.status(404).json({ error: 'Build not found' });

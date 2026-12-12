@@ -23,6 +23,10 @@ vi.mock('@dark-avian-labs/server-kit', async (importOriginal) => {
       userId: authState.userId,
       isAdmin: authState.isAdmin,
     }),
+    requireUserId: () => {
+      if (!authState.userId) throw Object.assign(new Error('Unauthorized'), { status: 401 });
+      return authState.userId;
+    },
     requireAuthApi(_req: express.Request, res: express.Response, next: express.NextFunction): void {
       if (!authState.userId) {
         res.status(401).json({ error: 'Unauthorized' });

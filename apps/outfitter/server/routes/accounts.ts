@@ -1,10 +1,10 @@
-import { requireAdmin, requireAuthApi } from '@dark-avian-labs/server-kit';
+import { requireAdmin, requireAuthApi, requireUserId } from '@dark-avian-labs/server-kit';
 import { Router } from 'express';
 
 import { accountIdSchema, accountNameSchema } from '../../shared/schemas.ts';
 import { getAppDb } from '../db/appDb.ts';
 import * as q from '../db/queries.ts';
-import { asyncHandler, json, requireClerkUserId, sendError } from '../http/handlers.ts';
+import { asyncHandler, json, sendError } from '../http/handlers.ts';
 import { importCodexCatalog } from '../import/codexCatalog.ts';
 
 export const accountsRouter = Router();
@@ -14,7 +14,7 @@ accountsRouter.use(requireAuthApi);
 accountsRouter.get(
   '/',
   asyncHandler((req, res) => {
-    const clerkUserId = requireClerkUserId(req);
+    const clerkUserId = requireUserId(req);
     const db = getAppDb();
     const accounts = q.listAccounts(db, clerkUserId);
     const current = accounts.find((account) => account.is_active === 1) ?? null;
@@ -25,7 +25,7 @@ accountsRouter.get(
 accountsRouter.post(
   '/',
   asyncHandler((req, res) => {
-    const clerkUserId = requireClerkUserId(req);
+    const clerkUserId = requireUserId(req);
     const name = accountNameSchema.safeParse(req.body?.account_name);
     if (!name.success) {
       sendError(res, 'Account name is required (max 128 characters).');
@@ -40,7 +40,7 @@ accountsRouter.post(
 accountsRouter.post(
   '/switch',
   asyncHandler((req, res) => {
-    const clerkUserId = requireClerkUserId(req);
+    const clerkUserId = requireUserId(req);
     const accountId = accountIdSchema.safeParse(req.body?.account_id);
     if (!accountId.success) {
       sendError(res, 'account_id is required.');
@@ -55,7 +55,7 @@ accountsRouter.post(
 accountsRouter.patch(
   '/:id',
   asyncHandler((req, res) => {
-    const clerkUserId = requireClerkUserId(req);
+    const clerkUserId = requireUserId(req);
     const accountId = Number(req.params.id);
     const accountName = accountNameSchema.safeParse(req.body?.account_name);
     if (!Number.isInteger(accountId) || accountId <= 0) {
@@ -74,7 +74,7 @@ accountsRouter.patch(
 accountsRouter.delete(
   '/:id',
   asyncHandler((req, res) => {
-    const clerkUserId = requireClerkUserId(req);
+    const clerkUserId = requireUserId(req);
     const accountId = Number(req.params.id);
     if (!Number.isInteger(accountId) || accountId <= 0) {
       sendError(res, 'Invalid account id.');
