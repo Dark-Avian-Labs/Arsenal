@@ -1408,8 +1408,9 @@ html.ui-acrylic .table-container.wf-checklist {
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  backdrop-filter: none;
+  /* -webkit- first: the CSS minifier treats the two as one property and keeps the last declaration. */
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .table-container.wf-checklist::before {
