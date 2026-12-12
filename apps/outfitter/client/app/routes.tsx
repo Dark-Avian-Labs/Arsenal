@@ -3,13 +3,13 @@ import {
   Layout,
   NotFoundPage,
   ProtectedRoute,
-  SignInPage,
   SignUpPage,
 } from '@dark-avian-labs/ui';
 import { lazy } from 'react';
 import { createBrowserRouter, createRoutesFromElements, Route } from 'react-router';
 
 import { App } from '../App';
+import { OutfitterSignInPage } from './OutfitterSignInPage';
 import { APP_PATHS } from './paths';
 
 const OutfitterPage = lazy(() =>
@@ -49,10 +49,7 @@ export const router = createBrowserRouter(
             </ProtectedRoute>
           }
         />
-        <Route
-          path={`${APP_PATHS.signIn}/*`}
-          element={<SignInPage subtitle="Use your Dark Avian Labs account." />}
-        />
+        <Route path={`${APP_PATHS.signIn}/*`} element={<OutfitterSignInPage />} />
         <Route path={`${APP_PATHS.signUp}/*`} element={<SignUpPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

@@ -1,0 +1,234 @@
+{
+  "common": {
+    "add": "+ Add",
+    "none": "None",
+    "all": "All",
+    "any": "Any",
+    "cancel": "Cancel",
+    "close": "Close",
+    "save": "Save",
+    "saveCopy": "Save copy anyway",
+    "delete": "Delete",
+    "loading": "Loading…",
+    "empty": "Empty",
+    "outOfRange": "Out of range: {{labels}}",
+    "irreversible": "This cannot be undone."
+  },
+  "app": {
+    "signInSubtitle": "Use your Dark Avian Labs account."
+  },
+  "tabs": {
+    "label": "Outfitter tabs",
+    "gear": "Gear",
+    "artifacts": "Artifacts",
+    "reroll": "Reroll",
+    "equipment": "Equipment",
+    "outfit": "Outfit"
+  },
+  "page": {
+    "import": "Import",
+    "noAccounts": "Create an account to store gear.",
+    "errors": {
+      "loadAccounts": "Failed to load accounts",
+      "loadHeroes": "Could not load heroes. Please try again.",
+      "loadGear": "Could not load gear. Please try again.",
+      "loadArtifacts": "Could not load artifacts. Please try again.",
+      "loadFailed": "Failed to load",
+      "saveGear": "Could not save gear",
+      "deleteGear": "Could not delete gear",
+      "saveArtifact": "Could not save artifact",
+      "deleteArtifact": "Could not delete artifact"
+    }
+  },
+  "account": {
+    "accounts": "Accounts",
+    "none": "No accounts yet.",
+    "add": "Add account",
+    "new": "New account",
+    "name": "Name",
+    "create": "Create",
+    "switchFailed": "Could not switch account",
+    "createFailed": "Could not create account"
+  },
+  "admin": {
+    "title": "Admin",
+    "description": "Copy Watcher of Realms heroes, artifacts, and portraits from the Codex database.",
+    "catalog": "Catalog",
+    "heroes": "Heroes",
+    "artifacts": "Artifacts",
+    "missingStats": "Missing wiki stats",
+    "lastSync_one": "Last sync copied {{count}} portrait.",
+    "lastSync_other": "Last sync copied {{count}} portraits.",
+    "syncing": "Syncing…",
+    "sync": "Sync catalog from Codex",
+    "loadFailed": "Could not load catalog status",
+    "importFailed": "Catalog import failed"
+  },
+  "filters": {
+    "type": "Type",
+    "set": "Set",
+    "main": "Main",
+    "sub": "Sub",
+    "rating": "Rating",
+    "rule": "Rule",
+    "class": "Class",
+    "rarity": "Rarity",
+    "faction": "Faction",
+    "allSets": "All sets",
+    "anyMain": "Any main",
+    "anySub": "Any sub",
+    "allRules": "All rules",
+    "noRule": "No rule",
+    "rarityLabel": "{{rarity}} rarity",
+    "state": {
+      "include": "include",
+      "exclude": "exclude"
+    }
+  },
+  "wearer": {
+    "exclusive": "Exclusive",
+    "equipped": "Equipped",
+    "equippedBy": "Equipped by",
+    "equippedOn": "Equipped on"
+  },
+  "stars_one": "{{count}} star",
+  "stars_other": "{{count}} stars",
+  "artifacts": {
+    "empty": "No artifacts yet. Add one, or Ctrl+V a screenshot in the add dialog."
+  },
+  "reroll": {
+    "addGearFirst": "Add gear on the Gear tab first.",
+    "nothing": "Nothing in the stash would jump to SS or SSS from a recast, refine, or transmute, and nothing is sitting on a T1 set worth ascending.",
+    "stats": "Stats",
+    "now": "Now",
+    "after": "After",
+    "action": "Action",
+    "needsBullion": "Also needs Eternal Bullion",
+    "drops": "Drops {{rule}}",
+    "rerollStat": "Reroll {{stat}}",
+    "rerollAll": "Reroll all substats",
+    "hints": {
+      "recasting_hammer": "Rerolls all four substats. Normal mythic only.",
+      "advanced_recasting_hammer": "Rerolls all four substats. Ancient and Variant only.",
+      "refining_crystal": "Rerolls one substat. That line stays locked.",
+      "advanced_refining_crystal": "Rerolls one substat. Ancient and Variant only. That line stays locked.",
+      "transmutation_gem": "Changes one substat type and keeps the fill. Ancient and Variant only. That line stays locked.",
+      "kukulkans_spirit": "Calamity → Warlord. Life Force → Immortal Warrior. Ancient and Variant also need Eternal Bullion.",
+      "primitive_spirit": "Night Terror → Ageless Wrath. Asclepius → Invigoration. Ancient and Variant also need Eternal Bullion.",
+      "enchantress_spirit": "The Insight → Infernal Roar. The Wisdom → Soulbound Arcana. Ancient and Variant also need Eternal Bullion."
+    }
+  },
+  "import": {
+    "title": "Import extractor file",
+    "intro": "Sync matches pieces by game id, then by stats. Restore wipes that inventory first.",
+    "gear": "Gear",
+    "artifacts": "Artifacts",
+    "gearMode": "Gear import mode",
+    "artifactMode": "Artifact import mode",
+    "modes": {
+      "sync": "Sync",
+      "restore": "Restore",
+      "skip": "Skip"
+    },
+    "plus16": "Gear at +16 only",
+    "countLine": "{{add}} new, {{update}} updated, {{unchanged}} unchanged, {{rejected}} unreadable",
+    "gearLine": "Gear: {{counts}}",
+    "artifactsLine": "Artifacts: {{counts}}",
+    "rejectedGear": "Gear {{uid}}: {{reason}}",
+    "rejectedArtifact": "Artifact {{uid}}: {{reason}}",
+    "heroIds": "Hero ids: {{ids}}",
+    "onlyInOutfitter": "Only in Outfitter ({{count}})",
+    "deleteThese": "Delete these",
+    "wipeGear": "Delete all {{count}} stored gear",
+    "wipeArtifacts": "Delete all {{count}} stored artifacts",
+    "wipeBoth": "Delete all {{gear}} stored gear and delete all {{artifacts}} stored artifacts",
+    "notJson": "That file is not JSON.",
+    "unreadable": "Could not read that file.",
+    "unreachable": "Could not reach the server.",
+    "failed": "Import failed.",
+    "preview": "Preview"
+  },
+  "gearForm": {
+    "addTitle": "Add gear",
+    "editTitle": "Edit gear",
+    "hint": "Ctrl+V a gear screenshot to fill type, set, prefix, and stats.",
+    "prefix": "Prefix",
+    "heroExclusive": "Hero exclusive",
+    "factionExclusive": "Faction exclusive",
+    "mainStat": "Main stat",
+    "value": "Value",
+    "bonus": "Bonus",
+    "reorderSubstat": "Reorder substat {{n}}",
+    "substat": "Substat {{n}}",
+    "duplicate": "A piece with the same type, set, and stats already exists. Save anyway to keep a copy.",
+    "equipped": "Equipped",
+    "deleteTitle": "Delete this piece?"
+  },
+  "artifactForm": {
+    "addTitle": "Add artifact",
+    "editTitle": "Edit artifact",
+    "hint": "Ctrl+V an artifact screenshot to fill name, level, and stats.",
+    "artifact": "Artifact",
+    "level": "Level",
+    "promotion": "Promotion",
+    "promotionOption": "P{{promotion}} (max {{max}})",
+    "bonus": "{{stat}} bonus",
+    "secondary": "Secondary",
+    "secondaryValue": "Secondary value",
+    "duplicate": "An artifact with the same name and stats already exists. Save anyway to keep a copy.",
+    "deleteTitle": "Delete this artifact?"
+  },
+  "ocr": {
+    "reading": "Reading screenshot…",
+    "noStats": "No stats found. Try a tighter crop of the main and sub stats.",
+    "filledStats_one": "Filled {{count}} stat from screenshot.",
+    "filledStats_other": "Filled {{count}} stats from screenshot.",
+    "filledArtifact": "Filled stats from screenshot.",
+    "failed": "Could not read that screenshot.",
+    "errors": {
+      "missing": "Paste a gear screenshot.",
+      "format": "Paste a PNG or JPEG screenshot.",
+      "tooLarge": "Screenshot is too large (max 5 MB)."
+    },
+    "englishOnly": "English only",
+    "englishOnlyHint": "Screenshot recognition (OCR) only reads English game screenshots."
+  },
+  "equipment": {
+    "loadFailed": "Could not load this loadout.",
+    "empty": "No saved loadouts yet. Calculate one on the Outfit tab.",
+    "noStats": "No stats yet.",
+    "artifact": "Artifact"
+  },
+  "outfit": {
+    "hero": "Hero",
+    "selectHero": "Select hero",
+    "leftSet": "Left set",
+    "rightSet": "Right set",
+    "forceSets": "Force sets only",
+    "includeEquipped": "Include this hero's equipped gear",
+    "includeOthers": "Include other heroes' equipped gear",
+    "role": "Role",
+    "roles": {
+      "damage": "Damage",
+      "tank": "Tank",
+      "support": "Support"
+    },
+    "weights": "Weights",
+    "weightsHint": "0 ignores the stat. 10 is the strongest. Equal numbers treat a 10% gain the same.",
+    "addStat": "Add a stat",
+    "minimums": "Minimums",
+    "minimumsHint": "Final stats. Builds under a minimum are dropped.",
+    "minimumAria": "{{stat}} minimum",
+    "addLimit": "Add a limit",
+    "calculate": "Calculate",
+    "result": "Result {{n}}",
+    "calculating": "Calculating",
+    "searching": "Searching loadouts… {{percent}}%",
+    "preparing": "Preparing inventory…",
+    "noMatch": "No loadout matches. Relax mins, turn off Force sets, or add more gear.",
+    "calcFailed": "Calculate failed",
+    "saveFailed": "Could not save loadout. A piece may already be equipped.",
+    "saved": "Saved to Equipment.",
+    "statsFailed": "Could not save hero stats."
+  }
+}

@@ -19,10 +19,12 @@ import { findDuplicateGear, gearIdentityKey, identityFromGearRow } from '@shared
 import { applyOcrStats } from '@shared/gearOcr';
 import { setsForSlot } from '@shared/sets';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { FieldSelect } from './FieldSelect';
 import type { GearView } from './GearTile';
-import { decodeGearScreenshot, recognizeGearStats } from './ocr/recognize';
+import { validateScreenshot, recognizeGearStats } from './ocr/recognize';
+import { OcrEnglishOnlyNote } from './OcrEnglishOnlyNote';
 import type { HeroRow } from './types';
 
 function moveIndex<T>(list: T[], from: number, to: number): T[] {
@@ -114,6 +116,7 @@ export function GearFormModal({
   onSave: (draft: GearDraft) => Promise<void>;
   onDelete?: () => Promise<void>;
 }) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState<GearDraft>(() => draftFromGear(gear));
   const [ocrStatus, setOcrStatus] = useState<string | null>(null);
   const [ocrBusy, setOcrBusy] = useState(false);
@@ -167,21 +170,21 @@ export function GearFormModal({
       if (!file) return;
       event.preventDefault();
       setOcrBusy(true);
-      setOcrStatus('Reading screenshot…');
+      setOcrStatus(t('ocr.reading'));
       try {
         const dataUrl = await fileToDataUrl(file);
-        const decoded = decodeGearScreenshot(dataUrl);
-        if (!decoded.startsWith('data:')) {
-          setOcrStatus(decoded);
+        const checked = validateScreenshot(dataUrl);
+        if ('error' in checked) {
+          setOcrStatus(t(`ocr.errors.${checked.error}`));
           return;
         }
         const result = await recognizeGearStats(
-          decoded,
+          checked.image,
           heroes.map((hero) => ({ slug: hero.slug, name: hero.name })),
         );
         const stats = result.stats ?? [];
         if (stats.length === 0) {
-          setOcrStatus('No stats found. Try a tighter crop of the main and sub stats.');
+          setOcrStatus(t('ocr.noStats'));
           return;
         }
         setDraft((current) =>
@@ -194,11 +197,9 @@ export function GearFormModal({
             exclusive_faction: result.exclusive_faction ?? null,
           }),
         );
-        setOcrStatus(
-          `Filled ${stats.length} stat${stats.length === 1 ? '' : 's'} from screenshot.`,
-        );
+        setOcrStatus(t('ocr.filledStats', { count: stats.length }));
       } catch {
-        setOcrStatus('Could not read that screenshot.');
+        setOcrStatus(t('ocr.failed'));
       } finally {
         setOcrBusy(false);
       }
@@ -206,7 +207,7 @@ export function GearFormModal({
 
     window.addEventListener('paste', readClipboardImage);
     return () => window.removeEventListener('paste', readClipboardImage);
-  }, [heroes, open]);
+  }, [heroes, open, t]);
 
   const identity = identityFromGearRow(draft);
   const identityKey = gearIdentityKey(identity);
@@ -259,15 +260,16 @@ export function GearFormModal({
         }}
         className="glass-modal-surface max-w-2xl"
       >
-        <h2>{gear ? 'Edit gear' : 'Add gear'}</h2>
+        <h2>{gear ? t('gearForm.editTitle') : t('gearForm.addTitle')}</h2>
         <p className="text-muted mt-1 text-sm">
-          Ctrl+V a gear screenshot to fill type, set, prefix, and stats.
+          {t('gearForm.hint')}
+          <OcrEnglishOnlyNote />
         </p>
         {ocrStatus ? <p className="mt-2 text-sm">{ocrStatus}</p> : null}
         <div className="mt-4 grid gap-3 sm:grid-cols-2 sm:items-start">
           <div className="grid gap-3">
             <FieldSelect
-              label="Type"
+              label={t('filters.type')}
               value={draft.slot}
               options={GEAR_SLOTS.map((slot) => ({
                 value: slot,
@@ -290,7 +292,7 @@ export function GearFormModal({
               }}
             />
             <FieldSelect
-              label="Set"
+              label={t('filters.set')}
               value={draft.set_key}
               options={slotSets.map((set) => ({
                 value: set.key,
@@ -300,19 +302,20 @@ export function GearFormModal({
               onChange={(set_key) => setDraft({ ...draft, set_key })}
             />
             <FieldSelect
-              label="Prefix"
+              label={t('gearForm.prefix')}
               value={draft.prefix}
               options={GEAR_PREFIXES.map((prefix) => ({
                 value: prefix,
-                label: prefix === 'none' ? 'None' : prefix[0].toUpperCase() + prefix.slice(1),
+                label:
+                  prefix === 'none' ? t('common.none') : prefix[0].toUpperCase() + prefix.slice(1),
               }))}
               onChange={(prefix) => setDraft({ ...draft, prefix: prefix as GearDraft['prefix'] })}
             />
             <FieldSelect
-              label="Hero exclusive"
+              label={t('gearForm.heroExclusive')}
               value={draft.exclusive_hero_slug}
               options={[
-                { value: '', label: 'None' },
+                { value: '', label: t('common.none') },
                 ...heroes.map((hero) => ({ value: hero.slug, label: hero.name })),
               ]}
               onChange={(exclusive_hero_slug) =>
@@ -324,10 +327,10 @@ export function GearFormModal({
               }
             />
             <FieldSelect
-              label="Faction exclusive"
+              label={t('gearForm.factionExclusive')}
               value={draft.exclusive_faction}
               options={[
-                { value: '', label: 'None' },
+                { value: '', label: t('common.none') },
                 ...FACTIONS.filter((faction) => faction !== 'unaffiliated').map((faction) => ({
                   value: faction,
                   label: FACTION_DISPLAY_NAMES[faction],
@@ -347,7 +350,7 @@ export function GearFormModal({
               <span className="h-10 w-7 shrink-0" aria-hidden />
               <FieldSelect
                 className="col-span-2"
-                label="Main stat"
+                label={t('gearForm.mainStat')}
                 value={draft.main_stat}
                 options={mainOptions.map((stat) => ({
                   value: stat,
@@ -361,7 +364,7 @@ export function GearFormModal({
             <div className="grid grid-cols-[1.75rem_1fr_6rem] items-end gap-2">
               <span className="h-10 w-7 shrink-0" aria-hidden />
               <label className="form-group block">
-                <span>Value</span>
+                <span>{t('gearForm.value')}</span>
                 <input
                   className="form-input mt-1 w-full"
                   type="number"
@@ -373,7 +376,7 @@ export function GearFormModal({
                 />
               </label>
               <label className="form-group block">
-                <span>Bonus</span>
+                <span>{t('gearForm.bonus')}</span>
                 <input
                   className={`form-input mt-1 w-full${
                     illegalLabels.includes(`${GEAR_STAT_LABELS[draft.main_stat]} bonus`)
@@ -405,7 +408,7 @@ export function GearFormModal({
                   <button
                     type="button"
                     className="text-muted hover:text-foreground flex h-10 w-7 shrink-0 cursor-grab touch-none items-center justify-center select-none active:cursor-grabbing"
-                    aria-label={`Reorder substat ${index + 1}`}
+                    aria-label={t('gearForm.reorderSubstat', { n: index + 1 })}
                     onPointerDown={(event) => {
                       if (event.button !== 0) return;
                       event.currentTarget.setPointerCapture(event.pointerId);
@@ -443,7 +446,7 @@ export function GearFormModal({
                     <MaterialSymbol name="drag_indicator" style={{ fontSize: 18 }} />
                   </button>
                   <FieldSelect
-                    label={`Substat ${index + 1}`}
+                    label={t('gearForm.substat', { n: index + 1 })}
                     value={sub.stat}
                     options={GEAR_STAT_KEYS.map((stat) => ({
                       value: stat,
@@ -456,7 +459,7 @@ export function GearFormModal({
                     }}
                   />
                   <label className="form-group block">
-                    <span>Value</span>
+                    <span>{t('gearForm.value')}</span>
                     <input
                       className="form-input mt-1 w-full"
                       type="number"
@@ -476,23 +479,25 @@ export function GearFormModal({
         </div>
         {error ? <p className="text-danger mt-3 text-sm">{error}</p> : null}
         {illegalLabels.length > 0 ? (
-          <p className="text-danger mt-3 text-sm">Out of range: {illegalLabels.join(', ')}</p>
+          <p className="text-danger mt-3 text-sm">
+            {t('common.outOfRange', { labels: illegalLabels.join(', ') })}
+          </p>
         ) : null}
         {duplicateWarned && duplicate ? (
           <p
             className="rounded-ui mt-3 border-[length:var(--border-ui)] border-[var(--color-warning)] bg-[color-mix(in_oklab,var(--color-warning)_14%,transparent)] px-[var(--pad-field-x)] py-[var(--pad-field-y)] text-sm"
             role="status"
           >
-            A piece with the same type, set, and stats already exists. Save anyway to keep a copy.
+            {t('gearForm.duplicate')}
           </p>
         ) : null}
         <div className="mt-6 flex items-end justify-between gap-3">
           <FieldSelect
             className="max-w-[16rem] min-w-[10rem] text-left"
-            label="Equipped"
+            label={t('gearForm.equipped')}
             value={draft.equipped_hero_slug}
             options={[
-              { value: '', label: 'None' },
+              { value: '', label: t('common.none') },
               ...heroes.map((hero) => ({
                 value: hero.slug,
                 label: hero.name,
@@ -504,14 +509,14 @@ export function GearFormModal({
           <div className="modal-actions mt-0">
             {onDelete ? (
               <Button variant="danger" onClick={() => setConfirmDelete(true)}>
-                Delete
+                {t('common.delete')}
               </Button>
             ) : null}
             <Button variant="cancel" onClick={onClose}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button variant="accent" disabled={ocrBusy} onClick={saveDraft}>
-              {duplicateWarned && duplicate ? 'Save copy anyway' : 'Save'}
+              {duplicateWarned && duplicate ? t('common.saveCopy') : t('common.save')}
             </Button>
           </div>
         </div>
@@ -521,11 +526,11 @@ export function GearFormModal({
         onClose={() => setConfirmDelete(false)}
         className="glass-modal-surface max-w-md"
       >
-        <h2>Delete this piece?</h2>
-        <p className="text-muted mt-2 text-sm">This cannot be undone.</p>
+        <h2>{t('gearForm.deleteTitle')}</h2>
+        <p className="text-muted mt-2 text-sm">{t('common.irreversible')}</p>
         <div className="modal-actions">
           <Button variant="cancel" onClick={() => setConfirmDelete(false)}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             variant="danger"
@@ -534,7 +539,7 @@ export function GearFormModal({
               void onDelete?.();
             }}
           >
-            Delete
+            {t('common.delete')}
           </Button>
         </div>
       </Modal>
