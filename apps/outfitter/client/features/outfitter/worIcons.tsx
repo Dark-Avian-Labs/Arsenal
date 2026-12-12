@@ -1,3 +1,4 @@
+import { i18n } from '@dark-avian-labs/ui';
 import { type ReactNode } from 'react';
 
 function assetStemMap(modules: Record<string, string>): Record<string, string> {
@@ -38,7 +39,7 @@ export function renderStars(count?: number, iconKey?: string): ReactNode {
   return (
     <span className="stars-row">
       {Array.from({ length: count }).map((_, index) => (
-        <img key={`${count}-${index}`} src={iconSrc} alt="" title={`${count} stars`} />
+        <img key={`${count}-${index}`} src={iconSrc} alt="" title={i18n.t('stars', { count })} />
       ))}
     </span>
   );

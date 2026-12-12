@@ -15,9 +15,11 @@ import {
   type ArtifactSecondaryStat,
 } from '@shared/catalog';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { FieldSelect } from './FieldSelect';
-import { decodeGearScreenshot, recognizeArtifactStats } from './ocr/recognize';
+import { validateScreenshot, recognizeArtifactStats } from './ocr/recognize';
+import { OcrEnglishOnlyNote } from './OcrEnglishOnlyNote';
 import type { ArtifactView, CatalogArtifact } from './types';
 
 function fileToDataUrl(file: File): Promise<string> {
@@ -70,6 +72,7 @@ export function ArtifactFormModal({
   onSave: (draft: ArtifactDraft) => Promise<void>;
   onDelete?: () => Promise<void>;
 }) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState<ArtifactDraft>(() => draftFromArtifact(artifact, catalog));
   const [ocrStatus, setOcrStatus] = useState<string | null>(null);
   const [ocrBusy, setOcrBusy] = useState(false);
@@ -116,16 +119,16 @@ export function ArtifactFormModal({
       if (!file) return;
       event.preventDefault();
       setOcrBusy(true);
-      setOcrStatus('Reading screenshot…');
+      setOcrStatus(t('ocr.reading'));
       try {
         const dataUrl = await fileToDataUrl(file);
-        const decoded = decodeGearScreenshot(dataUrl);
-        if (!decoded.startsWith('data:')) {
-          setOcrStatus(decoded);
+        const checked = validateScreenshot(dataUrl);
+        if ('error' in checked) {
+          setOcrStatus(t(`ocr.errors.${checked.error}`));
           return;
         }
         const result = await recognizeArtifactStats(
-          decoded,
+          checked.image,
           catalog.map((row) => ({ slug: row.slug, name: row.name })),
         );
         setDraft((current) =>
@@ -141,9 +144,9 @@ export function ArtifactFormModal({
             secondary_value: result.secondary_value ?? null,
           }),
         );
-        setOcrStatus('Filled stats from screenshot.');
+        setOcrStatus(t('ocr.filledArtifact'));
       } catch {
-        setOcrStatus('Could not read that screenshot.');
+        setOcrStatus(t('ocr.failed'));
       } finally {
         setOcrBusy(false);
       }
@@ -151,7 +154,7 @@ export function ArtifactFormModal({
 
     window.addEventListener('paste', readClipboardImage);
     return () => window.removeEventListener('paste', readClipboardImage);
-  }, [catalog, open]);
+  }, [catalog, open, t]);
 
   function saveDraft(): void {
     if (duplicate && !duplicateWarned) {
@@ -171,15 +174,16 @@ export function ArtifactFormModal({
         }}
         className="glass-modal-surface max-w-2xl"
       >
-        <h2>{artifact ? 'Edit artifact' : 'Add artifact'}</h2>
+        <h2>{artifact ? t('artifactForm.editTitle') : t('artifactForm.addTitle')}</h2>
         <p className="text-muted mt-1 text-sm">
-          Ctrl+V an artifact screenshot to fill name, level, and stats.
+          {t('artifactForm.hint')}
+          <OcrEnglishOnlyNote />
         </p>
         {ocrStatus ? <p className="mt-2 text-sm">{ocrStatus}</p> : null}
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <FieldSelect
             className="sm:col-span-2"
-            label="Artifact"
+            label={t('artifactForm.artifact')}
             value={draft.catalog_slug}
             options={[...catalog]
               .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
@@ -191,7 +195,7 @@ export function ArtifactFormModal({
             onChange={(catalog_slug) => setDraft({ ...draft, catalog_slug })}
           />
           <label className="form-group block">
-            <span>Level</span>
+            <span>{t('artifactForm.level')}</span>
             <input
               className="form-input mt-1 w-full"
               type="number"
@@ -202,11 +206,14 @@ export function ArtifactFormModal({
             />
           </label>
           <FieldSelect
-            label="Promotion"
+            label={t('artifactForm.promotion')}
             value={String(draft.promotion)}
             options={Array.from({ length: ARTIFACT_PROMOTION_MAX + 1 }, (_, promotion) => ({
               value: String(promotion),
-              label: `P${promotion} (max ${maxLevelForPromotion(promotion)})`,
+              label: t('artifactForm.promotionOption', {
+                promotion,
+                max: maxLevelForPromotion(promotion),
+              }),
             }))}
             onChange={(value) => {
               const promotion = Number(value);
@@ -229,7 +236,7 @@ export function ArtifactFormModal({
             />
           </label>
           <label className="form-group block">
-            <span>HP bonus</span>
+            <span>{t('artifactForm.bonus', { stat: 'HP' })}</span>
             <input
               className={`form-input mt-1 w-full${illegalLabels.includes('HP bonus') ? ' form-input--illegal' : ''}`}
               type="number"
@@ -249,7 +256,7 @@ export function ArtifactFormModal({
             />
           </label>
           <label className="form-group block">
-            <span>ATK bonus</span>
+            <span>{t('artifactForm.bonus', { stat: 'ATK' })}</span>
             <input
               className={`form-input mt-1 w-full${illegalLabels.includes('ATK bonus') ? ' form-input--illegal' : ''}`}
               type="number"
@@ -259,10 +266,10 @@ export function ArtifactFormModal({
             />
           </label>
           <FieldSelect
-            label="Secondary"
+            label={t('artifactForm.secondary')}
             value={draft.secondary_stat}
             options={[
-              { value: '', label: 'None' },
+              { value: '', label: t('common.none') },
               ...ARTIFACT_SECONDARY_STATS.map((stat) => ({
                 value: stat,
                 label: GEAR_STAT_LABELS[stat],
@@ -277,7 +284,7 @@ export function ArtifactFormModal({
             }
           />
           <label className="form-group block">
-            <span>Secondary value</span>
+            <span>{t('artifactForm.secondaryValue')}</span>
             <input
               className={`form-input mt-1 w-full${
                 draft.secondary_stat &&
@@ -297,27 +304,29 @@ export function ArtifactFormModal({
         </div>
         {error ? <p className="text-danger mt-3 text-sm">{error}</p> : null}
         {illegalLabels.length > 0 ? (
-          <p className="text-danger mt-3 text-sm">Out of range: {illegalLabels.join(', ')}</p>
+          <p className="text-danger mt-3 text-sm">
+            {t('common.outOfRange', { labels: illegalLabels.join(', ') })}
+          </p>
         ) : null}
         {duplicateWarned && duplicate ? (
           <p
             className="rounded-ui mt-3 border-[length:var(--border-ui)] border-[var(--color-warning)] bg-[color-mix(in_oklab,var(--color-warning)_14%,transparent)] px-[var(--pad-field-x)] py-[var(--pad-field-y)] text-sm"
             role="status"
           >
-            An artifact with the same name and stats already exists. Save anyway to keep a copy.
+            {t('artifactForm.duplicate')}
           </p>
         ) : null}
         <div className="modal-actions">
           {onDelete ? (
             <Button variant="danger" onClick={() => setConfirmDelete(true)}>
-              Delete
+              {t('common.delete')}
             </Button>
           ) : null}
           <Button variant="cancel" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button variant="accent" disabled={ocrBusy || !draft.catalog_slug} onClick={saveDraft}>
-            {duplicateWarned && duplicate ? 'Save copy anyway' : 'Save'}
+            {duplicateWarned && duplicate ? t('common.saveCopy') : t('common.save')}
           </Button>
         </div>
       </Modal>
@@ -326,11 +335,11 @@ export function ArtifactFormModal({
         onClose={() => setConfirmDelete(false)}
         className="glass-modal-surface max-w-md"
       >
-        <h2>Delete this artifact?</h2>
-        <p className="text-muted mt-2 text-sm">This cannot be undone.</p>
+        <h2>{t('artifactForm.deleteTitle')}</h2>
+        <p className="text-muted mt-2 text-sm">{t('common.irreversible')}</p>
         <div className="modal-actions">
           <Button variant="cancel" onClick={() => setConfirmDelete(false)}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             variant="danger"
@@ -339,7 +348,7 @@ export function ArtifactFormModal({
               void onDelete?.();
             }}
           >
-            Delete
+            {t('common.delete')}
           </Button>
         </div>
       </Modal>

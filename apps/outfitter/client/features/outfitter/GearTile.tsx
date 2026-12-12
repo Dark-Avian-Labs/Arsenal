@@ -17,6 +17,7 @@ import {
 import { SET_BY_KEY } from '@shared/sets';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 
 import { factionIconSrc } from './worIcons';
 
@@ -114,6 +115,7 @@ function GearTileFace({
   size: number;
   showEquipped: boolean;
 }) {
+  const { t } = useTranslation();
   const pieceSrc = gearPieceArtSrc(gear.set_key, gear.slot);
   const emptySrc = gearEmptySlotSrc(gear.slot);
   const [src, setSrc] = useState(pieceSrc);
@@ -134,7 +136,7 @@ function GearTileFace({
     <img
       className="gear-tile__overlay gear-tile__overlay--tl object-top"
       src={gear.exclusive_hero_portrait}
-      alt={gear.exclusive_hero_name ?? 'Exclusive'}
+      alt={gear.exclusive_hero_name ?? t('wearer.exclusive')}
     />
   ) : factionSrc ? (
     <img
@@ -148,7 +150,7 @@ function GearTileFace({
       <img
         className="gear-tile__overlay gear-tile__overlay--br object-top"
         src={gear.equipped_hero_portrait}
-        alt={gear.equipped_hero_name ?? 'Equipped'}
+        alt={gear.equipped_hero_name ?? t('wearer.equipped')}
         title={gear.equipped_hero_name ?? undefined}
         onError={() => setEquippedFailed(true)}
       />
@@ -178,16 +180,17 @@ function GearTileFace({
 export function WearerMark({
   name,
   portrait,
-  label = 'Equipped by',
+  label,
 }: {
   name: string | null;
   portrait: string | null;
   label?: string;
 }) {
+  const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
   return (
     <div className="gear-hover-card__wearer">
-      <span className="gear-hover-card__wearer-label">{label}</span>
+      <span className="gear-hover-card__wearer-label">{label ?? t('wearer.equippedBy')}</span>
       {portrait && !failed ? (
         <img className="object-top" src={portrait} alt="" onError={() => setFailed(true)} />
       ) : null}

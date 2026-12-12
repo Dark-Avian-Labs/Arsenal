@@ -1,5 +1,6 @@
-import { apiFetch } from '@dark-avian-labs/ui';
+import { apiFetch, i18n } from '@dark-avian-labs/ui';
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { AccountBar } from './AccountBar';
 import { ArtifactFormModal, type ArtifactDraft } from './ArtifactFormModal';
@@ -16,6 +17,7 @@ import type { ArtifactView, CatalogArtifact, GameAccount, HeroRow } from './type
 type Tab = 'gear' | 'artifacts' | 'reroll' | 'equipment' | 'outfit';
 
 export function OutfitterPage() {
+  const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>('gear');
   const [accounts, setAccounts] = useState<GameAccount[]>([]);
   const [currentAccountId, setCurrentAccountId] = useState<number | null>(null);
@@ -34,7 +36,7 @@ export function OutfitterPage() {
 
   const loadAccounts = useCallback(async () => {
     const response = await apiFetch('/api/accounts');
-    if (!response.ok) throw new Error('Failed to load accounts');
+    if (!response.ok) throw new Error(i18n.t('page.errors.loadAccounts'));
     const body = (await response.json()) as {
       accounts?: GameAccount[];
       current_account_id?: number | null;
@@ -60,9 +62,9 @@ export function OutfitterPage() {
         apiFetch('/api/gear'),
         apiFetch('/api/artifacts'),
       ]);
-      if (!heroesRes.ok) throw new Error('Could not load heroes. Please try again.');
-      if (!gearRes.ok) throw new Error('Could not load gear. Please try again.');
-      if (!artifactsRes.ok) throw new Error('Could not load artifacts. Please try again.');
+      if (!heroesRes.ok) throw new Error(i18n.t('page.errors.loadHeroes'));
+      if (!gearRes.ok) throw new Error(i18n.t('page.errors.loadGear'));
+      if (!artifactsRes.ok) throw new Error(i18n.t('page.errors.loadArtifacts'));
       const heroesBody = (await heroesRes.json()) as { heroes?: HeroRow[] };
       const gearBody = (await gearRes.json()) as { gear?: GearView[] };
       const artifactsBody = (await artifactsRes.json()) as {
@@ -74,7 +76,7 @@ export function OutfitterPage() {
       setArtifacts(artifactsBody.artifacts ?? []);
       setArtifactCatalog(artifactsBody.catalog ?? []);
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : 'Failed to load');
+      setLoadError(error instanceof Error ? error.message : i18n.t('page.errors.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -110,7 +112,7 @@ export function OutfitterPage() {
     });
     if (!response.ok) {
       const body = (await response.json().catch(() => null)) as { error?: string } | null;
-      setFormError(body?.error ?? 'Could not save gear');
+      setFormError(body?.error ?? t('page.errors.saveGear'));
       return;
     }
     setGearFormOpen(false);
@@ -122,7 +124,7 @@ export function OutfitterPage() {
     if (!editingGear) return;
     const response = await apiFetch(`/api/gear/${editingGear.id}`, { method: 'DELETE' });
     if (!response.ok) {
-      setFormError('Could not delete gear');
+      setFormError(t('page.errors.deleteGear'));
       return;
     }
     setGearFormOpen(false);
@@ -146,7 +148,7 @@ export function OutfitterPage() {
     );
     if (!response.ok) {
       const body = (await response.json().catch(() => null)) as { error?: string } | null;
-      setFormError(body?.error ?? 'Could not save artifact');
+      setFormError(body?.error ?? t('page.errors.saveArtifact'));
       return;
     }
     setArtifactFormOpen(false);
@@ -158,7 +160,7 @@ export function OutfitterPage() {
     if (!editingArtifact) return;
     const response = await apiFetch(`/api/artifacts/${editingArtifact.id}`, { method: 'DELETE' });
     if (!response.ok) {
-      setFormError('Could not delete artifact');
+      setFormError(t('page.errors.deleteArtifact'));
       return;
     }
     setArtifactFormOpen(false);
@@ -171,7 +173,7 @@ export function OutfitterPage() {
   return (
     <div>
       <div className="tabs items-center">
-        <div className="flex min-w-0 flex-wrap gap-1" role="tablist" aria-label="Outfitter tabs">
+        <div className="flex min-w-0 flex-wrap gap-1" role="tablist" aria-label={t('tabs.label')}>
           {(['gear', 'artifacts', 'reroll', 'equipment', 'outfit'] as const).map((item) => (
             <button
               key={item}
@@ -182,7 +184,7 @@ export function OutfitterPage() {
               aria-selected={tab === item}
               onClick={() => setTab(item)}
             >
-              {item[0].toUpperCase() + item.slice(1)}
+              {t(`tabs.${item}`)}
             </button>
           ))}
         </div>
@@ -193,16 +195,16 @@ export function OutfitterPage() {
             disabled={currentAccountId == null}
             onClick={() => setImportOpen(true)}
           >
-            Import
+            {t('page.import')}
           </button>
           <AccountBar accounts={accounts} currentId={currentAccountId} onChange={reload} />
         </div>
       </div>
 
       {loadError ? <p className="text-danger mb-4 text-sm">{loadError}</p> : null}
-      {loading ? <p className="text-muted text-sm">Loading…</p> : null}
+      {loading ? <p className="text-muted text-sm">{t('common.loading')}</p> : null}
       {!loading && accounts.length === 0 ? (
-        <p className="text-muted text-sm">Create an account to store gear.</p>
+        <p className="text-muted text-sm">{t('page.noAccounts')}</p>
       ) : null}
 
       {shownTab === 'gear' ? (

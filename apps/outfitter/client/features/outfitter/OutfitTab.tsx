@@ -9,6 +9,7 @@ import {
 } from '@shared/optimizer';
 import { LEFT_SETS, RIGHT_SETS, setsSortedByTier } from '@shared/sets';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { FieldSelect } from './FieldSelect';
 import { GearTile, type GearView } from './GearTile';
@@ -57,6 +58,7 @@ export function OutfitTab({
   gear: GearView[];
   onSaved: () => Promise<void>;
 }) {
+  const { t } = useTranslation();
   const [outfitHero, setOutfitHero] = useState('');
   const [roleId, setRoleId] = useState<OutfitRoleId>(DAMAGE_ROLE.id);
   const [weights, setWeights] = useState<Partial<Record<ScoreStatKey, number>>>({
@@ -149,14 +151,14 @@ export function OutfitTab({
       }
       setResults(msg.results);
       if (msg.results.length === 0) {
-        setCalcMessage('No loadout matches. Relax mins, turn off Force sets, or add more gear.');
+        setCalcMessage(t('outfit.noMatch'));
       }
       finish();
     };
 
     worker.onerror = () => {
       if (calcSeqRef.current !== runId) return;
-      setCalcMessage('Calculate failed');
+      setCalcMessage(t('outfit.calcFailed'));
       finish();
     };
 
@@ -187,10 +189,10 @@ export function OutfitTab({
       }),
     });
     if (!response.ok) {
-      setCalcMessage('Could not save loadout. A piece may already be equipped.');
+      setCalcMessage(t('outfit.saveFailed'));
       return;
     }
-    setCalcMessage('Saved to Equipment.');
+    setCalcMessage(t('outfit.saved'));
     await onSaved();
   }
 
@@ -218,7 +220,7 @@ export function OutfitTab({
     }).catch(() => null);
     if (!response?.ok) {
       const body = (await response?.json().catch(() => null)) as { error?: string } | null;
-      setStatsError(body?.error ?? 'Could not save hero stats.');
+      setStatsError(body?.error ?? t('outfit.statsFailed'));
       return;
     }
     await onSaved();
@@ -231,10 +233,10 @@ export function OutfitTab({
           <div className="min-w-0">
             <FieldSelect
               className="w-full min-w-0"
-              label="Hero"
+              label={t('outfit.hero')}
               value={outfitHero}
               options={[
-                { value: '', label: 'Select hero' },
+                { value: '', label: t('outfit.selectHero') },
                 ...heroes.map((hero) => ({ value: hero.slug, label: hero.name })),
               ]}
               onChange={setOutfitHero}
@@ -269,10 +271,10 @@ export function OutfitTab({
             <div className="mt-4 grid grid-cols-2 gap-3">
               <FieldSelect
                 className="min-w-0"
-                label="Left set"
+                label={t('outfit.leftSet')}
                 value={desiredLeft}
                 options={[
-                  { value: '', label: 'Any' },
+                  { value: '', label: t('common.any') },
                   ...setsSortedByTier(LEFT_SETS).map((set) => ({
                     value: set.key,
                     label: set.name,
@@ -283,10 +285,10 @@ export function OutfitTab({
               />
               <FieldSelect
                 className="min-w-0"
-                label="Right set"
+                label={t('outfit.rightSet')}
                 value={desiredRight}
                 options={[
-                  { value: '', label: 'Any' },
+                  { value: '', label: t('common.any') },
                   ...setsSortedByTier(RIGHT_SETS).map((set) => ({
                     value: set.key,
                     label: set.name,
@@ -297,20 +299,24 @@ export function OutfitTab({
               />
             </div>
             <div className="outfit-checks">
-              <OutfitCheck checked={forceSets} label="Force sets only" onChange={setForceSets} />
+              <OutfitCheck
+                checked={forceSets}
+                label={t('outfit.forceSets')}
+                onChange={setForceSets}
+              />
               <OutfitCheck
                 checked={includeEquipped}
-                label="Include this hero's equipped gear"
+                label={t('outfit.includeEquipped')}
                 onChange={setIncludeEquipped}
               />
               <OutfitCheck
                 checked={includeOthersEquipped}
-                label="Include other heroes' equipped gear"
+                label={t('outfit.includeOthers')}
                 onChange={setIncludeOthersEquipped}
               />
             </div>
-            <h3 className="mt-5 text-sm font-semibold">Role</h3>
-            <div className="outfit-roles" role="group" aria-label="Role">
+            <h3 className="mt-5 text-sm font-semibold">{t('outfit.role')}</h3>
+            <div className="outfit-roles" role="group" aria-label={t('outfit.role')}>
               {OUTFIT_ROLES.map((role) => (
                 <button
                   key={role.id}
@@ -320,14 +326,12 @@ export function OutfitTab({
                   onClick={() => applyRole(role.id)}
                 >
                   <WorIcon src={classIconSrc(role.classKey)} alt="" size={28} />
-                  <span>{role.label}</span>
+                  <span>{t(`outfit.roles.${role.id}`, { defaultValue: role.label })}</span>
                 </button>
               ))}
             </div>
-            <h3 className="mt-5 text-sm font-semibold">Weights</h3>
-            <p className="text-muted mt-1 text-xs">
-              0 ignores the stat. 10 is the strongest. Equal numbers treat a 10% gain the same.
-            </p>
+            <h3 className="mt-5 text-sm font-semibold">{t('outfit.weights')}</h3>
+            <p className="text-muted mt-1 text-xs">{t('outfit.weightsHint')}</p>
             {SCORE_STAT_KEYS.filter((key) => (weights[key] ?? 0) > 0).map((key) => (
               <label key={key} className="mt-2 block text-xs">
                 <span className="text-muted flex justify-between">
@@ -355,8 +359,8 @@ export function OutfitTab({
             <SelectDropdown
               className="mt-2 w-full"
               value=""
-              placeholder="Add a stat"
-              buttonAriaLabel="Add a stat"
+              placeholder={t('outfit.addStat')}
+              buttonAriaLabel={t('outfit.addStat')}
               preserveOrder
               disabled={SCORE_STAT_KEYS.every((key) => (weights[key] ?? 0) > 0)}
               options={SCORE_STAT_KEYS.filter((key) => (weights[key] ?? 0) <= 0).map((key) => ({
@@ -368,10 +372,8 @@ export function OutfitTab({
                 setWeights({ ...weights, [value as ScoreStatKey]: 5 });
               }}
             />
-            <h3 className="mt-5 text-sm font-semibold">Minimums</h3>
-            <p className="text-muted mt-1 text-xs">
-              Final stats. Builds under a minimum are dropped.
-            </p>
+            <h3 className="mt-5 text-sm font-semibold">{t('outfit.minimums')}</h3>
+            <p className="text-muted mt-1 text-xs">{t('outfit.minimumsHint')}</p>
             {SCORE_STAT_KEYS.filter((key) => minimums[key] != null).map((key) => (
               <label key={key} className="form-group mt-2 block text-sm">
                 <span>{SCORE_STAT_LABELS[key]}</span>
@@ -379,7 +381,7 @@ export function OutfitTab({
                   className="form-input mt-1 w-full"
                   type="number"
                   value={Number.isNaN(minimums[key]) ? '' : minimums[key]}
-                  aria-label={`${SCORE_STAT_LABELS[key]} minimum`}
+                  aria-label={t('outfit.minimumAria', { stat: SCORE_STAT_LABELS[key] })}
                   onChange={(event) => {
                     const next = { ...minimums };
                     if (event.target.value === '') delete next[key];
@@ -392,8 +394,8 @@ export function OutfitTab({
             <SelectDropdown
               className="mt-2 w-full"
               value=""
-              placeholder="Add a limit"
-              buttonAriaLabel="Add a limit"
+              placeholder={t('outfit.addLimit')}
+              buttonAriaLabel={t('outfit.addLimit')}
               preserveOrder
               disabled={SCORE_STAT_KEYS.every((key) => minimums[key] != null)}
               options={SCORE_STAT_KEYS.filter((key) => minimums[key] == null).map((key) => ({
@@ -411,7 +413,7 @@ export function OutfitTab({
               disabled={!outfitHero || calcProgress != null}
               onClick={() => void calculate()}
             >
-              Calculate
+              {t('outfit.calculate')}
             </Button>
           </div>
           <div>
@@ -420,9 +422,9 @@ export function OutfitTab({
               {results.map((result, index) => (
                 <section key={index} className="rounded-ui p-4">
                   <div className="mb-3 flex items-center justify-between">
-                    <h3 className="font-semibold">Result {index + 1}</h3>
+                    <h3 className="font-semibold">{t('outfit.result', { n: index + 1 })}</h3>
                     <Button variant="accent" onClick={() => void saveResult(result)}>
-                      Save
+                      {t('common.save')}
                     </Button>
                   </div>
                   <div className="outfit-result-body">
@@ -448,11 +450,11 @@ export function OutfitTab({
         className="glass-modal-surface max-w-md"
         ariaLabelledBy="outfit-calc-title"
       >
-        <h2 id="outfit-calc-title">Calculating</h2>
+        <h2 id="outfit-calc-title">{t('outfit.calculating')}</h2>
         <p className="text-muted mt-2 text-sm">
           {calcSearching
-            ? `Searching loadouts… ${Math.round((calcProgress ?? 0) * 100)}%`
-            : 'Preparing inventory…'}
+            ? t('outfit.searching', { percent: Math.round((calcProgress ?? 0) * 100) })
+            : t('outfit.preparing')}
         </p>
         <div
           className="outfit-calc-progress"
@@ -472,7 +474,7 @@ export function OutfitTab({
         </div>
         <div className="modal-actions">
           <Button variant="cancel" onClick={cancelCalculate}>
-            Cancel
+            {t('common.cancel')}
           </Button>
         </div>
       </Modal>

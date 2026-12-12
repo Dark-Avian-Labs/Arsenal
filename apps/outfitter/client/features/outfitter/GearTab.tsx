@@ -17,6 +17,7 @@ import { GEAR_RANKS, KEEP_RULES, rateGear } from '@shared/gearRating';
 import { compareInventoryGear } from '@shared/gearSort';
 import { ALL_SETS, SET_BY_KEY, setsSortedByTier } from '@shared/sets';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { FilterIconButton } from '../../components/ui/FilterIconButton';
 import { FieldSelect } from './FieldSelect';
@@ -31,6 +32,7 @@ export function GearTab({
   onAdd: () => void;
   onEdit: (piece: GearView) => void;
 }) {
+  const { t } = useTranslation();
   const [slotFilter, setSlotFilter] = useState<TriFilterMap>({});
   const [setFilter, setSetFilter] = useState('');
   const [mainFilter, setMainFilter] = useState('');
@@ -63,7 +65,7 @@ export function GearTab({
     <>
       <div className="filter-bar">
         <div className="filter-group">
-          <span className="filter-label">Type:</span>
+          <span className="filter-label">{t('filters.type')}:</span>
           {GEAR_SLOTS.map((slot) => (
             <FilterIconButton
               key={slot}
@@ -77,11 +79,11 @@ export function GearTab({
         </div>
         <FieldSelect
           className="min-w-[12rem]"
-          label="Set"
+          label={t('filters.set')}
           inline
           value={setFilter}
           options={[
-            { value: '', label: 'All sets' },
+            { value: '', label: t('filters.allSets') },
             ...setsSortedByTier(ALL_SETS).map((set) => ({
               value: set.key,
               label: set.name,
@@ -92,45 +94,45 @@ export function GearTab({
         />
         <FieldSelect
           className="min-w-[12rem]"
-          label="Main"
+          label={t('filters.main')}
           inline
           value={mainFilter}
           options={[
-            { value: '', label: 'Any main' },
+            { value: '', label: t('filters.anyMain') },
             ...Object.entries(GEAR_STAT_LABELS).map(([value, label]) => ({ value, label })),
           ]}
           onChange={setMainFilter}
         />
         <FieldSelect
           className="min-w-[12rem]"
-          label="Sub"
+          label={t('filters.sub')}
           inline
           value={subFilter}
           options={[
-            { value: '', label: 'Any sub' },
+            { value: '', label: t('filters.anySub') },
             ...Object.entries(GEAR_STAT_LABELS).map(([value, label]) => ({ value, label })),
           ]}
           onChange={setSubFilter}
         />
         <FieldSelect
           className="min-w-[8rem]"
-          label="Rating"
+          label={t('filters.rating')}
           inline
           value={ratingFilter}
           options={[
-            { value: '', label: 'All' },
+            { value: '', label: t('common.all') },
             ...GEAR_RANKS.map((rank) => ({ value: rank, label: rank })),
           ]}
           onChange={setRatingFilter}
         />
         <FieldSelect
           className="min-w-[16rem]"
-          label="Rule"
+          label={t('filters.rule')}
           inline
           value={ruleFilter}
           options={[
-            { value: '', label: 'All rules' },
-            { value: 'none', label: 'No rule' },
+            { value: '', label: t('filters.allRules') },
+            { value: 'none', label: t('filters.noRule') },
             ...KEEP_RULES.map((rule) => ({ value: rule.name, label: rule.name })),
           ]}
           onChange={setRuleFilter}
@@ -143,7 +145,7 @@ export function GearTab({
               onAdd();
             }}
           >
-            + Add
+            {t('common.add')}
           </button>
         </div>
       </div>
@@ -158,7 +160,9 @@ export function GearTab({
               type="button"
               className={`gear-stamp${illegalLabels.length > 0 ? ' gear-stamp--illegal' : ''}`}
               title={
-                illegalLabels.length > 0 ? `Out of range: ${illegalLabels.join(', ')}` : mainLabel
+                illegalLabels.length > 0
+                  ? t('common.outOfRange', { labels: illegalLabels.join(', ') })
+                  : mainLabel
               }
               onClick={() => {
                 onEdit(piece);

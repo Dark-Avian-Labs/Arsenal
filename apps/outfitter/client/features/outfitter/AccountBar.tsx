@@ -1,5 +1,6 @@
 import { apiFetch, Button, Menu, Modal } from '@dark-avian-labs/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { GameAccount } from './types';
 
@@ -12,6 +13,7 @@ export function AccountBar({
   currentId: number | null;
   onChange: () => Promise<void>;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [name, setName] = useState('');
@@ -38,14 +40,14 @@ export function AccountBar({
         body: JSON.stringify({ account_id: id }),
       });
       if (!response.ok) {
-        setError('Could not switch account');
+        setError(t('account.switchFailed'));
         return;
       }
       setError(null);
       await onChange();
       setOpen(false);
     } catch {
-      setError('Could not switch account');
+      setError(t('account.switchFailed'));
     }
   }
 
@@ -59,7 +61,7 @@ export function AccountBar({
       });
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        setError(body?.error ?? 'Could not create account');
+        setError(body?.error ?? t('account.createFailed'));
         return;
       }
       setError(null);
@@ -67,20 +69,20 @@ export function AccountBar({
       setModalOpen(false);
       await onChange();
     } catch {
-      setError('Could not create account');
+      setError(t('account.createFailed'));
     }
   }
 
   return (
     <div ref={rootRef} className="relative">
       <button type="button" className="header-link" onClick={() => setOpen((value) => !value)}>
-        {current?.account_name ?? 'Accounts'}
+        {current?.account_name ?? t('account.accounts')}
       </button>
       {open ? (
         <Menu>
           {accounts.length === 0 ? (
             <p className="text-muted px-[var(--pad-menu-x)] py-[var(--pad-menu-y)] text-sm">
-              No accounts yet.
+              {t('account.none')}
             </p>
           ) : null}
           {error ? (
@@ -100,7 +102,7 @@ export function AccountBar({
           ))}
           <div className="user-menu-divider" role="separator" />
           <button type="button" className="header-link w-full" onClick={() => setModalOpen(true)}>
-            Add account
+            {t('account.add')}
           </button>
         </Menu>
       ) : null}
@@ -109,9 +111,9 @@ export function AccountBar({
         onClose={() => setModalOpen(false)}
         className="glass-modal-surface max-w-md"
       >
-        <h2>New account</h2>
+        <h2>{t('account.new')}</h2>
         <label className="form-group mt-4 block">
-          <span>Name</span>
+          <span>{t('account.name')}</span>
           <input
             className="form-input mt-1 w-full"
             value={name}
@@ -121,10 +123,10 @@ export function AccountBar({
         {error ? <p className="text-danger mt-2 text-sm">{error}</p> : null}
         <div className="modal-actions">
           <Button variant="cancel" onClick={() => setModalOpen(false)}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button variant="accent" onClick={() => void createAccount()}>
-            Create
+            {t('account.create')}
           </Button>
         </div>
       </Modal>

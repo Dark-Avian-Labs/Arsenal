@@ -1,5 +1,6 @@
 import { CLASS_DISPLAY_NAMES, outOfRangeArtifactLabels } from '@shared/catalog';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { AnchoredHover, WearerMark } from './GearTile';
 import { ArtifactPortrait, artifactStatLines } from './tabShared';
@@ -7,12 +8,13 @@ import type { ArtifactView } from './types';
 import { classIconSrc } from './worIcons';
 
 function ArtifactMark({ row }: { row: ArtifactView }) {
+  const { t } = useTranslation();
   if (row.exclusive_hero_portrait) {
     return (
       <img
         className="gear-tile__overlay gear-tile__overlay--tl object-top"
         src={row.exclusive_hero_portrait}
-        alt={row.exclusive_hero_name ?? 'Exclusive'}
+        alt={row.exclusive_hero_name ?? t('wearer.exclusive')}
       />
     );
   }
@@ -37,6 +39,7 @@ export function ArtifactsTab({
   onAdd: () => void;
   onEdit: (row: ArtifactView) => void;
 }) {
+  const { t } = useTranslation();
   const artifactsByName = useMemo(
     () =>
       artifacts
@@ -58,7 +61,7 @@ export function ArtifactsTab({
               onAdd();
             }}
           >
-            + Add
+            {t('common.add')}
           </button>
         </div>
       </div>
@@ -71,7 +74,9 @@ export function ArtifactsTab({
               type="button"
               className={`artifact-stamp${illegalLabels.length > 0 ? ' artifact-stamp--illegal' : ''}`}
               title={
-                illegalLabels.length > 0 ? `Out of range: ${illegalLabels.join(', ')}` : row.name
+                illegalLabels.length > 0
+                  ? t('common.outOfRange', { labels: illegalLabels.join(', ') })
+                  : row.name
               }
               onClick={() => {
                 onEdit(row);
@@ -93,7 +98,7 @@ export function ArtifactsTab({
                       />
                       {row.equipped_hero_name || row.equipped_hero_portrait ? (
                         <WearerMark
-                          label="Equipped on"
+                          label={t('wearer.equippedOn')}
                           name={row.equipped_hero_name}
                           portrait={row.equipped_hero_portrait}
                         />
@@ -131,9 +136,7 @@ export function ArtifactsTab({
           );
         })}
         {artifacts.length === 0 ? (
-          <p className="text-muted text-sm">
-            No artifacts yet. Add one, or Ctrl+V a screenshot in the add dialog.
-          </p>
+          <p className="text-muted text-sm">{t('artifacts.empty')}</p>
         ) : null}
       </div>
     </>

@@ -47,16 +47,19 @@ async function recognizePsm(
   return { text, ...parseGearOcr(text, heroes) };
 }
 
-export function decodeGearScreenshot(image: unknown): string {
-  if (typeof image !== 'string' || image.length === 0) return 'Paste a gear screenshot.';
+export type ScreenshotError = 'missing' | 'format' | 'tooLarge';
+
+/** Checks a pasted image. Returns the data URL, or a code the UI turns into a translated message. */
+export function validateScreenshot(image: unknown): { image: string } | { error: ScreenshotError } {
+  if (typeof image !== 'string' || image.length === 0) return { error: 'missing' };
   const match = /^data:image\/(png|jpe?g|webp|gif);base64,([A-Za-z0-9+/=\s]+)$/i.exec(image);
-  if (!match?.[2]) return 'Paste a PNG or JPEG screenshot.';
+  if (!match?.[2]) return { error: 'format' };
   const payload = match[2].replace(/\s+/g, '');
   const padding = payload.endsWith('==') ? 2 : payload.endsWith('=') ? 1 : 0;
   const bytes = Math.floor((payload.length * 3) / 4) - padding;
-  if (bytes <= 0) return 'Paste a PNG or JPEG screenshot.';
-  if (bytes > 5 * 1024 * 1024) return 'Screenshot is too large (max 5 MB).';
-  return image;
+  if (bytes <= 0) return { error: 'format' };
+  if (bytes > 5 * 1024 * 1024) return { error: 'tooLarge' };
+  return { image };
 }
 
 function mergeArtifactOcr(base: ParsedArtifactOcr, extra: ParsedArtifactOcr): ParsedArtifactOcr {
