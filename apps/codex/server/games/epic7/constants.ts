@@ -10,7 +10,6 @@ export type HeroRating = (typeof HERO_RATINGS)[number];
 export const ARTIFACT_GAUGE_MAX = 5;
 export const ARTIFACT_GAUGE_FILLED = '▰';
 export const ARTIFACT_GAUGE_EMPTY = '▱';
-export const STAR_RATINGS = [3, 4, 5] as const;
 
 export const CLASS_DISPLAY_NAMES: Record<HeroClassKey | 'universal', string> = {
   knight: 'Knight',

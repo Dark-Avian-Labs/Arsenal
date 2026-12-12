@@ -8,7 +8,7 @@ export const CODEX_GAMES = ['warframe', 'epic7', 'wor'] as const;
 
 const gameMetadataRegistry = new Map<string, GameAppMetadata>();
 
-export function registerGame(gameId: string, metadata: GameAppMetadata): void {
+function registerGame(gameId: string, metadata: GameAppMetadata): void {
   gameMetadataRegistry.set(gameId, metadata);
 }
 

@@ -45,7 +45,7 @@ export type AdvancedPatch = Partial<{
   has_exilus_prime: boolean;
 }>;
 
-export type AdvancedLocalPatch = Partial<{
+type AdvancedLocalPatch = Partial<{
   level: number;
   level_prime: number;
   valence_percent: number | null;

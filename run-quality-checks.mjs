@@ -20,6 +20,7 @@ const steps = [
   { name: 'Secrets', command: 'node scripts/ci/check-secrets.mjs', detectWarnings: false },
   { name: 'Formatting', command: 'pnpm run check-format' },
   { name: 'Lint', command: 'pnpm run lint' },
+  { name: 'Knip', command: 'pnpm run knip' },
   { name: 'Typecheck', command: 'pnpm run typecheck' },
   { name: 'Tests', command: process.env.CI ? 'pnpm run test:coverage' : 'pnpm run test' },
 ];

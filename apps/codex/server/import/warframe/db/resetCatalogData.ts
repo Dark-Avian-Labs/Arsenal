@@ -3,12 +3,7 @@ import type { SqliteDatabase } from '@dark-avian-labs/server-kit';
 
 import { getCatalogDb } from './connection.ts';
 
-export const USER_TABLE_NAMES = [
-  'build_favorites',
-  'loadout_builds',
-  'loadouts',
-  'builds',
-] as const;
+const USER_TABLE_NAMES = ['build_favorites', 'loadout_builds', 'loadouts', 'builds'] as const;
 
 const CATALOG_TABLE_DELETE_ORDER = [
   'mod_set_members',

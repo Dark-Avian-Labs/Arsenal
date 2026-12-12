@@ -15,7 +15,7 @@ import {
 import { POLARITIES, type PolarityKey } from './polarities.ts';
 import { equipmentHasStanceSlot, weaponOmitsExilusSlot } from './specialEquipmentSlots.ts';
 
-export type ModSlotType = 'general' | 'aura' | 'stance' | 'exilus' | 'posture';
+type ModSlotType = 'general' | 'aura' | 'stance' | 'exilus' | 'posture';
 
 export interface BuildModSlot {
   index: number;

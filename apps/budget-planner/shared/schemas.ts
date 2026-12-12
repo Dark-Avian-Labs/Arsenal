@@ -4,22 +4,13 @@ import { CURRENCIES, type AllowedCurrency } from './currencies.ts';
 import { parseIsoDate } from './dueThisMonth.ts';
 import { MAX_AMOUNT_CENTS, MAX_COMMENT_LENGTH, MAX_NAME_LENGTH } from './entryLimits.ts';
 import { MAX_PLAN_YEAR, MIN_PLAN_YEAR } from './planMonth.ts';
-
-export type { AllowedCurrency };
-export { MAX_COMMENT_LENGTH, MAX_NAME_LENGTH };
-export const MIN_YEAR = MIN_PLAN_YEAR;
-export const MAX_YEAR = MAX_PLAN_YEAR;
+const MIN_YEAR = MIN_PLAN_YEAR;
+const MAX_YEAR = MAX_PLAN_YEAR;
 
 const ALLOWED_CURRENCY_SET = new Set<string>(CURRENCIES);
 
-export const entryKindSchema = z.enum(['expense', 'income', 'credit']);
-export const entryFrequencySchema = z.enum([
-  'monthly',
-  'quarterly',
-  'halfyearly',
-  'yearly',
-  'once',
-]);
+const entryKindSchema = z.enum(['expense', 'income', 'credit']);
+const entryFrequencySchema = z.enum(['monthly', 'quarterly', 'halfyearly', 'yearly', 'once']);
 
 export type EntryKind = z.infer<typeof entryKindSchema>;
 export type EntryFrequency = z.infer<typeof entryFrequencySchema>;
@@ -56,7 +47,7 @@ export const planSchema = z.object({
   currency: currencySchema,
 });
 
-export function isAllowedCurrency(value: string): value is AllowedCurrency {
+function isAllowedCurrency(value: string): value is AllowedCurrency {
   return ALLOWED_CURRENCY_SET.has(value);
 }
 

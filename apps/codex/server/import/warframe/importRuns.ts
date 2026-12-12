@@ -2,22 +2,9 @@ import { createHash, randomUUID } from 'node:crypto';
 
 import type { SqliteDatabase } from '@dark-avian-labs/server-kit';
 
-import { normalizeStartupPipelineSummary } from '../../../shared/warframeImport/pipelineSummary.ts';
 import { getCatalogDb } from './db/connection.ts';
-import type { StartupPipelineSummary } from './pipelineSummary.ts';
 
-export type ImportRunStatus = 'pending' | 'running' | 'succeeded' | 'failed';
-
-export type ImportLogLine = {
-  ts: string;
-  level: 'info' | 'error';
-  message: string;
-};
-
-export type ImportRunSteps = {
-  lines: ImportLogLine[];
-  summary: StartupPipelineSummary | null;
-};
+type ImportRunStatus = 'pending' | 'running' | 'succeeded' | 'failed';
 
 export type ImportRunRow = {
   id: number;
@@ -28,17 +15,6 @@ export type ImportRunRow = {
   steps_json: string | null;
   error_text: string | null;
   lock_token: string | null;
-};
-
-export type ImportRunResponse = {
-  id: number;
-  status: ImportRunStatus;
-  actorHash: string;
-  actorMasked: string;
-  startedAt: string;
-  finishedAt: string | null;
-  steps: ImportRunSteps;
-  error: string | null;
 };
 
 const LEASE_ROW_ID = 1;
@@ -84,7 +60,7 @@ export function ensureImportRunsSchema(db: SqliteDatabase = getCatalogDb()): voi
   schemaReady = true;
 }
 
-export function hashActor(clerkUserId: string): string {
+function hashActor(clerkUserId: string): string {
   return createHash('sha256').update(clerkUserId).digest('hex');
 }
 
@@ -92,11 +68,6 @@ export function maskClerkUserId(clerkUserId: string): string {
   const trimmed = clerkUserId.trim();
   if (trimmed.length <= 4) return '****';
   return `****${trimmed.slice(-4)}`;
-}
-
-export function actorMaskedFromHash(actorHash: string): string {
-  if (actorHash.length <= 4) return '****';
-  return `****${actorHash.slice(-4)}`;
 }
 
 export function createImportRun(actorClerkUserId: string): ImportRunRow {
@@ -110,7 +81,7 @@ export function createImportRun(actorClerkUserId: string): ImportRunRow {
   return getImportRunRow(id)!;
 }
 
-export function getImportRunRow(id: number): ImportRunRow | null {
+function getImportRunRow(id: number): ImportRunRow | null {
   ensureImportRunsSchema();
   const row = getCatalogDb()
     .prepare(
@@ -121,35 +92,7 @@ export function getImportRunRow(id: number): ImportRunRow | null {
   return row ?? null;
 }
 
-export function parseImportRunSteps(stepsJson: string | null): ImportRunSteps {
-  if (!stepsJson) {
-    return { lines: [], summary: null };
-  }
-  try {
-    const parsed = JSON.parse(stepsJson) as Partial<ImportRunSteps>;
-    return {
-      lines: Array.isArray(parsed.lines) ? parsed.lines : [],
-      summary: normalizeStartupPipelineSummary(parsed.summary),
-    };
-  } catch {
-    return { lines: [], summary: null };
-  }
-}
-
-export function toImportRunResponse(row: ImportRunRow): ImportRunResponse {
-  return {
-    id: row.id,
-    status: row.status,
-    actorHash: row.actor_hash,
-    actorMasked: actorMaskedFromHash(row.actor_hash),
-    startedAt: row.started_at,
-    finishedAt: row.finished_at,
-    steps: parseImportRunSteps(row.steps_json),
-    error: row.error_text,
-  };
-}
-
-export function updateImportRun(
+function updateImportRun(
   id: number,
   patch: Partial<
     Pick<ImportRunRow, 'status' | 'finished_at' | 'steps_json' | 'error_text' | 'lock_token'>
@@ -183,10 +126,6 @@ export function updateImportRun(
   getCatalogDb()
     .prepare(`UPDATE import_runs SET ${fields.join(', ')} WHERE id = ?`)
     .run(...values);
-}
-
-export function persistImportRunSteps(id: number, steps: ImportRunSteps): void {
-  updateImportRun(id, { steps_json: JSON.stringify(steps) });
 }
 
 const IMPORT_LEASE_TTL_MINUTES = 30;
@@ -313,7 +252,7 @@ function failInterruptedImportRuns(runId: number | null): void {
   ).run(IMPORT_INTERRUPTED_MESSAGE);
 }
 
-export function releaseStaleImportLease(): boolean {
+function releaseStaleImportLease(): boolean {
   const row = getImportLeaseRow();
   if (!row?.lock_token) return false;
   if (!isLeaseRowStale(row.acquired_at)) return false;
@@ -368,23 +307,4 @@ export function isImportLeaseHeld(): boolean {
   releaseStaleImportLease();
   const row = getImportLeaseRow();
   return Boolean(row?.lock_token);
-}
-
-export function getActiveImportRunId(): number | null {
-  ensureImportRunsSchema();
-  const row = getImportLeaseRow();
-  return row?.run_id ?? null;
-}
-
-export function getLatestImportRunRow(): ImportRunRow | null {
-  ensureImportRunsSchema();
-  const row = getCatalogDb()
-    .prepare(
-      `SELECT id, status, actor_hash, started_at, finished_at, steps_json, error_text, lock_token
-       FROM import_runs
-       ORDER BY id DESC
-       LIMIT 1`,
-    )
-    .get() as ImportRunRow | undefined;
-  return row ?? null;
 }

@@ -20,7 +20,7 @@ export function bindLocaleOwner(userId: string | null): void {
   localeOwnerId = userId;
 }
 
-export function readStoredLocale(): AppLocale | null {
+function readStoredLocale(): AppLocale | null {
   try {
     const raw = window.localStorage.getItem(storageKey());
     return isAppLocale(raw) ? raw : null;
@@ -29,7 +29,7 @@ export function readStoredLocale(): AppLocale | null {
   }
 }
 
-export function writeStoredLocale(locale: AppLocale): void {
+function writeStoredLocale(locale: AppLocale): void {
   try {
     window.localStorage.setItem(storageKey(), locale);
   } catch {}
@@ -44,7 +44,7 @@ export function resolveInitialLocale(): AppLocale {
   return 'en';
 }
 
-export async function applyLocale(locale: AppLocale): Promise<void> {
+async function applyLocale(locale: AppLocale): Promise<void> {
   writeStoredLocale(locale);
   document.documentElement.lang = locale;
   if (!i18n.language.startsWith(locale)) {

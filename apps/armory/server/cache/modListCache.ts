@@ -79,7 +79,7 @@ export async function getCachedModList(
   return await loadPromise;
 }
 
-export function bustModListCache(): void {
+function bustModListCache(): void {
   cache.clear();
   inFlight.clear();
 }

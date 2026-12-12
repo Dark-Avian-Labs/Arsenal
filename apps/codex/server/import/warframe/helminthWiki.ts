@@ -9,7 +9,7 @@ import {
   collectHelminthAbilityNamesFromWarframeWikiPages,
 } from './scraping/warframeHelminthAbilityWiki.ts';
 
-export async function fetchHelminthAbilityNameSet(options?: { html?: string | null }): Promise<{
+async function fetchHelminthAbilityNameSet(options?: { html?: string | null }): Promise<{
   names: Set<string>;
   fetchOk: boolean;
   error?: string;

@@ -17,14 +17,14 @@ const PROCESSED_SOURCE_HASH_FILE = path.join(
   '.processed-warframe-rank-exceptions-source.hash',
 );
 
-export interface WarframeRankExceptionBonuses {
+interface WarframeRankExceptionBonuses {
   health: number;
   shield: number;
   energy: number;
   armor: number;
 }
 
-export interface WarframeRankExceptionRow {
+interface WarframeRankExceptionRow {
   uniqueName: string;
   name: string;
   bonuses: WarframeRankExceptionBonuses;
@@ -79,10 +79,6 @@ function writeProcessedSourceHash(hash: string): void {
 
 export function isWarframeRankExceptionsSourceAvailable(): boolean {
   return fs.existsSync(SOURCE_PATH);
-}
-
-export function isWarframeRankExceptionsRegistryAvailable(): boolean {
-  return fs.existsSync(WARFRAME_RANK_EXCEPTIONS_OUT_PATH);
 }
 
 export function warframeRankExceptionsSourceChanged(): boolean {

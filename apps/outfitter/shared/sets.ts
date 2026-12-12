@@ -1,4 +1,4 @@
-export type SetSide = 'left' | 'right';
+type SetSide = 'left' | 'right';
 
 export type SetStatBonus = {
   hpPct?: number;

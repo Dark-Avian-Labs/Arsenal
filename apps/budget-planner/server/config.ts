@@ -25,7 +25,7 @@ function assertNotEncrypted(name: string, value: string): void {
 export const APP_VERSION = readReleaseVersion(PROJECT_ROOT, readPackageVersion(PROJECT_ROOT));
 // Arsenal's unified host sets DATA_DIR to its shared data directory; the package directory
 // (inside the release's node_modules) is read-only there.
-export const DATA_DIR = process.env.DATA_DIR?.trim()
+const DATA_DIR = process.env.DATA_DIR?.trim()
   ? path.resolve(PROJECT_ROOT, process.env.DATA_DIR.trim())
   : path.join(PROJECT_ROOT, 'data');
 export const APP_DB_PATH =
@@ -48,8 +48,6 @@ if (NODE_ENV === 'production') {
   assertNotEncrypted('CLERK_SECRET_KEY', clerkSecret);
 }
 
-export const CLERK_PUBLISHABLE_KEY = clerkPublishable;
-export const CLERK_SECRET_KEY = clerkSecret;
 export const CLERK_CONFIGURED = isClerkConfigured();
 
 export const LEGAL_PAGE_URL = serverEnv.LEGAL_PAGE_URL;

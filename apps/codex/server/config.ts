@@ -42,13 +42,13 @@ function resolveGameDbEnvPath(
   return validated;
 }
 
-export const WARFRAME_DB_PATH = resolveGameDbEnvPath('WARFRAME_DB_PATH', 'warframe.db');
+const WARFRAME_DB_PATH = resolveGameDbEnvPath('WARFRAME_DB_PATH', 'warframe.db');
 export const WARFRAME_CATALOG_DB_PATH = resolveGameDbEnvPath(
   'WARFRAME_CATALOG_DB_PATH',
   'warframe-catalog.db',
 );
-export const EPIC7_DB_PATH = resolveGameDbEnvPath('EPIC7_DB_PATH', 'epic7.db');
-export const WOR_DB_PATH = resolveGameDbEnvPath('WOR_DB_PATH', 'wor.db');
+const EPIC7_DB_PATH = resolveGameDbEnvPath('EPIC7_DB_PATH', 'epic7.db');
+const WOR_DB_PATH = resolveGameDbEnvPath('WOR_DB_PATH', 'wor.db');
 export const WOR_CATALOG_DB_PATH = resolveGameDbEnvPath('WOR_CATALOG_DB_PATH', 'wor-catalog.db');
 
 function canonicalPath(target: string): string {
@@ -83,10 +83,8 @@ function resolveImagesDirUnderData(
 }
 
 export const WOR_IMAGES_DIR = resolveImagesDirUnderData('WOR_IMAGES_DIR', 'wor-images');
-export const WARFRAME_IMAGES_DIR = resolveImagesDirUnderData(
-  'WARFRAME_IMAGES_DIR',
-  'warframe-images',
-);
+const WARFRAME_IMAGES_DIR = resolveImagesDirUnderData('WARFRAME_IMAGES_DIR', 'warframe-images');
+/** @alias */
 export const IMAGES_DIR = WARFRAME_IMAGES_DIR;
 
 export const EXPORTS_DIR = path.join(DATA_DIR, 'warframe-exports');
@@ -137,9 +135,9 @@ function validateBaseProtocol(value: string | undefined): AllowedProtocol {
   return 'https';
 }
 
-export const BASE_PROTOCOL = validateBaseProtocol(process.env.BASE_PROTOCOL);
+validateBaseProtocol(process.env.BASE_PROTOCOL);
 
-export const BASE_DOMAIN = process.env.BASE_DOMAIN?.trim().toLowerCase() || '';
+const BASE_DOMAIN = process.env.BASE_DOMAIN?.trim().toLowerCase() || '';
 if (!BASE_DOMAIN) {
   throw new Error('BASE_DOMAIN must be set.');
 }
@@ -161,12 +159,12 @@ if (!hasValidBaseDomain) {
   throw new Error('BASE_DOMAIN must be a valid domain.');
 }
 
-export const APP_SUBDOMAIN = process.env.APP_SUBDOMAIN?.trim().toLowerCase() || APP_ID;
+const APP_SUBDOMAIN = process.env.APP_SUBDOMAIN?.trim().toLowerCase() || APP_ID;
 if (!DOMAIN_LABEL_REGEX.test(APP_SUBDOMAIN)) {
   throw new Error('APP_SUBDOMAIN is invalid.');
 }
 
-export const APP_PUBLIC_BASE_URL = getAppPublicBaseUrl();
+getAppPublicBaseUrl();
 
 export const LEGAL_PAGE_URL = serverEnv.LEGAL_PAGE_URL;
 

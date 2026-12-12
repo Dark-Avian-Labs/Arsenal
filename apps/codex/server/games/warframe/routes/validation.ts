@@ -39,6 +39,7 @@ export const deleteRowSchema = z.object({
   row_id: positiveInt,
 });
 
+/** @alias */
 export const adminUpdateSchema = updateSchema;
 
 export const updateAdvancedProgressSchema = z

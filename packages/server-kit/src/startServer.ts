@@ -7,7 +7,7 @@ import type { createAppSentinelAgent } from './sentinelAgent.ts';
 
 type SentinelAgent = NonNullable<ReturnType<typeof createAppSentinelAgent>>;
 
-export interface StartServerOptions {
+interface StartServerOptions {
   app: Express;
   appName?: string;
   host: string;

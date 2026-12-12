@@ -5,16 +5,12 @@ import path from 'node:path';
 import { WOR_IMAGES_DIR } from '../../config.ts';
 import {
   ALLOWED_IMAGE_EXTENSIONS,
-  contentTypeForImagePath,
   isAllowedImageExtension,
   type AllowedImageExtension,
 } from '../../imageMime.ts';
 import { fetchWithTimeout, FETCH_TIMEOUT_MS } from '../warframe/http/fetchWithTimeout.ts';
 
-export { ALLOWED_IMAGE_EXTENSIONS, contentTypeForImagePath, isAllowedImageExtension };
-export type { AllowedImageExtension };
-
-export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
 const ALLOWED_IMAGE_EXT_SET = new Set<string>(ALLOWED_IMAGE_EXTENSIONS);
 
@@ -132,7 +128,7 @@ function contentTypeLooksLikeImage(contentType: string | null): boolean {
   );
 }
 
-export async function readResponseBodyCapped(
+async function readResponseBodyCapped(
   response: Response,
   maxBytes: number = MAX_IMAGE_BYTES,
 ): Promise<Buffer> {
@@ -175,7 +171,7 @@ function stripExtension(relativePath: string): string {
   return relativePath.replace(/\.[a-z0-9]+$/i, '');
 }
 
-export function resolveWorImagePath(relativePath: string): string | null {
+function resolveWorImagePath(relativePath: string): string | null {
   const normalized = path.normalize(relativePath).replace(/^(\.\.(\/|\\|$))+/, '');
   if (path.isAbsolute(normalized) || normalized.includes('..')) {
     return null;

@@ -1,0 +1,72 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/**/*.{mjs,ts}"],
+      "project": ["*.{mjs,ts}", "scripts/**/*.{mjs,ts}"],
+      "ignoreDependencies": ["@playwright/test"]
+    },
+    "apps/*": {
+      "entry": ["client/main.tsx", "scripts/**/*.{mjs,ts}", "e2e/**/*.ts", "ecosystem.config.cjs"],
+      "project": ["**/*.{ts,tsx,mjs,cjs,css}"],
+      "ignoreDependencies": [
+        "@clerk/testing",
+        "@tailwindcss/vite",
+        "@vitejs/plugin-react",
+        "tailwindcss",
+        "@dark-avian-labs/sentinel-agent"
+      ]
+    },
+    "apps/codex": {
+      "entry": [
+        "client/main.tsx",
+        "scripts/**/*.{mjs,ts}",
+        "e2e/**/*.ts",
+        "server/games/*/db/schema.ts",
+        "server/import/warframe/db/catalogSchema.ts",
+        "server/import/warframe/db/processExportsWorker.ts",
+        "server/import/wor/startupPipeline.ts",
+        "server/import/wor/fastidiousCatalog.ts"
+      ],
+      "project": ["**/*.{ts,tsx,mjs,cjs,css}"],
+      "ignoreDependencies": [
+        "@clerk/testing",
+        "@tailwindcss/vite",
+        "@vitejs/plugin-react",
+        "tailwindcss",
+        "@dark-avian-labs/sentinel-agent"
+      ]
+    },
+    "packages/server-kit": {
+      "entry": ["src/adminLog/index.ts"],
+      "project": ["**/*.{ts,tsx,mjs}"]
+    },
+    "apps/arsenal": {
+      "entry": ["scripts/**/*.{mjs,ts}", "e2e/**/*.ts", "ecosystem.config.cjs"],
+      "project": ["**/*.{ts,tsx,mjs,cjs}"],
+      "ignoreDependencies": [
+        "@clerk/express",
+        "@dotenvx/dotenvx",
+        "@dark-avian-labs/sentinel-agent"
+      ]
+    },
+    "packages/ui": {
+      "project": ["**/*.{ts,tsx,mjs}"],
+      "ignoreDependencies": ["tailwindcss"]
+    },
+    "packages/config": {
+      "project": ["**/*.{ts,tsx,mjs,css}"]
+    },
+    "packages/sentinel-agent": {
+      "project": ["**/*.{ts,tsx,mjs}"]
+    },
+    "packages/warframe-catalog": {
+      "entry": ["scripts/**/*.{mjs,ts}"],
+      "project": ["**/*.{ts,tsx,mjs}"]
+    },
+    "packages/wor-assets": {
+      "project": ["**/*.{ts,tsx,mjs}"]
+    }
+  },
+  "ignoreBinaries": ["gitleaks"]
+}

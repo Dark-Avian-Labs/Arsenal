@@ -28,7 +28,7 @@ interface ManifestImageEntry {
 
 const CONCURRENCY = 15;
 
-export function collectDbUniqueNames(): Set<string> {
+function collectDbUniqueNames(): Set<string> {
   const db = getCatalogDb();
   const names = new Set<string>();
 

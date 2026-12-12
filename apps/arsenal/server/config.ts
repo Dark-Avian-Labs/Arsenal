@@ -9,11 +9,11 @@ import {
   resolveProjectRoot,
 } from '@dark-avian-labs/server-kit';
 
-export const PROJECT_ROOT = resolveProjectRoot(import.meta.url);
+const PROJECT_ROOT = resolveProjectRoot(import.meta.url);
 loadAppEnv(PROJECT_ROOT, { requireClerkKeys: false });
 
 export const APP_VERSION = readReleaseVersion(PROJECT_ROOT, readPackageVersion(PROJECT_ROOT));
-export const DATA_DIR = path.resolve(
+const DATA_DIR = path.resolve(
   process.env.ARSENAL_DATA_DIR?.trim() || path.join(PROJECT_ROOT, 'data'),
 );
 

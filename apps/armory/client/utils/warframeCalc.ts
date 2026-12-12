@@ -3,7 +3,7 @@ import { scaleWarframeStatsToMaxRank } from '@dark-avian-labs/warframe-catalog';
 import type { ModSlot } from '../types/warframe';
 import { aggregateAllMods } from './modStatParser';
 
-export interface StatPair {
+interface StatPair {
   base: number;
   modded: number;
 }

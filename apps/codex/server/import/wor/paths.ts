@@ -3,8 +3,8 @@ import path from 'node:path';
 
 import { DATA_DIR, PROJECT_ROOT } from '../../config.ts';
 
-export const WOR_IMPORT_DIR = path.join(DATA_DIR, 'wor-import');
-export const WOR_IMPORT_CACHE_DIR = path.join(WOR_IMPORT_DIR, 'cache');
+const WOR_IMPORT_DIR = path.join(DATA_DIR, 'wor-import');
+const WOR_IMPORT_CACHE_DIR = path.join(WOR_IMPORT_DIR, 'cache');
 export const WOR_IMPORT_HASHES_PATH = path.join(WOR_IMPORT_DIR, '.processed-source-hashes.json');
 export const WOR_IMPORT_FIXTURE_CACHE_DIR = path.join(
   PROJECT_ROOT,

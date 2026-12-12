@@ -5,16 +5,8 @@ export const EPIC7_DB_PATH =
 
 export {
   ARTIFACT_CLASSES,
-  ARTIFACT_GAUGE_EMPTY,
-  ARTIFACT_GAUGE_FILLED,
   ARTIFACT_GAUGE_MAX,
-  CLASS_DISPLAY_NAMES,
-  ELEMENT_DISPLAY_NAMES,
   ELEMENTS,
-  GAUGE_COLORS,
   HERO_CLASSES,
   HERO_RATINGS,
-  RATING_COLORS,
-  STAR_RATINGS,
 } from './constants.ts';
-export type { ClassKey, ElementKey, HeroClassKey } from './constants.ts';

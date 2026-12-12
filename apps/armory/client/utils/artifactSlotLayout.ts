@@ -33,7 +33,7 @@ export interface ArtifactSlotEditorRow {
 
 const VALID_AP = new Set<string>([...Object.keys(POLARITIES), 'AP_UNIVERSAL']);
 
-export function isArtifactSlotPolarity(value: string): value is ArtifactSlotPolarity {
+function isArtifactSlotPolarity(value: string): value is ArtifactSlotPolarity {
   return VALID_AP.has(value);
 }
 
@@ -62,7 +62,7 @@ function parseExportPolaritiesJson(raw?: string | null): string[] {
   }
 }
 
-export function buildWarframeArtifactSlotsFromExportDefaults(
+function buildWarframeArtifactSlotsFromExportDefaults(
   defaults: CatalogPolarityDefaults,
   generalSlots = 8,
 ): string[] {
@@ -250,7 +250,7 @@ export function artifactSlotsFromEditorRows(
   return result;
 }
 
-export const ARTIFACT_POLARITY_CYCLE: ArtifactSlotPolarity[] = [
+const ARTIFACT_POLARITY_CYCLE: ArtifactSlotPolarity[] = [
   'AP_UNIVERSAL',
   ...(Object.keys(POLARITIES) as PolarityKey[]),
 ];

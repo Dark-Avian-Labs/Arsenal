@@ -51,23 +51,14 @@ function descriptorLabel(descriptor: CuimpDescriptorInput): string {
   return `${browser}${version}`;
 }
 
-export function resetOverframeSession(): void {
-  cachedBuildId = null;
-  warmUpPromise = null;
-}
-
-export function getOverframeBuildId(): string | null {
-  return cachedBuildId;
-}
-
-export function extractBuildIdFromHtml(html: string): string | null {
+function extractBuildIdFromHtml(html: string): string | null {
   const nextData = extractFullNextDataFromHtml(html);
   return typeof nextData?.buildId === 'string' && nextData.buildId.length > 0
     ? nextData.buildId
     : null;
 }
 
-export function extractFullNextDataFromHtml(html: string): Record<string, unknown> | null {
+function extractFullNextDataFromHtml(html: string): Record<string, unknown> | null {
   const marker = '<script id="__NEXT_DATA__" type="application/json">';
   const start = html.indexOf(marker);
   if (start < 0) return null;
@@ -128,7 +119,7 @@ interface OverframeHttpFailureDetails {
   bodySnippet?: string;
 }
 
-export class OverframeFetchError extends Error {
+class OverframeFetchError extends Error {
   readonly details: OverframeHttpFailureDetails;
 
   constructor(details: OverframeHttpFailureDetails) {
@@ -373,7 +364,7 @@ async function fetchOverframeRaw(
   throw lastError instanceof Error ? lastError : new Error(`Failed to fetch ${url}`);
 }
 
-export async function warmUpOverframeFetch(): Promise<void> {
+async function warmUpOverframeFetch(): Promise<void> {
   const errors: string[] = [];
 
   for (let i = 0; i < OVERFRAME_DESCRIPTOR_FALLBACKS.length; i++) {
@@ -452,7 +443,7 @@ export async function fetchOverframeBytes(
   return rawBody;
 }
 
-export async function ensureOverframeBuildId(): Promise<string> {
+async function ensureOverframeBuildId(): Promise<string> {
   if (cachedBuildId) return cachedBuildId;
 
   await ensureOverframeFetchReady();
@@ -468,7 +459,7 @@ export async function ensureOverframeBuildId(): Promise<string> {
   return buildId;
 }
 
-export function overframeJsonPath(pagePath: string, buildId: string): string {
+function overframeJsonPath(pagePath: string, buildId: string): string {
   const normalized = pagePath.startsWith('/') ? pagePath : `/${pagePath}`;
   const withoutTrailingSlash = normalized.replace(/\/+$/, '');
   return `/_next/data/${buildId}${withoutTrailingSlash}.json`;

@@ -2,14 +2,6 @@ import { shouldAutoCompleteOrokin } from './exaltedWeapons.ts';
 
 const NECRAMECH_NAMES = new Set(['Bonewidow', 'Voidrig']);
 const MAX_RANK_40_EXACT_NAMES = new Set(['Paracesis']);
-const WEAPON_WORKSHEETS = new Set([
-  'Primary Weapons',
-  'Secondary Weapons',
-  'Melee Weapons',
-  'Modular Weapons',
-  'Companion Weapons',
-  'Archwing Weapons',
-]);
 const EXILUS_WORKSHEETS = new Set([
   'Warframes',
   'Primary Weapons',
@@ -20,20 +12,11 @@ const EXILUS_WORKSHEETS = new Set([
 ]);
 const ARCANE_EXCLUDED_WORKSHEETS = new Set(['Companions', 'Companion Weapons', 'K-Drives']);
 
-export function isPrimeItem(itemName: string): boolean {
-  return /\bprime\b/i.test(itemName);
-}
-
-export function isPrimeWarframeOrWeapon(worksheetName: string, itemName: string): boolean {
-  if (!isPrimeItem(itemName)) return false;
-  return worksheetName === 'Warframes' || WEAPON_WORKSHEETS.has(worksheetName);
-}
-
-export function isValenceRelevant(itemName: string): boolean {
+function isValenceRelevant(itemName: string): boolean {
   return /^(kuva|tenet|coda)\b/i.test(itemName.trim());
 }
 
-export function isNecramechItem(itemName: string): boolean {
+function isNecramechItem(itemName: string): boolean {
   return NECRAMECH_NAMES.has(itemName.trim());
 }
 
@@ -53,20 +36,20 @@ export function arcaneMaxRankFromLevelStats(levelStatsJson: string | null | unde
   return DEFAULT_ARCANE_MAX_RANK;
 }
 
-export function maxLevelForRow(worksheetName: string, itemName: string): number {
+function maxLevelForRow(worksheetName: string, itemName: string): number {
   if (isValenceRelevant(itemName)) return 40;
   if (MAX_RANK_40_EXACT_NAMES.has(itemName.trim())) return 40;
   if (worksheetName === 'Accessories' && isNecramechItem(itemName)) return 40;
   return 30;
 }
 
-export function isArcaneRelevant(worksheetName: string, itemName: string): boolean {
+function isArcaneRelevant(worksheetName: string, itemName: string): boolean {
   if (ARCANE_EXCLUDED_WORKSHEETS.has(worksheetName)) return false;
   if (isNecramechItem(itemName)) return false;
   return true;
 }
 
-export function isExilusRelevant(worksheetName: string): boolean {
+function isExilusRelevant(worksheetName: string): boolean {
   return EXILUS_WORKSHEETS.has(worksheetName);
 }
 
@@ -81,7 +64,7 @@ export type AdvancedRowRelevance = {
   autoArcane: boolean;
 };
 
-export function isElementRelevant(itemName: string): boolean {
+function isElementRelevant(itemName: string): boolean {
   return isValenceRelevant(itemName);
 }
 

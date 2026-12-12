@@ -1,4 +1,4 @@
-export type DueEntryKind = 'expense' | 'income' | 'credit';
+type DueEntryKind = 'expense' | 'income' | 'credit';
 export type DueEntryFrequency = 'monthly' | 'quarterly' | 'halfyearly' | 'yearly' | 'once';
 
 export interface DueEntryInput {

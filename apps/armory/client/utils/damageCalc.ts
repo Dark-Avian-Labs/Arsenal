@@ -4,7 +4,7 @@ import { calculateBuildDamage, parseDamageArray } from './damage';
 import { applyIncarnonStatBonuses, type IncarnonAdjustedWeaponStats } from './incarnonStats';
 import { aggregateAllMods, type StatEffects } from './modStatParser';
 
-export interface ModdedStats {
+interface ModdedStats {
   totalDamage: number;
   critChance: number;
   critMultiplier: number;

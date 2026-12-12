@@ -42,15 +42,15 @@ export type Epic7Account = {
   is_active?: number;
   created_at?: string;
 };
-export type DeletingItem = { id: number; type: 'hero' | 'artifact'; name: string };
-export type DeletingAccount = { id: number; account_name: string };
-export type Epic7ModalDraft = {
+type DeletingItem = { id: number; type: 'hero' | 'artifact'; name: string };
+type DeletingAccount = { id: number; account_name: string };
+type Epic7ModalDraft = {
   name: string;
   class: string;
   element: string;
   stars: number;
 };
-export type Epic7ModalState = {
+type Epic7ModalState = {
   isAccountModalOpen: boolean;
   accountNameDraft: string;
   accountEditId: number | null;
@@ -64,7 +64,7 @@ export type Epic7ModalState = {
   isAccountDeleteModalOpen: boolean;
   deletingAccount: DeletingAccount | null;
 };
-export type Epic7ModalAction =
+type Epic7ModalAction =
   | { type: 'OPEN_ACCOUNT_MODAL' }
   | { type: 'CLOSE_ACCOUNT_MODAL' }
   | { type: 'SET_ACCOUNT_NAME'; payload: string }
@@ -106,7 +106,7 @@ for (const [path, src] of Object.entries(ICON_MODULES)) {
   ICONS[file.replace('.png', '')] = src;
 }
 
-export const initialModalState: Epic7ModalState = {
+const initialModalState: Epic7ModalState = {
   isAccountModalOpen: false,
   accountNameDraft: '',
   accountEditId: null,
@@ -126,10 +126,7 @@ export const initialModalState: Epic7ModalState = {
   deletingAccount: null,
 };
 
-export function epic7ModalReducer(
-  state: Epic7ModalState,
-  action: Epic7ModalAction,
-): Epic7ModalState {
+function epic7ModalReducer(state: Epic7ModalState, action: Epic7ModalAction): Epic7ModalState {
   switch (action.type) {
     case 'OPEN_ACCOUNT_MODAL':
       return { ...state, isAccountModalOpen: true };
@@ -215,7 +212,7 @@ export function epic7ModalReducer(
   }
 }
 
-export function renderStars(count: number | undefined) {
+function renderStars(count: number | undefined) {
   if (!count || count <= 0) return '-';
   const iconSrc = ICONS[`star${count}`];
   if (!iconSrc) return '★'.repeat(count);
@@ -233,7 +230,7 @@ export function renderStars(count: number | undefined) {
   );
 }
 
-export function renderGauge(level: number): string {
+function renderGauge(level: number): string {
   return `${GAUGE_FILLED.repeat(level)}${GAUGE_EMPTY.repeat(Math.max(0, GAUGE_MAX - level))}`;
 }
 

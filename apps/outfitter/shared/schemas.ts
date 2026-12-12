@@ -18,7 +18,7 @@ import {
 } from './catalog.ts';
 import { SET_BY_KEY } from './sets.ts';
 
-export const MAX_STAT_VALUE = 1_000_000;
+const MAX_STAT_VALUE = 1_000_000;
 
 const optionalText = z.preprocess((value) => {
   if (typeof value !== 'string') return null;
@@ -39,7 +39,7 @@ export const accountNameSchema = z.preprocess(
 
 export const accountIdSchema = z.coerce.number().int().positive();
 
-export const gearBodySchema = z.object({
+const gearBodySchema = z.object({
   slot: z.enum(GEAR_SLOTS),
   set_key: z.preprocess((value) => (value == null ? '' : String(value)), z.string()),
   prefix: z.preprocess((value) => (value == null ? 'none' : value), z.enum(GEAR_PREFIXES)),
@@ -144,7 +144,7 @@ const nonnegative = z.preprocess(
   z.coerce.number().nonnegative().max(MAX_STAT_VALUE),
 );
 
-export const artifactBodySchema = z.object({
+const artifactBodySchema = z.object({
   catalog_slug: z.preprocess((value) => (value == null ? '' : String(value)), z.string().trim()),
   level: z.coerce.number().int().min(ARTIFACT_LEVEL_MIN).max(ARTIFACT_LEVEL_MAX),
   promotion: z.preprocess(

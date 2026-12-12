@@ -8,12 +8,7 @@ import { rateLimit } from 'express-rate-limit';
 
 export type MountedAppId = 'codex' | 'armory' | 'outfitter' | 'budget-planner';
 
-export const MOUNTED_APP_IDS: readonly MountedAppId[] = [
-  'codex',
-  'armory',
-  'outfitter',
-  'budget-planner',
-];
+const MOUNTED_APP_IDS: readonly MountedAppId[] = ['codex', 'armory', 'outfitter', 'budget-planner'];
 
 export const MOUNTED_APP_LABELS: Record<MountedAppId, { appId: string; displayName: string }> = {
   codex: { appId: 'codex', displayName: 'Codex' },

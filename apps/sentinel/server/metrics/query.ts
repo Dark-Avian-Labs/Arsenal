@@ -22,7 +22,7 @@ export type FleetAppRow = {
   levelMetric: 'cpu' | 'rss';
 };
 
-export type FleetHour = {
+type FleetHour = {
   level: number | null;
   bad: boolean;
   errorRate: number | null;

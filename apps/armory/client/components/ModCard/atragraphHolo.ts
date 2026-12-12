@@ -38,10 +38,6 @@ export function getAtragraphHoloCssVars(px: number, py: number): Record<string, 
   };
 }
 
-export function getIdleAtragraphHoloCssVars(): Record<string, string> {
-  return getAtragraphHoloCssVars(ATRAGRAPH_HOLO_IDLE_POINTER.px, ATRAGRAPH_HOLO_IDLE_POINTER.py);
-}
-
 export function applyAtragraphHoloCssVars(target: HTMLElement, px: number, py: number): void {
   for (const [key, value] of Object.entries(getAtragraphHoloCssVars(px, py))) {
     target.style.setProperty(key, value);
@@ -52,14 +48,14 @@ export function applyIdleAtragraphHoloCssVars(target: HTMLElement): void {
   applyAtragraphHoloCssVars(target, ATRAGRAPH_HOLO_IDLE_POINTER.px, ATRAGRAPH_HOLO_IDLE_POINTER.py);
 }
 
-export function pointerToAtragraphHoloTilt(px: number, py: number): { x: number; y: number } {
+function pointerToAtragraphHoloTilt(px: number, py: number): { x: number; y: number } {
   return {
     x: (px - 0.5) * 2,
     y: (py - 0.5) * -2,
   };
 }
 
-export function readAtragraphHoloPointerFromElement(element: HTMLElement): {
+function readAtragraphHoloPointerFromElement(element: HTMLElement): {
   px: number;
   py: number;
 } {

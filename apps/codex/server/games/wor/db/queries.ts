@@ -10,13 +10,6 @@ import {
   HERO_CLASSES,
 } from '../config.ts';
 
-export interface GameAccount {
-  id: number;
-  account_name: string;
-  is_active: number;
-  created_at?: string;
-}
-
 export interface AccountHero {
   id: number;
   catalog_hero_slug: string | null;
@@ -80,14 +73,6 @@ function isValidArtifactGauge(level: number): boolean {
   return Number.isInteger(level) && level >= 0 && level <= ARTIFACT_PROMOTION_MAX;
 }
 
-export function getGameAccountsByUserId(db: SqliteDatabase, clerkUserId: string): GameAccount[] {
-  return db
-    .prepare(
-      'SELECT id, account_name, is_active, created_at FROM game_accounts WHERE clerk_user_id = ? ORDER BY is_active DESC, id ASC',
-    )
-    .all(clerkUserId) as GameAccount[];
-}
-
 export function getGameAccountByIdAndUser(
   db: SqliteDatabase,
   accountId: number,
@@ -113,7 +98,7 @@ export function setActiveAccount(db: SqliteDatabase, clerkUserId: string, accoun
   transaction();
 }
 
-export const MAX_WOR_ACCOUNTS_PER_USER = 10;
+const MAX_WOR_ACCOUNTS_PER_USER = 10;
 
 export class WorAccountLimitError extends Error {
   constructor() {
@@ -193,7 +178,7 @@ export function getUserAccountsForApi(db: SqliteDatabase, clerkUserId: string) {
   }[];
 }
 
-export function seedAccountFromCatalog(db: SqliteDatabase, accountId: number): void {
+function seedAccountFromCatalog(db: SqliteDatabase, accountId: number): void {
   db.prepare(
     `
     INSERT INTO account_heroes (account_id, catalog_hero_slug, name, class, faction, faction_secondary, rarity, star_rating, owned, gauge_level, display_order)
@@ -449,11 +434,7 @@ export function getDemonStats(
   };
 }
 
-export function getDemonMaxLevel(
-  db: SqliteDatabase,
-  demonId: number,
-  accountId: number,
-): number | null {
+function getDemonMaxLevel(db: SqliteDatabase, demonId: number, accountId: number): number | null {
   const row = db
     .prepare(
       `
@@ -569,27 +550,6 @@ export function updateDemonGauge(
   return r.changes > 0;
 }
 
-export function deleteHero(db: SqliteDatabase, heroId: number, accountId: number): boolean {
-  const r = db
-    .prepare('DELETE FROM account_heroes WHERE id = ? AND account_id = ?')
-    .run(heroId, accountId);
-  return r.changes > 0;
-}
-
-export function deleteArtifact(db: SqliteDatabase, artifactId: number, accountId: number): boolean {
-  const r = db
-    .prepare('DELETE FROM account_artifacts WHERE id = ? AND account_id = ?')
-    .run(artifactId, accountId);
-  return r.changes > 0;
-}
-
-export function deleteDemon(db: SqliteDatabase, demonId: number, accountId: number): boolean {
-  const r = db
-    .prepare('DELETE FROM account_demons WHERE id = ? AND account_id = ?')
-    .run(demonId, accountId);
-  return r.changes > 0;
-}
-
 export function catalogHasEntries(db: SqliteDatabase): boolean {
   const row = db
     .prepare(
@@ -612,5 +572,3 @@ export function getCatalogVersion(db: SqliteDatabase): number {
     return 0;
   }
 }
-
-export { heroClasses, factions, HERO_AWAKENING_MAX, ARTIFACT_PROMOTION_MAX };

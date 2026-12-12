@@ -10,7 +10,7 @@ import {
 
 export const MAX_MOD_CONFIG_NAME_LENGTH = 255;
 export const MAX_EQUIPMENT_UNIQUE_NAME_LENGTH = 512;
-export const MAX_EQUIPMENT_IMAGE_LENGTH = 2048;
+const MAX_EQUIPMENT_IMAGE_LENGTH = 2048;
 
 const RivenStatSchema = z.object({
   stat: z.string().trim(),
@@ -18,7 +18,7 @@ const RivenStatSchema = z.object({
   isNegative: z.boolean(),
 });
 
-export const RivenConfigSchema = z
+const RivenConfigSchema = z
   .object({
     polarity: z.enum(['AP_ATTACK', 'AP_TACTIC', 'AP_DEFENSE']).optional(),
     positive: z.array(RivenStatSchema),
@@ -77,7 +77,7 @@ export const LoadoutSlotTypeSchema = z.enum([
   'special_melee',
 ]);
 
-export const EquipmentImageSchema = z
+const EquipmentImageSchema = z
   .string()
   .trim()
   .min(1)

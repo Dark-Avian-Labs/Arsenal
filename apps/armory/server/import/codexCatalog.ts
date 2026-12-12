@@ -10,7 +10,7 @@ import {
 } from '../config.ts';
 import { getCatalogDb } from '../db/connection.ts';
 
-export const CODEX_CATALOG_TABLES = [
+const CODEX_CATALOG_TABLES = [
   'mod_sets',
   'warframes',
   'weapons',

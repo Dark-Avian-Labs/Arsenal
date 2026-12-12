@@ -1,4 +1,4 @@
-export const AUTH_REDIRECT_QUERY_PARAM = 'redirect_url';
+const AUTH_REDIRECT_QUERY_PARAM = 'redirect_url';
 
 export function safeAuthRedirectPath(path: string): string | null {
   // oxlint-disable-next-line no-control-regex

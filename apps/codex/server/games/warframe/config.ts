@@ -15,7 +15,7 @@ export function isValidStatus(value: string): value is ValidStatus {
   return (VALID_STATUSES as readonly string[]).includes(value);
 }
 
-export const HELMINTH_VALUES = ['', 'Yes'] as const;
+const HELMINTH_VALUES = ['', 'Yes'] as const;
 export type HelminthValue = (typeof HELMINTH_VALUES)[number];
 
 export function isHelminthValue(value: string): value is HelminthValue {

@@ -11,8 +11,6 @@ import {
   type AppUser,
 } from '../services/users.ts';
 
-export type AuthedRequest = Request & { appUser: AppUser };
-
 declare global {
   namespace Express {
     interface Request {

@@ -90,13 +90,13 @@ export function detectDamageConversions(slots: ModSlot[]): DamageConversions {
   return conversions;
 }
 
-export function padDamageArray(base: number[]): number[] {
+function padDamageArray(base: number[]): number[] {
   return base.length >= DAMAGE_TYPES.length
     ? [...base]
     : [...base, ...Array.from({ length: DAMAGE_TYPES.length - base.length }, () => 0)];
 }
 
-export function applyMultipliersToBaseDamage(
+function applyMultipliersToBaseDamage(
   base: number[],
   multipliers: Partial<Record<DamageType, number>>,
 ): number[] {
@@ -113,7 +113,7 @@ export function applyMultipliersToBaseDamage(
   return copy;
 }
 
-export function applyPhysicalConversionToBase(base: number[], target?: DamageType): number[] {
+function applyPhysicalConversionToBase(base: number[], target?: DamageType): number[] {
   if (!target || !PHYSICAL_TYPES.includes(target)) return base;
 
   const copy = padDamageArray(base);
@@ -130,10 +130,7 @@ export function applyPhysicalConversionToBase(base: number[], target?: DamageTyp
   return copy;
 }
 
-export function applyPrimaryElementConversionToBase(
-  base: number[],
-  target?: PrimaryElement,
-): number[] {
+function applyPrimaryElementConversionToBase(base: number[], target?: PrimaryElement): number[] {
   if (!target) return base;
 
   const copy = padDamageArray(base);

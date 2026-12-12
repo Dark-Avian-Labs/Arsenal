@@ -67,8 +67,6 @@
     "@dark-avian-labs/warframe-catalog": "workspace:*",
     "@dotenvx/dotenvx": "catalog:",
     "express": "catalog:",
-    "express-rate-limit": "catalog:",
-    "helmet": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -88,7 +86,6 @@
     "@types/supertest": "^7.2.1",
     "@vitejs/plugin-react": "catalog:",
     "@vitest/coverage-v8": "catalog:",
-    "domhandler": "^6.0.1",
     "happy-dom": "^21.0.4",
     "html-to-image": "^1.11.13",
     "oxfmt": "catalog:",

@@ -56,8 +56,6 @@
     "@dark-avian-labs/server-kit": "workspace:*",
     "@dotenvx/dotenvx": "catalog:",
     "express": "catalog:",
-    "express-rate-limit": "catalog:",
-    "helmet": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

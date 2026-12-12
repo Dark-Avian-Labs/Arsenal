@@ -17,15 +17,15 @@ type RivenRollRule = {
   negativeMultiplier: number;
 };
 
-export const FACTION_RIVEN_BASE = 0.45;
+const FACTION_RIVEN_BASE = 0.45;
 
-export const FACTION_RIVEN_STATS = [
+const FACTION_RIVEN_STATS = [
   'Damage to Grineer',
   'Damage to Corpus',
   'Damage to Infested',
 ] as const;
 
-export function isFactionRivenStat(stat: string): boolean {
+function isFactionRivenStat(stat: string): boolean {
   return (FACTION_RIVEN_STATS as readonly string[]).includes(stat);
 }
 
@@ -200,8 +200,8 @@ function getRollRule(positiveCount: number, hasNegative: boolean): RivenRollRule
   return RIVEN_ROLL_RULES[key] ?? null;
 }
 
-export const RIVEN_DISPOSITION_MIN = 0.5;
-export const RIVEN_DISPOSITION_MAX = 1.55;
+const RIVEN_DISPOSITION_MIN = 0.5;
+const RIVEN_DISPOSITION_MAX = 1.55;
 
 export function clampDisposition(disposition: number): number {
   return clamp(disposition, RIVEN_DISPOSITION_MIN, RIVEN_DISPOSITION_MAX);

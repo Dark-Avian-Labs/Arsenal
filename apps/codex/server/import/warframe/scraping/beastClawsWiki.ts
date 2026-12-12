@@ -131,7 +131,7 @@ function parseStatsTable($: cheerio.CheerioAPI, table: Element): ParsedBeastClaw
   return rows;
 }
 
-export function extractBeastClawsWikiRevisionId(html: string): string | null {
+function extractBeastClawsWikiRevisionId(html: string): string | null {
   const oldIdMatch =
     html.match(/Claws_%28Beast%29\?oldid=(\d+)/i) ?? html.match(/Claws_\(Beast\)\?oldid=(\d+)/i);
   if (oldIdMatch?.[1]) return oldIdMatch[1];

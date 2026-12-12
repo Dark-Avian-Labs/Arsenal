@@ -34,13 +34,11 @@
     "test:e2e:install": "playwright install chromium"
   },
   "dependencies": {
-    "@clerk/express": "catalog:",
     "@dark-avian-labs/sentinel-agent": "workspace:*",
     "@dark-avian-labs/server-kit": "workspace:*",
     "@dotenvx/dotenvx": "catalog:",
     "express": "catalog:",
     "express-rate-limit": "catalog:",
-    "helmet": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -48,9 +46,6 @@
     "@clerk/ui": "catalog:",
     "@dark-avian-labs/config": "workspace:*",
     "@dark-avian-labs/ui": "workspace:*",
-    "@fontsource-variable/cascadia-mono": "catalog:",
-    "@fontsource-variable/geist": "catalog:",
-    "@fontsource-variable/geist-mono": "catalog:",
     "@playwright/test": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@types/express": "catalog:",

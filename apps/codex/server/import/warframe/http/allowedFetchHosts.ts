@@ -2,7 +2,7 @@ import type { LookupAddress } from 'node:dns';
 import dns from 'node:dns/promises';
 import net from 'node:net';
 
-export const ALLOWED_FETCH_HOSTS = new Set([
+const ALLOWED_FETCH_HOSTS = new Set([
   'wiki.warframe.com',
   'overframe.gg',
   'media.overframe.gg',
@@ -15,7 +15,7 @@ export const ALLOWED_FETCH_HOSTS = new Set([
   'static.wikia.nocookie.net',
 ]);
 
-export const ALLOWED_IMAGE_MIME_TYPES = new Set([
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
   'image/png',
   'image/jpeg',
   'image/jpg',
@@ -23,7 +23,7 @@ export const ALLOWED_IMAGE_MIME_TYPES = new Set([
   'image/gif',
 ]);
 
-export const ALLOWED_EQUIPMENT_IMAGE_HOSTS = new Set([
+const ALLOWED_EQUIPMENT_IMAGE_HOSTS = new Set([
   'content.warframe.com',
   'wiki.warframe.com',
   'media.overframe.gg',

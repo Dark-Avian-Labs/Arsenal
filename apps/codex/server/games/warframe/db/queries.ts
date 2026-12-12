@@ -20,14 +20,14 @@ export interface Worksheet {
   display_order?: number;
 }
 
-export interface Column {
+interface Column {
   id: number;
   name: string;
   worksheet_id?: number;
   display_order?: number;
 }
 
-export interface DataRow {
+interface DataRow {
   id: number;
   name: string;
   orphaned?: boolean;
@@ -78,7 +78,7 @@ type AdvancedProgressRow = {
   has_exilus_prime: number | null;
 };
 
-export type AdvancedVariantProgressState = {
+type AdvancedVariantProgressState = {
   level: number;
   valence_percent: number | null;
   has_element: boolean;
@@ -87,7 +87,7 @@ export type AdvancedVariantProgressState = {
   has_exilus: boolean;
 };
 
-export type AdvancedVariantRelevanceState = {
+type AdvancedVariantRelevanceState = {
   max_level: number;
   valence: boolean;
   element: boolean;
@@ -401,7 +401,7 @@ export function getWorksheets(db: SqliteDatabase, clerkUserId: string): Workshee
     .all(clerkUserId) as Worksheet[];
 }
 
-export function getWorksheetById(
+function getWorksheetById(
   db: SqliteDatabase,
   id: number,
   clerkUserId: string,
@@ -423,13 +423,6 @@ export function getWorksheetByName(
         display_order: number;
       })
     | undefined;
-}
-
-export function getFirstWorksheetId(db: SqliteDatabase, clerkUserId: string): number | null {
-  const row = db
-    .prepare('SELECT id FROM worksheets WHERE clerk_user_id = ? ORDER BY display_order LIMIT 1')
-    .get(clerkUserId) as { id: number } | undefined;
-  return row?.id ?? null;
 }
 
 export function getColumnById(
@@ -459,21 +452,6 @@ export function getWorksheetColumns(
        ORDER BY c.display_order`,
     )
     .all(worksheetId, clerkUserId) as { id: number; name: string }[];
-}
-
-export function getRowWorksheetId(
-  db: SqliteDatabase,
-  rowId: number,
-  clerkUserId: string,
-): number | null {
-  const row = db
-    .prepare(
-      `SELECT r.worksheet_id FROM rows r
-       JOIN worksheets w ON r.worksheet_id = w.id
-       WHERE r.id = ? AND w.clerk_user_id = ?`,
-    )
-    .get(rowId, clerkUserId) as { worksheet_id: number } | undefined;
-  return row?.worksheet_id ?? null;
 }
 
 export function getRowItemName(
@@ -513,46 +491,6 @@ export function getWorksheetUserIds(db: SqliteDatabase): string[] {
       clerk_user_id: string;
     }[]
   ).map((row) => row.clerk_user_id);
-}
-
-export function ensureHelminthColumn(
-  db: SqliteDatabase,
-  worksheetId: number,
-  worksheetName: string,
-  clerkUserId: string,
-): void {
-  if (worksheetName !== WARFRAMES_WORKSHEET_NAME) return;
-  const ws = getWorksheetById(db, worksheetId, clerkUserId);
-  if (!ws) return;
-
-  const selExisting = db.prepare('SELECT id FROM columns WHERE worksheet_id = ? AND name = ?');
-  const selMaxOrder = db.prepare(
-    'SELECT MAX(display_order) as max_order FROM columns WHERE worksheet_id = ?',
-  );
-  const insertColumn = db.prepare(
-    'INSERT INTO columns (worksheet_id, name, display_order) VALUES (?, ?, ?)',
-  );
-  const selRows = db.prepare('SELECT id, item_name FROM rows WHERE worksheet_id = ?');
-  const insertCell = db.prepare(
-    'INSERT INTO cell_values (row_id, column_id, value) VALUES (?, ?, ?)',
-  );
-
-  db.transaction(() => {
-    const existing = selExisting.get(worksheetId, HELMINTH_COLUMN_NAME);
-    if (existing) return;
-
-    const maxOrder = selMaxOrder.get(worksheetId) as {
-      max_order: number | null;
-    };
-    const displayOrder = (maxOrder?.max_order ?? -1) + 1;
-    const colResult = insertColumn.run(worksheetId, HELMINTH_COLUMN_NAME, displayOrder);
-    const columnId = Number(colResult.lastInsertRowid);
-    const rows = selRows.all(worksheetId) as { id: number; item_name: string }[];
-    for (const r of rows) {
-      const initial = isHelminthNonSubsumableItemName(r.item_name) ? 'Unavailable' : '';
-      insertCell.run(r.id, columnId, initial);
-    }
-  })();
 }
 
 export function getWorksheetData(
@@ -1011,21 +949,6 @@ export function addColumn(
   return Number(r.lastInsertRowid);
 }
 
-export function insertRowRecord(
-  db: SqliteDatabase,
-  worksheetId: number,
-  clerkUserId: string,
-  itemName: string,
-  displayOrder: number,
-): number {
-  const ws = getWorksheetById(db, worksheetId, clerkUserId);
-  if (!ws) throw new Error('Worksheet not found');
-  const r = db
-    .prepare('INSERT INTO rows (worksheet_id, item_name, display_order) VALUES (?, ?, ?)')
-    .run(worksheetId, itemName, displayOrder);
-  return Number(r.lastInsertRowid);
-}
-
 export function addRowWithEmptyValues(
   db: SqliteDatabase,
   worksheetId: number,
@@ -1091,23 +1014,4 @@ export function ensureHelminthNonSubsumableCells(
     }
   });
   tx();
-}
-
-export function setRowUnavailable(db: SqliteDatabase, rowId: number, clerkUserId: string): boolean {
-  const worksheetId = getRowWorksheetId(db, rowId, clerkUserId);
-  if (worksheetId === null) return false;
-  const columns = getWorksheetColumns(db, worksheetId, clerkUserId);
-  const upsert = db.prepare(
-    `INSERT INTO cell_values (row_id, column_id, value)
-     VALUES (?, ?, ?)
-     ON CONFLICT(row_id, column_id) DO UPDATE SET value = excluded.value`,
-  );
-  const tx = db.transaction(() => {
-    for (const column of columns) {
-      const value = column.name === HELMINTH_COLUMN_NAME ? '' : 'Unavailable';
-      upsert.run(rowId, column.id, value);
-    }
-  });
-  tx();
-  return true;
 }

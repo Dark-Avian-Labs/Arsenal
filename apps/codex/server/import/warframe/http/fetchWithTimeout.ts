@@ -62,10 +62,7 @@ export async function fetchWithTimeout(
   return response as unknown as Response;
 }
 
-export async function readResponseWithByteLimit(
-  response: Response,
-  maxBytes: number,
-): Promise<Buffer> {
+async function readResponseWithByteLimit(response: Response, maxBytes: number): Promise<Buffer> {
   const contentLength = response.headers.get('content-length');
   if (contentLength) {
     const len = Number(contentLength);

@@ -25,7 +25,3 @@ export function beastClawsWikiRevisionChanged(revisionId: string | null): boolea
   const stored = readStoredRevision();
   return stored === null || stored !== revisionId;
 }
-
-export function readBeastClawsWikiRevisionForTests(): string | null {
-  return readStoredRevision();
-}

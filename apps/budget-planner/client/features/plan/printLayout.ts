@@ -1,6 +1,6 @@
 // ponytail: floor is 6.5pt. A month that still overflows continues on the next A5 page instead of going smaller. Upgrade path is a third column, not a lower floor.
 export const PRINT_FONT_START_PT = 8.5;
-export const PRINT_FONT_FLOOR_PT = 6.5;
+const PRINT_FONT_FLOOR_PT = 6.5;
 const PRINT_FONT_STEP_PT = 0.5;
 
 export function stepPrintFont(pt: number): number | null {

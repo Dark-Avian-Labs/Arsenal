@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 
 import { APP_PATHS } from '../../app/paths';
 
-export type SentinelTab = 'fleet' | 'forgejo' | 'logs' | 'app';
+type SentinelTab = 'fleet' | 'forgejo' | 'logs' | 'app';
 
 type SentinelTabsProps = {
   active: SentinelTab;

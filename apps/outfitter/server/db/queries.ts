@@ -17,7 +17,7 @@ export type AccountRow = {
   created_at: string;
 };
 
-export type CatalogHeroRow = {
+type CatalogHeroRow = {
   slug: string;
   name: string;
   class: HeroClassKey;
@@ -118,7 +118,7 @@ export function listAccounts(db: SqliteDatabase, clerkUserId: string): AccountRo
     .all(clerkUserId) as AccountRow[];
 }
 
-export function getAccount(
+function getAccount(
   db: SqliteDatabase,
   accountId: number,
   clerkUserId: string,
@@ -132,8 +132,8 @@ export function getAccount(
 }
 
 export const MAX_ACCOUNTS_PER_USER = 10;
-export const MAX_GEAR_PER_ACCOUNT = 10_000;
-export const MAX_ARTIFACTS_PER_ACCOUNT = 10_000;
+const MAX_GEAR_PER_ACCOUNT = 10_000;
+const MAX_ARTIFACTS_PER_ACCOUNT = 10_000;
 
 function notFound(message: string): Error {
   return Object.assign(new Error(message), { status: 404, expose: true });
@@ -661,13 +661,6 @@ export function listCatalogArtifacts(db: SqliteDatabase): CatalogArtifactRow[] {
        ORDER BY c.display_order ASC, c.name ASC`,
     )
     .all() as CatalogArtifactRow[];
-}
-
-export function listArtifactNames(db: SqliteDatabase): { slug: string; name: string }[] {
-  return db.prepare(`SELECT slug, name FROM catalog_artifacts WHERE active = 1`).all() as {
-    slug: string;
-    name: string;
-  }[];
 }
 
 export function listArtifacts(db: SqliteDatabase, accountId: number): ArtifactPieceRow[] {

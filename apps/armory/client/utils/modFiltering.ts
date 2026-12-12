@@ -1,7 +1,7 @@
 import type { Mod, EquipmentType } from '../types/warframe';
 import { getRequiredExaltedStanceName, isTomeWeapon } from './specialItems';
 
-export const VARIANT_PREFIXES = [
+const VARIANT_PREFIXES = [
   'Primed',
   'Archon',
   'Umbral',
@@ -14,7 +14,7 @@ export const VARIANT_PREFIXES = [
   'Spectral',
 ] as const;
 
-export function getModBaseName(name: string): string {
+function getModBaseName(name: string): string {
   let result = name;
   for (const prefix of VARIANT_PREFIXES) {
     if (result.startsWith(`${prefix} `)) {
@@ -77,13 +77,13 @@ function getModPathLockoutGroup(uniqueName: string | undefined): string | null {
   return null;
 }
 
-export function getModLockoutKey(mod: Mod): string {
+function getModLockoutKey(mod: Mod): string {
   const baseName = getModBaseName(mod.name).toLowerCase();
   const type = (mod.type || '').toLowerCase();
   return `${baseName}|${type}`;
 }
 
-export function getModLockoutKeys(mod: Mod): string[] {
+function getModLockoutKeys(mod: Mod): string[] {
   const keys = new Set<string>();
   keys.add(`legacy:${getModLockoutKey(mod)}`);
   const pathGroup = getModPathLockoutGroup(mod.unique_name);
@@ -103,7 +103,7 @@ export function isModLockedOut(candidate: Mod, equippedMods: Mod[]): boolean {
   });
 }
 
-export const WEAPON_CATEGORY_TO_MOD_COMPAT: Record<string, string[]> = {
+const WEAPON_CATEGORY_TO_MOD_COMPAT: Record<string, string[]> = {
   LongGuns: ['Rifle', 'PRIMARY', 'Assault Rifle'],
   Shotgun: ['Shotgun', 'PRIMARY'],
   Bow: ['Bow', 'PRIMARY', 'Rifle', 'Assault Rifle'],
@@ -136,7 +136,7 @@ export function isPostureMod(mod: Mod): boolean {
 
 type CompanionSubtype = 'helminth' | 'kavat' | 'kubrow' | 'sentinel';
 
-export function getCompanionSubtype(equipment?: {
+function getCompanionSubtype(equipment?: {
   unique_name: string;
   name: string;
 }): CompanionSubtype | null {

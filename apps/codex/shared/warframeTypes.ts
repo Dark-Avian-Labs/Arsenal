@@ -2,7 +2,7 @@ export type WarframeWorksheet = { id: number; name: string };
 
 export type WarframeColumn = { id: number; name: string };
 
-export type WarframeAdvancedProgressVariant = {
+type WarframeAdvancedProgressVariant = {
   level: number;
   valence_percent: number | null;
   has_element: boolean;
@@ -11,7 +11,7 @@ export type WarframeAdvancedProgressVariant = {
   has_exilus: boolean;
 };
 
-export type WarframeAdvancedRelevanceVariant = {
+type WarframeAdvancedRelevanceVariant = {
   max_level: number;
   valence: boolean;
   element: boolean;
@@ -61,7 +61,7 @@ export type WarframeWorksheetSyncResult = {
   mismatched: number[];
 };
 
-export type WarframeMarketLinkSyncPayload =
+type WarframeMarketLinkSyncPayload =
   | { ran: false }
   | {
       ran: true;
@@ -70,7 +70,7 @@ export type WarframeMarketLinkSyncPayload =
       failedWorksheets: Array<{ clerkUserId: string; worksheet: string }>;
     };
 
-export type WarframeSyncCleanupRow = {
+type WarframeSyncCleanupRow = {
   worksheet: string;
   itemName: string;
   rowId: number;

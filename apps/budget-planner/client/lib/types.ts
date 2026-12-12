@@ -46,7 +46,7 @@ export interface Entry {
   sort_order: number;
 }
 
-export interface MonthTotals {
+interface MonthTotals {
   expenseCents: number;
   incomeCents: number;
   netCents: number;
@@ -70,13 +70,13 @@ export interface PlanDetail {
   pendingInvites: PendingInvite[];
 }
 
-export interface PlanMember {
+interface PlanMember {
   id: string;
   email: string;
   role: MemberRole;
 }
 
-export interface PendingInvite {
+interface PendingInvite {
   id: string;
   email: string;
   role: 'editor' | 'viewer';

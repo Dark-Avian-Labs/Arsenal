@@ -62,7 +62,7 @@ export function calculateEffectiveDrain(
   return absDrain + increase;
 }
 
-export function isCapacitySlot(type: SlotType): boolean {
+function isCapacitySlot(type: SlotType): boolean {
   return type === 'aura' || type === 'stance' || type === 'posture';
 }
 

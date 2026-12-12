@@ -2,7 +2,7 @@ import { isHelminthNonSubsumableItemName } from '../../../server/games/warframe/
 import type { WarframeColumn, WarframeRow } from '../../../shared/warframeTypes.js';
 import { HELMINTH_CYCLE, STATUS_CYCLE } from './warframeConstants.js';
 
-export function rowItemLabel(row: WarframeRow): string {
+function rowItemLabel(row: WarframeRow): string {
   return row.name || row.item_name || '';
 }
 
@@ -62,7 +62,7 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-export function isRowClassicCompleted(row: WarframeRow, columns: WarframeColumn[]): boolean {
+function isRowClassicCompleted(row: WarframeRow, columns: WarframeColumn[]): boolean {
   const coreColumns = columns.filter((column) => column.name !== 'Helminth');
   if (coreColumns.length === 0) {
     return false;

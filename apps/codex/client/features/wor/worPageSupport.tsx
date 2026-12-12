@@ -128,7 +128,7 @@ export function gaugeAfterOwnedToggle(
   return currentGauge;
 }
 
-export function renderStars(count?: number, iconKey?: string): string | ReactNode {
+function renderStars(count?: number, iconKey?: string): string | ReactNode {
   if (!count || count <= 0) return '-';
   const iconSrc = ICONS[iconKey ?? `star${count}`];
   if (!iconSrc) return `${count}★`;
@@ -146,12 +146,12 @@ export function renderStars(count?: number, iconKey?: string): string | ReactNod
   );
 }
 
-export function renderGauge(level: number, max: number): string {
+function renderGauge(level: number, max: number): string {
   const filled = Math.max(0, Math.min(level, max));
   return `${ARTIFACT_GAUGE_FILLED.repeat(filled)}${ARTIFACT_GAUGE_EMPTY.repeat(Math.max(0, max - filled))}`;
 }
 
-export function ownedButtonClass(owned: number, interactive: boolean): string {
+function ownedButtonClass(owned: number, interactive: boolean): string {
   if (!interactive) {
     return owned
       ? 'status-btn helminth-btn yes cursor-default border-success/35 bg-success/10 text-success/80'
@@ -160,7 +160,7 @@ export function ownedButtonClass(owned: number, interactive: boolean): string {
   return owned ? 'status-btn helminth-btn yes' : 'status-btn helminth-btn empty';
 }
 
-export function ownedDisplay(owned: number): string {
+function ownedDisplay(owned: number): string {
   return owned ? '\u2713' : '\u2014';
 }
 
@@ -186,7 +186,7 @@ export function summonPoolBadge(
   return null;
 }
 
-export function portraitTitle(
+function portraitTitle(
   name: string,
   pool: SummonPoolBadge | null,
   isLimited: boolean | undefined,
@@ -198,7 +198,7 @@ export function portraitTitle(
   return tags.length > 0 ? `${name} (${tags.join(', ')})` : name;
 }
 
-export function WorPortrait({
+function WorPortrait({
   portraitPath,
   name,
   summonPool,
@@ -283,7 +283,7 @@ export function WorClassIcon({ classKey }: { classKey: string }) {
   return <WorIcon className="invert-on-light" src={worClassIconSrc(key)} alt={label} />;
 }
 
-export function WorFactionIcon({ factionKey }: { factionKey: string }) {
+function WorFactionIcon({ factionKey }: { factionKey: string }) {
   const key = factionKey as FactionKey;
   const label = FACTION_DISPLAY_NAMES[key] ?? factionKey;
   if (key === 'unaffiliated') {
@@ -353,7 +353,7 @@ export function WorArtifactUserCell({
   return <span className="text-muted">—</span>;
 }
 
-export function gaugeLabel(tab: WorTab, level: number): string {
+function gaugeLabel(tab: WorTab, level: number): string {
   if (tab === 'heroes') return HERO_AWAKENING_LABELS[level] ?? `A${level}`;
   if (tab === 'artifacts') return `${level}\u2605`;
   return String(level);

@@ -5,7 +5,7 @@ import type { SqliteDatabase } from '@dark-avian-labs/server-kit';
 import { getDb as getWarframeDb } from '../games/warframe/db/schema.ts';
 import type { WarframeSyncResult } from './warframeSync.ts';
 
-export type WarframeSyncRunStatus = 'pending' | 'running' | 'succeeded' | 'failed';
+type WarframeSyncRunStatus = 'pending' | 'running' | 'succeeded' | 'failed';
 
 export type WarframeSyncRunRow = {
   id: number;
@@ -67,7 +67,7 @@ export function maskClerkUserId(clerkUserId: string): string {
   return `****${trimmed.slice(-4)}`;
 }
 
-export function initiatorMaskedFromHash(initiatorHash: string): string {
+function initiatorMaskedFromHash(initiatorHash: string): string {
   if (initiatorHash.length <= 4) return '****';
   return `****${initiatorHash.slice(-4)}`;
 }
@@ -260,7 +260,7 @@ export function tryAcquireWarframeSyncLease(runId: number | null): string | null
   return lockToken;
 }
 
-export function renewWarframeSyncLease(lockToken: string): boolean {
+function renewWarframeSyncLease(lockToken: string): boolean {
   ensureWarframeSyncJobsSchema();
   const updated = getWarframeDb()
     .prepare(
@@ -276,10 +276,6 @@ export function renewOrThrowWarframeSyncLease(lockToken: string): void {
   if (!renewWarframeSyncLease(lockToken)) {
     throw new Error('Warframe sync lease is no longer held by this process.');
   }
-}
-
-export function assertWarframeSyncLeaseOwner(lockToken: string): void {
-  renewOrThrowWarframeSyncLease(lockToken);
 }
 
 export function forceReleaseWarframeSyncLease(): boolean {
@@ -325,12 +321,4 @@ export function isWarframeSyncLeaseHeld(): boolean {
     )
     .get(LEASE_ROW_ID) as { lock_token: string | null } | undefined;
   return Boolean(row?.lock_token);
-}
-
-export function getActiveWarframeSyncRunId(): number | null {
-  ensureWarframeSyncJobsSchema();
-  const row = getWarframeDb()
-    .prepare('SELECT run_id FROM warframe_sync_lease WHERE id = ?')
-    .get(LEASE_ROW_ID) as { run_id: number | null } | undefined;
-  return row?.run_id ?? null;
 }
