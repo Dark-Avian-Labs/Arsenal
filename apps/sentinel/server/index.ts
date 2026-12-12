@@ -2,6 +2,7 @@ import { createAppSentinelAgent, log, startServer } from '@dark-avian-labs/serve
 
 import { closeActionsDb, getActionsDb } from './actions/db.ts';
 import { startActionsPoller } from './actions/poller.ts';
+import { sentinelAdminLog } from './adminLog.ts';
 import { createApp } from './app.ts';
 import { APP_ID, APP_NAME, HOST, NODE_ENV, PORT, SHUTDOWN_TIMEOUT_MS } from './config.ts';
 import { closeMetricsDb, getMetricsDb } from './metrics/db.ts';
@@ -21,6 +22,8 @@ const { app } = createApp({
 
 getMetricsDb();
 getActionsDb();
+sentinelAdminLog.ensureSchema();
+const stopAdminLogPrune = NODE_ENV === 'test' ? null : sentinelAdminLog.startDailyPrune();
 const pm2Bridge = NODE_ENV === 'test' ? null : startPm2Bridge();
 const actionsPoller = NODE_ENV === 'test' ? null : startActionsPoller();
 const rollupTimer =
@@ -50,6 +53,7 @@ startServer({
     pm2Bridge?.stop();
     actionsPoller?.stop();
     if (rollupTimer) clearInterval(rollupTimer);
+    stopAdminLogPrune?.();
   },
   onClose() {
     closeMetricsDb();

@@ -1,5 +1,6 @@
 import { log } from '@dark-avian-labs/server-kit';
 
+import { codexAdminLog } from './adminLog.ts';
 import { syncCatalogSnapshotsToCollectionsOnBoot } from './catalogSyncOnBoot.ts';
 import { ensureDataDirs, NODE_ENV } from './config.ts';
 import { refreshEpic7DbAvailability } from './epic7DbState.ts';
@@ -48,11 +49,15 @@ export function ensureGameSchemasReady(): void {
   assertTableExists(worDb, 'account_demons');
 }
 
+let stopAdminLogPrune: (() => void) | null = null;
+
 export function initCodex(options?: { syncSnapshots?: boolean }): Promise<void> {
   ensureDataDirs();
   ensureWarframeSyncJobsSchema();
   failStaleWarframeSyncRuns();
   ensureGameSchemasReady();
+  codexAdminLog.ensureSchema();
+  stopAdminLogPrune ??= codexAdminLog.startDailyPrune();
 
   const shouldSyncSnapshots =
     options?.syncSnapshots ?? process.env.CODEX_AUTO_SCRAPE_ON_BOOT !== '1';
@@ -72,6 +77,8 @@ export async function beforeCloseCodex(shutdownTimeoutMs: number): Promise<void>
 }
 
 export function closeCodex(): void {
+  stopAdminLogPrune?.();
+  stopAdminLogPrune = null;
   closeWarframeDb();
   closeEpic7Db();
   closeWorDb();

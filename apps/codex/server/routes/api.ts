@@ -1,6 +1,7 @@
 import { Router } from 'express';
 
-import { requireAuthApi } from '../core.ts';
+import { codexAdminLog } from '../adminLog.ts';
+import { requireAuthApi, requireCodexAdmin } from '../core.ts';
 import { epic7ApiRouter } from './epic7Api.ts';
 import { warframeApiRouter } from './warframeApi.ts';
 import { worAdminApiRouter } from './worAdminApi.ts';
@@ -12,6 +13,7 @@ apiRouter.get('/status', requireAuthApi, (_req, res) => {
   res.json({ ok: true, app: 'codex' });
 });
 
+apiRouter.use('/admin/logs', requireAuthApi, requireCodexAdmin, codexAdminLog.router());
 apiRouter.use('/warframe', requireAuthApi, warframeApiRouter);
 apiRouter.use('/epic7', requireAuthApi, epic7ApiRouter);
 apiRouter.use('/wor/admin', requireAuthApi, worAdminApiRouter);

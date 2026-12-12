@@ -3,6 +3,7 @@ import fs from 'node:fs';
 
 import { log } from '@dark-avian-labs/server-kit';
 
+import { armoryAdminLog } from './adminLog.ts';
 import { stopModListCacheCleanup } from './cache/modListCache.ts';
 import { CODEX_WARFRAME_CATALOG_DB_PATH, ensureDataDirs } from './config.ts';
 import { closeAll, getCatalogDb } from './db/connection.ts';
@@ -56,9 +57,13 @@ function recordSyncedSourceSha256(sourceSha256: string): void {
     .run(sourceSha256);
 }
 
+let stopAdminLogPrune: (() => void) | null = null;
+
 export function initArmory(): void {
   ensureDataDirs();
   createAppSchema();
+  armoryAdminLog.ensureSchema();
+  stopAdminLogPrune ??= armoryAdminLog.startDailyPrune();
   repairPlaceholderArtifactSlots();
 
   try {
@@ -66,11 +71,21 @@ export function initArmory(): void {
       const sourceSha256 = sha256File(CODEX_WARFRAME_CATALOG_DB_PATH);
       const lastSyncedSha256 = getLastSyncedSourceSha256();
       if (catalogWarframeCount() === 0 || sourceSha256 !== lastSyncedSha256) {
-        const summary = syncCodexWarframeCatalog({
-          onLog: (message, level = 'info') => {
-            log(level === 'error' ? 'error' : 'info', message, { source: 'catalogSync' });
-          },
-        });
+        const summary = armoryAdminLog.run(
+          { kind: 'catalog.boot_sync', staleAfterMs: 0 },
+          (runLog) =>
+            syncCodexWarframeCatalog({
+              onLog: (message, level = 'info') => {
+                if (level === 'error') runLog.warn(message);
+                else runLog.progress(message);
+              },
+            }),
+          (result) => ({
+            tables: result.tables,
+            imagesCopied: result.imagesCopied,
+            imagesSkipped: result.imagesSkipped,
+          }),
+        );
         recordSyncedSourceSha256(sourceSha256);
         log('info', 'Boot-synced Codex Warframe catalog into Armory', {
           source: CODEX_WARFRAME_CATALOG_DB_PATH,
@@ -100,6 +115,8 @@ export async function beforeCloseArmory(shutdownTimeoutMs: number): Promise<void
 }
 
 export function closeArmory(): void {
+  stopAdminLogPrune?.();
+  stopAdminLogPrune = null;
   stopModListCacheCleanup();
   closeAll();
 }

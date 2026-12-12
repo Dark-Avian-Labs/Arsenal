@@ -1,5 +1,6 @@
 import { log } from '@dark-avian-labs/server-kit';
 
+import { sentinelAdminLog } from '../adminLog.ts';
 import { FORGEJO_OWNERS } from '../config.ts';
 import {
   ForgejoApiError,
@@ -147,6 +148,13 @@ export async function pollActionsOnce(): Promise<void> {
     const message = err instanceof Error ? err.message : String(err);
     setPollerMeta(db, 'last_poll_error', message.slice(0, 500));
     log('warn', 'actions_poll_failed', { error: message });
+    sentinelAdminLog.record({
+      category: 'ops',
+      action: 'actions.poll_failed',
+      level: 'warn',
+      summary: `Forgejo Actions poll failed: ${message.slice(0, 300)}`,
+      dedupeKey: 'actions.poll_failed',
+    });
   } finally {
     running = false;
   }

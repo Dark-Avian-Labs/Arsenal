@@ -1,3 +1,5 @@
+import { log } from '@dark-avian-labs/server-kit';
+
 import { fetchOverframePageJson } from '../http/fetchOverframe.ts';
 import { FETCH_TIMEOUT_MS, isAbortError } from '../http/fetchWithTimeout.ts';
 import type { OverframeIndexEntry } from './indexScraper.ts';
@@ -115,10 +117,10 @@ export async function scrapeItems(
       const data = await scrapeItemPage(entry);
       results.push(data);
     } catch (err) {
-      console.warn(
-        `[Scraper] Failed to scrape ${entry.name}:`,
-        err instanceof Error ? err.message : err,
-      );
+      log('warn', 'scraper: failed to scrape item', {
+        item: entry.name,
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
 
     if (i < entries.length - 1) {
@@ -151,10 +153,11 @@ export async function scrapeItemPageByPath(
       },
     };
   } catch (error) {
-    console.warn(
-      `[Scraper] Failed to scrape ${label} (${pagePath}):`,
-      error instanceof Error ? error.message : error,
-    );
+    log('warn', 'scraper: failed to scrape page', {
+      label,
+      pagePath,
+      error: error instanceof Error ? error.message : String(error),
+    });
     return null;
   }
 }

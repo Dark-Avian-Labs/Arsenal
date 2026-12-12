@@ -1,6 +1,7 @@
 import { clerkClient } from '@clerk/express';
-import { log } from '@dark-avian-labs/server-kit';
+import { hashActor, log, maskActorHash } from '@dark-avian-labs/server-kit';
 
+import { armoryAdminLog } from '../adminLog.ts';
 import { getCatalogDb } from '../db/connection.ts';
 
 const DELETED_USER_LABEL = '[Deleted User]';
@@ -140,6 +141,12 @@ export function markArmoryUserDeleted(clerkUserId: string, eventTimestampMs?: nu
          ELSE last_event_at
        END`,
   ).run(clerkUserId, eventAt);
+  armoryAdminLog.record({
+    category: 'auth',
+    action: 'user.deleted',
+    target: `user:${maskActorHash(hashActor(clerkUserId))}`,
+    summary: 'Clerk user deleted; Armory profile marked deleted',
+  });
 }
 
 const CLERK_SYNC_TIMEOUT_MS = 5_000;

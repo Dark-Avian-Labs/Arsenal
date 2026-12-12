@@ -2,8 +2,9 @@ import { log } from '@dark-avian-labs/server-kit';
 import { validateBody } from '@dark-avian-labs/server-kit';
 import { Router, type Request, type Response } from 'express';
 
+import { codexAdminLog } from '../adminLog.ts';
 import { requireClerkUserId } from '../auth/clerkUser.ts';
-import { requireCodexAdmin } from '../core.ts';
+import { getClerkAuthState, requireCodexAdmin } from '../core.ts';
 import { ensureEpic7DbAvailable } from '../epic7DbState.ts';
 import {
   ARTIFACT_GAUGE_MAX,
@@ -488,6 +489,19 @@ epic7ApiRouter.post('/admin/base/heroes', requireCodexAdmin, (req, res) => {
     });
     try {
       const heroId = createBaseHero();
+      codexAdminLog.record({
+        category: 'admin_change',
+        action: 'epic7.base_hero.create',
+        actorUserId: getClerkAuthState(req).userId,
+        target: `epic7.base_hero:${heroId}`,
+        summary: `Added Epic7 base hero ${data.name}`,
+        details: {
+          name: data.name,
+          class: data.class,
+          element: data.element,
+          starRating: data.star_rating,
+        },
+      });
       json(res, { success: true, hero_id: heroId });
     } catch (e) {
       log('error', 'Failed to create base hero', {
@@ -525,6 +539,14 @@ epic7ApiRouter.post('/admin/base/artifacts', requireCodexAdmin, (req, res) => {
     });
     try {
       const artifactId = createBaseArtifact();
+      codexAdminLog.record({
+        category: 'admin_change',
+        action: 'epic7.base_artifact.create',
+        actorUserId: getClerkAuthState(req).userId,
+        target: `epic7.base_artifact:${artifactId}`,
+        summary: `Added Epic7 base artifact ${data.name}`,
+        details: { name: data.name, class: data.class, starRating: data.star_rating },
+      });
       json(res, { success: true, artifact_id: artifactId });
     } catch (e) {
       log('error', 'Failed to create base artifact', {
@@ -548,6 +570,13 @@ epic7ApiRouter.delete('/admin/base/heroes/:heroId', requireCodexAdmin, (req, res
       err(res, 'Base hero not found', 404);
       return;
     }
+    codexAdminLog.record({
+      category: 'admin_change',
+      action: 'epic7.base_hero.delete',
+      actorUserId: getClerkAuthState(req).userId,
+      target: `epic7.base_hero:${data.hero_id}`,
+      summary: `Deleted Epic7 base hero ${data.hero_id}`,
+    });
     json(res, { success: true });
   });
 });
@@ -565,6 +594,13 @@ epic7ApiRouter.delete('/admin/base/artifacts/:artifactId', requireCodexAdmin, (r
       err(res, 'Base artifact not found', 404);
       return;
     }
+    codexAdminLog.record({
+      category: 'admin_change',
+      action: 'epic7.base_artifact.delete',
+      actorUserId: getClerkAuthState(req).userId,
+      target: `epic7.base_artifact:${data.artifact_id}`,
+      summary: `Deleted Epic7 base artifact ${data.artifact_id}`,
+    });
     json(res, { success: true });
   });
 });

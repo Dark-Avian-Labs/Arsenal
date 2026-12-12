@@ -1,4 +1,4 @@
-import { createDbSingleton } from '@dark-avian-labs/server-kit';
+import { createDbSingleton, hashActor, log, maskActorHash } from '@dark-avian-labs/server-kit';
 import type { SqliteDatabase } from '@dark-avian-labs/server-kit';
 
 import { EPIC7_DB_PATH } from '../config.ts';
@@ -164,9 +164,9 @@ export function ensureUniqueBaseNameIndexes(db: SqliteDatabase): UniqueIndexStat
       .get() as { name: string } | undefined;
     if (heroDup) {
       status.idx_base_heroes_name_unique = 'blocked_by_duplicates';
-      console.warn(
-        `[epic7 schema] Skipping unique index idx_base_heroes_name_unique: duplicate name in base_heroes: ${JSON.stringify(heroDup.name)}`,
-      );
+      log('warn', 'epic7 schema: skipping idx_base_heroes_name_unique, duplicate base hero name', {
+        name: heroDup.name,
+      });
     } else {
       try {
         db.exec(
@@ -175,10 +175,9 @@ export function ensureUniqueBaseNameIndexes(db: SqliteDatabase): UniqueIndexStat
         status.idx_base_heroes_name_unique = 'created';
       } catch (error) {
         status.idx_base_heroes_name_unique = 'failed';
-        console.error(
-          '[epic7 schema] Failed to create unique index idx_base_heroes_name_unique:',
-          error,
-        );
+        log('error', 'epic7 schema: failed to create idx_base_heroes_name_unique', {
+          error: error instanceof Error ? error.message : String(error),
+        });
       }
     }
   }
@@ -189,8 +188,12 @@ export function ensureUniqueBaseNameIndexes(db: SqliteDatabase): UniqueIndexStat
       .get() as { name: string } | undefined;
     if (artifactDup) {
       status.idx_base_artifacts_name_unique = 'blocked_by_duplicates';
-      console.warn(
-        `[epic7 schema] Skipping unique index idx_base_artifacts_name_unique: duplicate name in base_artifacts: ${JSON.stringify(artifactDup.name)}`,
+      log(
+        'warn',
+        'epic7 schema: skipping idx_base_artifacts_name_unique, duplicate base artifact name',
+        {
+          name: artifactDup.name,
+        },
       );
     } else {
       try {
@@ -200,10 +203,9 @@ export function ensureUniqueBaseNameIndexes(db: SqliteDatabase): UniqueIndexStat
         status.idx_base_artifacts_name_unique = 'created';
       } catch (error) {
         status.idx_base_artifacts_name_unique = 'failed';
-        console.error(
-          '[epic7 schema] Failed to create unique index idx_base_artifacts_name_unique:',
-          error,
-        );
+        log('error', 'epic7 schema: failed to create idx_base_artifacts_name_unique', {
+          error: error instanceof Error ? error.message : String(error),
+        });
       }
     }
   }
@@ -222,8 +224,12 @@ export function ensureSingleActiveAccountIndex(db: SqliteDatabase): UniqueIndexO
     )
     .get() as { clerk_user_id: string } | undefined;
   if (duplicate) {
-    console.warn(
-      `[epic7 schema] Skipping unique index idx_game_accounts_single_active: user ${JSON.stringify(duplicate.clerk_user_id)} has multiple active accounts`,
+    log(
+      'warn',
+      'epic7 schema: skipping idx_game_accounts_single_active, a user has multiple active accounts',
+      {
+        user: maskActorHash(hashActor(duplicate.clerk_user_id)),
+      },
     );
     return 'blocked_by_duplicates';
   }
@@ -234,10 +240,9 @@ export function ensureSingleActiveAccountIndex(db: SqliteDatabase): UniqueIndexO
     );
     return 'created';
   } catch (error) {
-    console.error(
-      '[epic7 schema] Failed to create unique index idx_game_accounts_single_active:',
-      error,
-    );
+    log('error', 'epic7 schema: failed to create idx_game_accounts_single_active', {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return 'failed';
   }
 }

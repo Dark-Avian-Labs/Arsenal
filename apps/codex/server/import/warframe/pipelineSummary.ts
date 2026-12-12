@@ -1,3 +1,5 @@
+import { log } from '@dark-avian-labs/server-kit';
+
 import { normalizeStartupPipelineSummary } from '../../../shared/warframeImport/pipelineSummary.ts';
 import type {
   StartupPipelineSummary,
@@ -5,8 +7,6 @@ import type {
 } from '../../../shared/warframeImport/pipelineSummaryTypes.ts';
 
 export type { StartupPipelineSummary, SummaryOutcome };
-
-const DIV = '══════════════════════════════════════════════════════════════';
 
 function clipList(items: string[], max = 12): string {
   if (items.length === 0) return '—';
@@ -31,21 +31,9 @@ function outcomeLabel(o: SummaryOutcome): string {
 
 export function printStartupPipelineSummary(summary: StartupPipelineSummary): void {
   const s = normalizeStartupPipelineSummary(summary) ?? summary;
-  console.log(`\n${DIV}`);
-  console.log(' Run summary — what ran and what changed');
-  console.log(`${DIV}`);
-  console.log(` Duration: ${(s.durationMs / 1000).toFixed(1)}s\n`);
-
-  if (s.blockingIssues.length > 0) {
-    console.log(' Blocking issues:');
-    for (const line of s.blockingIssues) console.log(`   • ${line}`);
-    console.log('');
-  }
-
+  const sections: { title: string; outcome: string; lines: string[] }[] = [];
   const row = (title: string, outcome: SummaryOutcome, lines: string[]) => {
-    console.log(` ${title}  [${outcomeLabel(outcome)}]`);
-    for (const l of lines) console.log(`   ${l}`);
-    console.log('');
+    sections.push({ title, outcome: outcomeLabel(outcome), lines });
   };
 
   row('Schema', s.schema.outcome, [s.schema.detail]);
@@ -203,5 +191,9 @@ export function printStartupPipelineSummary(summary: StartupPipelineSummary): vo
   if (wm.error) wmLines.push(`Error: ${wm.error}`);
   row('Warframe Market links', wm.outcome, wmLines);
 
-  console.log(`${DIV}\n`);
+  log(s.blockingIssues.length > 0 ? 'warn' : 'info', 'Warframe import run summary', {
+    durationMs: s.durationMs,
+    blockingIssues: s.blockingIssues,
+    sections,
+  });
 }

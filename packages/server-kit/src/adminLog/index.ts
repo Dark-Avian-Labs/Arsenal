@@ -37,6 +37,13 @@ export {
   type StartAdminRunInput,
   type StartAdminRunOptions,
 } from './runs.ts';
+export {
+  createAppAdminLog,
+  type AppAdminEventInput,
+  type AppAdminLog,
+  type AppAdminLogOptions,
+  type AppAdminRunInput,
+} from './appAdminLog.ts';
 export { ensureAdminLogSchema } from './schema.ts';
 export {
   ADMIN_EVENT_CATEGORIES,

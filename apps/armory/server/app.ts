@@ -5,6 +5,8 @@ import type { SqliteDatabase } from '@dark-avian-labs/server-kit';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 
+import { armoryAdminLog } from './adminLog.ts';
+import { requireArmoryAdmin } from './auth/middleware.ts';
 import {
   APP_ID,
   APP_NAME,
@@ -130,6 +132,7 @@ export function createApp(options: CreateAppOptions = {}): AppBundle {
     },
   });
 
+  bundle.apiRouter.use('/admin/logs', requireArmoryAdmin, armoryAdminLog.router());
   bundle.apiRouter.use('/auth', authRouter);
   bundle.apiRouter.use(apiRouter);
   return { app: bundle.app };

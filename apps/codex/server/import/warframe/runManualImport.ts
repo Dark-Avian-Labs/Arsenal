@@ -1,8 +1,10 @@
+import { log } from '@dark-avian-labs/server-kit';
+
 import { ensureDataDirs } from '../../config.ts';
 import { runStartupPipeline } from './startupPipeline.ts';
 
 async function main(): Promise<void> {
-  console.log('[ManualImport] Full data pipeline (official exports → SQLite → enrichments).');
+  log('info', 'Manual import: full data pipeline (official exports → SQLite → enrichments)');
   ensureDataDirs();
   await runStartupPipeline({
     cliReport: true,
@@ -10,6 +12,9 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  console.error('[ManualImport] Import pipeline failed:', error);
+  log('error', 'Manual import pipeline failed', {
+    error: error instanceof Error ? error.message : String(error),
+    stack: error instanceof Error ? error.stack : undefined,
+  });
   process.exitCode = 1;
 });
