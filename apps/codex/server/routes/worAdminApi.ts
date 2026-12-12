@@ -1,8 +1,7 @@
-import { validateBody } from '@dark-avian-labs/server-kit';
+import { requireAdmin, validateBody } from '@dark-avian-labs/server-kit';
 import { Router, type Response } from 'express';
 
 import { NODE_ENV } from '../config.ts';
-import { requireCodexAdmin } from '../core.ts';
 import { getWorCatalogDb, worAdminImportRunSchema } from '../games/wor/index.ts';
 import { ensureWorDbAvailable } from '../worDbState.ts';
 
@@ -43,7 +42,7 @@ function err(res: Response, message: string, status = 400): void {
   res.status(status).json({ error: message });
 }
 
-worAdminApiRouter.get('/import/status', requireCodexAdmin, async (_req, res) => {
+worAdminApiRouter.get('/import/status', requireAdmin, async (_req, res) => {
   if (!ensureWorDbAvailable()) {
     err(res, 'WoR database unavailable', 503);
     return;
@@ -56,7 +55,7 @@ worAdminApiRouter.get('/import/status', requireCodexAdmin, async (_req, res) => 
   json(res, getWorAdminImportSnapshot());
 });
 
-worAdminApiRouter.get('/import/stream', requireCodexAdmin, async (req, res) => {
+worAdminApiRouter.get('/import/stream', requireAdmin, async (req, res) => {
   if (!ensureWorDbAvailable()) {
     err(res, 'WoR database unavailable', 503);
     return;
@@ -130,7 +129,7 @@ worAdminApiRouter.get('/import/stream', requireCodexAdmin, async (req, res) => {
   });
 });
 
-worAdminApiRouter.post('/import/start', requireCodexAdmin, async (req, res) => {
+worAdminApiRouter.post('/import/start', requireAdmin, async (req, res) => {
   if (!ensureWorDbAvailable()) {
     err(res, 'WoR database unavailable', 503);
     return;
@@ -163,7 +162,7 @@ worAdminApiRouter.post('/import/start', requireCodexAdmin, async (req, res) => {
   json(res, { started: true, snapshot: result.snapshot }, 202);
 });
 
-worAdminApiRouter.get('/catalog/status', requireCodexAdmin, (_req, res) => {
+worAdminApiRouter.get('/catalog/status', requireAdmin, (_req, res) => {
   if (!ensureWorDbAvailable()) {
     err(res, 'WoR database unavailable', 503);
     return;
@@ -175,7 +174,7 @@ worAdminApiRouter.get('/catalog/status', requireCodexAdmin, (_req, res) => {
   });
 });
 
-worAdminApiRouter.post('/catalog/bootstrap', requireCodexAdmin, async (_req, res) => {
+worAdminApiRouter.post('/catalog/bootstrap', requireAdmin, async (_req, res) => {
   if (!ensureWorDbAvailable()) {
     err(res, 'WoR database unavailable', 503);
     return;

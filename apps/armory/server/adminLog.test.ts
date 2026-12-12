@@ -1,4 +1,4 @@
-import type { SqliteDatabase } from '@dark-avian-labs/server-kit';
+import { requireAdmin, type SqliteDatabase } from '@dark-avian-labs/server-kit';
 import {
   memorySqliteApp,
   stubClerkTestEnv,
@@ -24,7 +24,6 @@ vi.mock('./db/connection.ts', () => ({
 
 import { armoryAdminLog } from './adminLog.ts';
 import { markArmoryUserDeleted } from './auth/armoryUsers.ts';
-import { requireArmoryAdmin } from './auth/middleware.ts';
 import { GAME_ID } from './gameId.ts';
 
 const auth = withTestAuth();
@@ -36,7 +35,8 @@ describe('Armory admin log', () => {
     auth.signOut();
     harness = memorySqliteApp({
       auth,
-      routes: { '/api/admin/logs': express.Router().use(requireArmoryAdmin, armoryAdminLog.router()) },
+      locals: { appId: GAME_ID },
+      routes: { '/api/admin/logs': express.Router().use(requireAdmin, armoryAdminLog.router()) },
     });
     dbState.db = harness.db;
   });

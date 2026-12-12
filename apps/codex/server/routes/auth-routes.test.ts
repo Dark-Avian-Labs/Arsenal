@@ -83,6 +83,7 @@ const auth = withTestAuth();
 
 function createProbeApp() {
   const app = express();
+  app.locals.appId = 'codex';
   app.use(auth.middleware);
   app.use(testRateLimiter);
   app.use(express.json());
@@ -159,7 +160,8 @@ describe('Codex auth and probe routes', () => {
       authenticated: true,
       userId: 'user_admin',
       isAdmin: true,
-      isCodexAdmin: true,
+      app: 'codex',
     });
+    expect(signedIn.body.apps).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'warframe' })]));
   });
 });

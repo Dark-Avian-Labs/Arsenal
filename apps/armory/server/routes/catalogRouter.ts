@@ -1,4 +1,4 @@
-import { log } from '@dark-avian-labs/server-kit';
+import { getClerkAuthState, getClerkUserId, log, requireAdmin } from '@dark-avian-labs/server-kit';
 import { ARTIFACT_SLOT_STORAGE_VALUES } from '@dark-avian-labs/warframe-catalog';
 import { MAX_ARTIFACT_SLOTS_STORAGE_LENGTH } from '@dark-avian-labs/warframe-catalog';
 import {
@@ -13,8 +13,6 @@ import {
 import { Router, type Request, type Response } from 'express';
 
 import { armoryAdminLog } from '../adminLog.ts';
-import { getClerkUserId } from '../auth/clerkUser.ts';
-import { getClerkAuthState, requireArmoryAdmin } from '../auth/middleware.ts';
 import { bustCatalogResponseCache, sendCachedCatalogJson } from '../cache/catalogResponseCache.ts';
 import { getCachedModList } from '../cache/modListCache.ts';
 import { getCatalogDb, getUserDb } from '../db/connection.ts';
@@ -223,7 +221,7 @@ catalogRouter.get('/search', (req: Request, res: Response) => {
       .slice(0, limit);
 
     const sessionUserId = getClerkUserId(req);
-    const canListUsers = Boolean(sessionUserId) || getClerkAuthState(req).isArmoryAdmin;
+    const canListUsers = Boolean(sessionUserId) || getClerkAuthState(req).isAdmin;
     const users = canListUsers
       ? (
           db
@@ -445,7 +443,7 @@ function resolveArtifactSlotsTable(
 
 catalogRouter.patch(
   '/admin/catalog/artifact-slots',
-  requireArmoryAdmin,
+  requireAdmin,
   (req: Request, res: Response) => {
     try {
       const body = req.body as { unique_name?: unknown; artifact_slots?: unknown };
@@ -515,19 +513,15 @@ catalogRouter.patch(
   },
 );
 
-catalogRouter.get(
-  '/admin/catalog/sync/status',
-  requireArmoryAdmin,
-  (_req: Request, res: Response) => {
-    try {
-      res.json(getAdminCatalogSyncSnapshot());
-    } catch (err) {
-      sendInternalError(res, 'admin.catalog.sync.status', err);
-    }
-  },
-);
+catalogRouter.get('/admin/catalog/sync/status', requireAdmin, (_req: Request, res: Response) => {
+  try {
+    res.json(getAdminCatalogSyncSnapshot());
+  } catch (err) {
+    sendInternalError(res, 'admin.catalog.sync.status', err);
+  }
+});
 
-catalogRouter.post('/admin/catalog/sync', requireArmoryAdmin, (req: Request, res: Response) => {
+catalogRouter.post('/admin/catalog/sync', requireAdmin, (req: Request, res: Response) => {
   try {
     const userId = getClerkUserId(req);
     if (!userId) {
@@ -557,118 +551,114 @@ const MAX_SYNC_SSE_LIFETIME_MS = 30 * 60 * 1000;
 let activeSyncStreamsGlobal = 0;
 const activeSyncStreamsByUser = new Map<string, number>();
 
-catalogRouter.get(
-  '/admin/catalog/sync/stream',
-  requireArmoryAdmin,
-  (req: Request, res: Response) => {
-    const userKey = getClerkUserId(req) ?? 'anonymous';
-    const userStreams = activeSyncStreamsByUser.get(userKey) ?? 0;
-    if (
-      activeSyncStreamsGlobal >= MAX_SYNC_SSE_STREAMS_GLOBAL ||
-      userStreams >= MAX_SYNC_SSE_STREAMS_PER_USER
-    ) {
-      res.status(429).json({ error: 'Too many active catalog sync streams.' });
+catalogRouter.get('/admin/catalog/sync/stream', requireAdmin, (req: Request, res: Response) => {
+  const userKey = getClerkUserId(req) ?? 'anonymous';
+  const userStreams = activeSyncStreamsByUser.get(userKey) ?? 0;
+  if (
+    activeSyncStreamsGlobal >= MAX_SYNC_SSE_STREAMS_GLOBAL ||
+    userStreams >= MAX_SYNC_SSE_STREAMS_PER_USER
+  ) {
+    res.status(429).json({ error: 'Too many active catalog sync streams.' });
+    return;
+  }
+
+  activeSyncStreamsGlobal += 1;
+  activeSyncStreamsByUser.set(userKey, userStreams + 1);
+
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders();
+
+  let closed = false;
+  let heartbeat: ReturnType<typeof setInterval> | null = null;
+  let maxLifetimeTimer: ReturnType<typeof setTimeout> | null = null;
+  let waitingForDrain = false;
+  let pendingSnapshot = false;
+  let unsubscribe: () => void = () => {};
+
+  const cleanup = () => {
+    if (closed) return;
+    closed = true;
+    if (heartbeat) {
+      clearInterval(heartbeat);
+      heartbeat = null;
+    }
+    if (maxLifetimeTimer) {
+      clearTimeout(maxLifetimeTimer);
+      maxLifetimeTimer = null;
+    }
+    res.off('drain', onDrain);
+    unsubscribe();
+    activeSyncStreamsGlobal = Math.max(0, activeSyncStreamsGlobal - 1);
+    const nextCount = (activeSyncStreamsByUser.get(userKey) ?? 1) - 1;
+    if (nextCount <= 0) {
+      activeSyncStreamsByUser.delete(userKey);
+    } else {
+      activeSyncStreamsByUser.set(userKey, nextCount);
+    }
+  };
+
+  const canWrite = () => !closed && !res.writableEnded && !res.writableFinished && res.writable;
+
+  const sendSnapshot = () => {
+    if (!canWrite()) {
+      cleanup();
       return;
     }
-
-    activeSyncStreamsGlobal += 1;
-    activeSyncStreamsByUser.set(userKey, userStreams + 1);
-
-    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-cache, no-transform');
-    res.setHeader('Connection', 'keep-alive');
-    res.flushHeaders();
-
-    let closed = false;
-    let heartbeat: ReturnType<typeof setInterval> | null = null;
-    let maxLifetimeTimer: ReturnType<typeof setTimeout> | null = null;
-    let waitingForDrain = false;
-    let pendingSnapshot = false;
-    let unsubscribe: () => void = () => {};
-
-    const cleanup = () => {
-      if (closed) return;
-      closed = true;
-      if (heartbeat) {
-        clearInterval(heartbeat);
-        heartbeat = null;
+    if (waitingForDrain) {
+      pendingSnapshot = true;
+      return;
+    }
+    try {
+      const payload = JSON.stringify(getAdminCatalogSyncSnapshot());
+      const ok = res.write(`event: snapshot\ndata: ${payload}\n\n`);
+      if (!ok) {
+        waitingForDrain = true;
+        res.once('drain', onDrain);
       }
-      if (maxLifetimeTimer) {
-        clearTimeout(maxLifetimeTimer);
-        maxLifetimeTimer = null;
-      }
-      res.off('drain', onDrain);
-      unsubscribe();
-      activeSyncStreamsGlobal = Math.max(0, activeSyncStreamsGlobal - 1);
-      const nextCount = (activeSyncStreamsByUser.get(userKey) ?? 1) - 1;
-      if (nextCount <= 0) {
-        activeSyncStreamsByUser.delete(userKey);
-      } else {
-        activeSyncStreamsByUser.set(userKey, nextCount);
-      }
-    };
-
-    const canWrite = () => !closed && !res.writableEnded && !res.writableFinished && res.writable;
-
-    const sendSnapshot = () => {
-      if (!canWrite()) {
-        cleanup();
-        return;
-      }
-      if (waitingForDrain) {
-        pendingSnapshot = true;
-        return;
-      }
-      try {
-        const payload = JSON.stringify(getAdminCatalogSyncSnapshot());
-        const ok = res.write(`event: snapshot\ndata: ${payload}\n\n`);
-        if (!ok) {
-          waitingForDrain = true;
-          res.once('drain', onDrain);
-        }
-      } catch {
-        cleanup();
-      }
-    };
-
-    const onDrain = () => {
-      waitingForDrain = false;
-      if (pendingSnapshot) {
-        pendingSnapshot = false;
-        sendSnapshot();
-      }
-    };
-
-    unsubscribe = subscribeAdminCatalogSyncSnapshot(() => {
-      sendSnapshot();
-    });
-
-    req.on('close', cleanup);
-    res.on('close', cleanup);
-
-    sendSnapshot();
-    if (closed) return;
-
-    heartbeat = setInterval(() => {
-      if (!canWrite()) {
-        cleanup();
-        return;
-      }
-      if (waitingForDrain) return;
-      try {
-        res.write(': ping\n\n');
-      } catch {
-        cleanup();
-      }
-    }, 15_000);
-    heartbeat.unref?.();
-
-    maxLifetimeTimer = setTimeout(() => {
+    } catch {
       cleanup();
-      if (!res.writableEnded) {
-        res.end();
-      }
-    }, MAX_SYNC_SSE_LIFETIME_MS);
-    maxLifetimeTimer.unref?.();
-  },
-);
+    }
+  };
+
+  const onDrain = () => {
+    waitingForDrain = false;
+    if (pendingSnapshot) {
+      pendingSnapshot = false;
+      sendSnapshot();
+    }
+  };
+
+  unsubscribe = subscribeAdminCatalogSyncSnapshot(() => {
+    sendSnapshot();
+  });
+
+  req.on('close', cleanup);
+  res.on('close', cleanup);
+
+  sendSnapshot();
+  if (closed) return;
+
+  heartbeat = setInterval(() => {
+    if (!canWrite()) {
+      cleanup();
+      return;
+    }
+    if (waitingForDrain) return;
+    try {
+      res.write(': ping\n\n');
+    } catch {
+      cleanup();
+    }
+  }, 15_000);
+  heartbeat.unref?.();
+
+  maxLifetimeTimer = setTimeout(() => {
+    cleanup();
+    if (!res.writableEnded) {
+      res.end();
+    }
+  }, MAX_SYNC_SSE_LIFETIME_MS);
+  maxLifetimeTimer.unref?.();
+});

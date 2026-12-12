@@ -46,7 +46,7 @@ afterEach(() => {
 });
 
 function createTestApp() {
-  return testRouteApp({ auth, routes: { '/api': apiRouter } });
+  return testRouteApp({ auth, locals: { appId: 'armory' }, routes: { '/api': apiRouter } });
 }
 
 describe('builds API routes', () => {

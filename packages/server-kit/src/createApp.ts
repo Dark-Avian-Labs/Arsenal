@@ -4,6 +4,7 @@ import path from 'node:path';
 import express, { type Express, type RequestHandler, type Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 
+import { mountAuthRedirects } from './auth/authRoutes.ts';
 import { clerkMiddleware, rejectCrossSiteWrites } from './auth/middleware.ts';
 import { createAppHelmet } from './http/helmetCsp.ts';
 import { getRequestId, requestIdMiddleware } from './http/requestId.ts';
@@ -19,6 +20,8 @@ export interface CreateAppOptions {
   trustProxy: boolean;
   secureCookies: boolean;
   legalPageUrl: string;
+  /** Redirects '/login', '/auth/login', '/profile' and '/auth/profile' to '/sign-in'. */
+  signInRedirects?: boolean;
   jsonLimit?: string;
   metricsMiddleware?: RequestHandler;
   readiness?: () => boolean | Promise<boolean>;
@@ -185,7 +188,6 @@ export function createApp(options: CreateAppOptions): AppBundle {
   app.use('/api', appApiLimiter);
 
   app.get('/api/version', (_req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
     res.json({ version: options.appVersion });
   });
 
@@ -206,8 +208,9 @@ export function createApp(options: CreateAppOptions): AppBundle {
     res.status(404).json({ error: 'Not found' });
   });
 
-  app.get('/legal', (_req, res) => {
-    res.redirect(options.legalPageUrl);
+  mountAuthRedirects(app, {
+    legalPageUrl: options.legalPageUrl,
+    signInRedirects: options.signInRedirects,
   });
 
   const clientIndexPath = path.join(clientDir, 'index.html');

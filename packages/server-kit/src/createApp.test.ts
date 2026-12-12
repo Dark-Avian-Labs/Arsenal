@@ -178,6 +178,28 @@ describe('createApp', () => {
     });
   });
 
+  it('redirects legal and, when enabled, legacy sign-in paths before the SPA fallback', async () => {
+    const plain = makeApp();
+    await withServer(plain.app, async (baseUrl) => {
+      for (const legalPath of ['/legal', '/auth/legal']) {
+        const res = await fetch(`${baseUrl}${legalPath}`, { redirect: 'manual' });
+        expect(res.status).toBe(302);
+        expect(res.headers.get('location')).toBe('https://example.com/legal');
+      }
+      const login = await fetch(`${baseUrl}/login`, { redirect: 'manual' });
+      expect(login.status).not.toBe(302);
+    });
+
+    const withSignIn = makeApp({ signInRedirects: true });
+    await withServer(withSignIn.app, async (baseUrl) => {
+      for (const aliasPath of ['/login', '/auth/login', '/profile', '/auth/profile']) {
+        const res = await fetch(`${baseUrl}${aliasPath}`, { redirect: 'manual' });
+        expect(res.status).toBe(302);
+        expect(res.headers.get('location')).toBe('/sign-in');
+      }
+    });
+  });
+
   it('refuses to start in production when secureCookies is on without trustProxy, or without appId', () => {
     expect(() => makeApp({ nodeEnv: 'production', secureCookies: true, trustProxy: false })).toThrow(/TRUST_PROXY/);
 

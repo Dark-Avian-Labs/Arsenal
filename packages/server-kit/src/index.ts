@@ -71,11 +71,23 @@ export {
   clerkMiddleware,
   getAuth,
   getClerkAuthState,
+  getClerkUserId,
   isClerkConfigured,
   rejectCrossSiteWrites,
   requireAdmin,
   requireAuthApi,
+  requireUserId,
+  UnauthorizedRequestError,
+  type ClerkAuthState,
 } from './auth/middleware.ts';
+export {
+  createAuthMeRouter,
+  mountAuthRedirects,
+  SIGN_IN_REDIRECT_PATHS,
+  type AuthenticatedClerkState,
+  type AuthMeRouterOptions,
+  type AuthRedirectOptions,
+} from './auth/authRoutes.ts';
 export { getClerkAuthorizedParties } from './auth/clerkAuthorizedParties.ts';
 export { APP_ADMIN_ROLE, isAppAdmin, metadataFromSessionClaims } from './auth/clerk.ts';
 export {

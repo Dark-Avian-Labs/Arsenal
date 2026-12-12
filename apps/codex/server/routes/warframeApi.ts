@@ -1,9 +1,7 @@
-import { log } from '@dark-avian-labs/server-kit';
+import { log, requireAdmin, requireUserId } from '@dark-avian-labs/server-kit';
 import { validateBody } from '@dark-avian-labs/server-kit';
 import { Router } from 'express';
 
-import { requireClerkUserId } from '../auth/clerkUser.ts';
-import { requireCodexAdmin } from '../core.ts';
 import {
   VALID_STATUSES,
   isValidHelminthCellValue,
@@ -45,7 +43,7 @@ const SETTING_SHOW_ALL_VARIANTS = 'show_all_variants';
 
 warframeApiRouter.get('/worksheets', (req, res) => {
   runWithWarframeDb(res, (db) => {
-    const clerkUserId = requireClerkUserId(req);
+    const clerkUserId = requireUserId(req);
     provisionWarframeUserIfNeeded(db, clerkUserId);
     const worksheets = q.getWorksheets(db, clerkUserId);
     res.status(200).json({ worksheets });
@@ -54,7 +52,7 @@ warframeApiRouter.get('/worksheets', (req, res) => {
 
 warframeApiRouter.get('/settings', (req, res) => {
   runWithWarframeDb(res, async (db) => {
-    const clerkUserId = requireClerkUserId(req);
+    const clerkUserId = requireUserId(req);
     const sel = db.prepare(
       `SELECT setting_value FROM user_settings
          WHERE clerk_user_id = ? AND setting_key = ?`,
@@ -82,7 +80,7 @@ warframeApiRouter.get('/settings', (req, res) => {
 
 warframeApiRouter.patch('/settings', (req, res) => {
   runWithWarframeDb(res, async (db) => {
-    const clerkUserId = requireClerkUserId(req);
+    const clerkUserId = requireUserId(req);
     const data = validateBody(warframePatchSettingsSchema, req.body, res);
     if (!data) return;
     const upsert = db.prepare(
@@ -109,7 +107,7 @@ warframeApiRouter.patch('/settings', (req, res) => {
 });
 
 warframeApiRouter.get('/worksheets/:worksheetId', (req, res) => {
-  const clerkUserId = requireClerkUserId(req);
+  const clerkUserId = requireUserId(req);
   const worksheetId = Number(req.params.worksheetId);
   if (!Number.isInteger(worksheetId) || worksheetId <= 0) {
     res.status(400).json({ error: 'Invalid worksheet id.' });
@@ -131,7 +129,7 @@ warframeApiRouter.get('/worksheets/:worksheetId', (req, res) => {
 });
 
 warframeApiRouter.patch('/cells', (req, res) => {
-  const clerkUserId = requireClerkUserId(req);
+  const clerkUserId = requireUserId(req);
   const data = validateBody(warframeUpdateSchema, req.body, res);
   if (!data) return;
   runWithWarframeDb(res, async (db) => {
@@ -185,7 +183,7 @@ warframeApiRouter.patch('/cells', (req, res) => {
 });
 
 warframeApiRouter.patch('/advanced-progress', (req, res) => {
-  const clerkUserId = requireClerkUserId(req);
+  const clerkUserId = requireUserId(req);
   const data = validateBody(warframeUpdateAdvancedProgressSchema, req.body, res);
   if (!data) return;
   runWithWarframeDb(res, async (db) => {
@@ -214,7 +212,7 @@ warframeApiRouter.patch('/advanced-progress', (req, res) => {
 });
 
 warframeApiRouter.delete('/rows/:rowId', (req, res) => {
-  const clerkUserId = requireClerkUserId(req);
+  const clerkUserId = requireUserId(req);
   const data = validateBody(warframeDeleteRowSchema, { row_id: Number(req.params.rowId) }, res);
   if (!data) return;
   runWithWarframeDb(res, async (db) => {
@@ -227,7 +225,7 @@ warframeApiRouter.delete('/rows/:rowId', (req, res) => {
   });
 });
 
-warframeApiRouter.patch('/admin/cells', requireCodexAdmin, (req, res) => {
+warframeApiRouter.patch('/admin/cells', requireAdmin, (req, res) => {
   const data = validateBody(warframeAdminUpdateSchema, req.body, res);
   if (!data) return;
   runWithWarframeDb(res, async (db) => {
@@ -237,7 +235,7 @@ warframeApiRouter.patch('/admin/cells', requireCodexAdmin, (req, res) => {
         data.row_id,
         data.column_id,
         data.value,
-        requireClerkUserId(req),
+        requireUserId(req),
       );
       if (result <= 0) {
         res.status(404).json({ error: 'Row or column not updated.' });
@@ -252,8 +250,8 @@ warframeApiRouter.patch('/admin/cells', requireCodexAdmin, (req, res) => {
   });
 });
 
-warframeApiRouter.post('/admin/sync-preview', requireCodexAdmin, (req, res) => {
-  const clerkUserId = requireClerkUserId(req);
+warframeApiRouter.post('/admin/sync-preview', requireAdmin, (req, res) => {
+  const clerkUserId = requireUserId(req);
   runWithWarframeDb(res, async (db) => {
     try {
       const result = await runWarframeSyncGuarded(() =>
@@ -276,7 +274,7 @@ warframeApiRouter.post('/admin/sync-preview', requireCodexAdmin, (req, res) => {
   });
 });
 
-warframeApiRouter.post('/admin/sync/release-lease', requireCodexAdmin, (_req, res) => {
+warframeApiRouter.post('/admin/sync/release-lease', requireAdmin, (_req, res) => {
   const result = forceReleaseWarframeSyncSlot();
   if (result === 'busy') {
     res.status(409).json({
@@ -288,7 +286,7 @@ warframeApiRouter.post('/admin/sync/release-lease', requireCodexAdmin, (_req, re
   res.status(200).json({ released: result === 'released' });
 });
 
-warframeApiRouter.get('/admin/sync/runs/latest', requireCodexAdmin, (_req, res) => {
+warframeApiRouter.get('/admin/sync/runs/latest', requireAdmin, (_req, res) => {
   const row = getLatestWarframeSyncRunRow();
   if (!row) {
     res.status(404).json({ error: 'Sync run not found.' });
@@ -297,7 +295,7 @@ warframeApiRouter.get('/admin/sync/runs/latest', requireCodexAdmin, (_req, res) 
   res.status(200).json(toWarframeSyncRunResponse(row));
 });
 
-warframeApiRouter.get('/admin/sync/runs/:id', requireCodexAdmin, (req, res) => {
+warframeApiRouter.get('/admin/sync/runs/:id', requireAdmin, (req, res) => {
   const runId = Number(req.params.id);
   if (!Number.isInteger(runId) || runId < 1) {
     res.status(400).json({ error: 'Invalid sync run id.' });
@@ -311,12 +309,12 @@ warframeApiRouter.get('/admin/sync/runs/:id', requireCodexAdmin, (req, res) => {
   res.status(200).json(toWarframeSyncRunResponse(row));
 });
 
-warframeApiRouter.post('/admin/sync-source', requireCodexAdmin, (req, res) => {
+warframeApiRouter.post('/admin/sync-source', requireAdmin, (req, res) => {
   void (async () => {
     let adminUserId: string;
     let db;
     try {
-      adminUserId = requireClerkUserId(req);
+      adminUserId = requireUserId(req);
       db = await openWarframeDbOrFail(res);
     } catch (error) {
       log('error', 'Failed to start Warframe sync', {

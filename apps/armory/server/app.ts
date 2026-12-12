@@ -1,12 +1,11 @@
 import path from 'path';
 
-import { createApp as createKitApp, log } from '@dark-avian-labs/server-kit';
+import { createApp as createKitApp, log, requireAdmin } from '@dark-avian-labs/server-kit';
 import type { SqliteDatabase } from '@dark-avian-labs/server-kit';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 
 import { armoryAdminLog } from './adminLog.ts';
-import { requireArmoryAdmin } from './auth/middleware.ts';
 import {
   APP_ID,
   APP_NAME,
@@ -64,6 +63,7 @@ export function createApp(options: CreateAppOptions = {}): AppBundle {
     trustProxy: TRUST_PROXY,
     secureCookies: SECURE_COOKIES,
     legalPageUrl: LEGAL_PAGE_URL,
+    signInRedirects: true,
     jsonLimit: '1mb',
     rateLimits: { write: 120 },
     metricsMiddleware: options.metricsMiddleware,
@@ -117,22 +117,10 @@ export function createApp(options: CreateAppOptions = {}): AppBundle {
         '/icons',
         express.static(path.join(PROJECT_ROOT, 'icons'), { maxAge: GAME_ASSET_MAX_AGE_MS }),
       );
-      app.get('/auth/profile', (_req, res) => {
-        res.redirect('/sign-in');
-      });
-      app.get('/profile', (_req, res) => {
-        res.redirect('/sign-in');
-      });
-      app.get('/auth/legal', (_req, res) => {
-        res.redirect(LEGAL_PAGE_URL);
-      });
-      app.get('/login', (_req, res) => {
-        res.redirect('/sign-in');
-      });
     },
   });
 
-  bundle.apiRouter.use('/admin/logs', requireArmoryAdmin, armoryAdminLog.router());
+  bundle.apiRouter.use('/admin/logs', requireAdmin, armoryAdminLog.router());
   bundle.apiRouter.use('/auth', authRouter);
   bundle.apiRouter.use(apiRouter);
   return { app: bundle.app };

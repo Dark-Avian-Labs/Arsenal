@@ -81,6 +81,29 @@ export function rejectCrossSiteWrites(req: Request, res: Response, next: NextFun
   next();
 }
 
+/** The signed-in Clerk user id, or null when signed out or Clerk is not configured. */
+export function getClerkUserId(req: Request): string | null {
+  if (!isClerkConfigured()) return null;
+  return getAuth(req).userId ?? null;
+}
+
+/** Thrown by 'requireUserId'; the app error handler turns its 'status' into a 401 response. */
+export class UnauthorizedRequestError extends Error {
+  readonly status = 401;
+
+  constructor() {
+    super('Unauthorized');
+    this.name = 'UnauthorizedRequestError';
+  }
+}
+
+/** The signed-in Clerk user id. Throws 'UnauthorizedRequestError' (401) when signed out. */
+export function requireUserId(req: Request): string {
+  const userId = getClerkUserId(req);
+  if (!userId) throw new UnauthorizedRequestError();
+  return userId;
+}
+
 export function requireAuthApi(req: Request, res: Response, next: NextFunction): void {
   const state = getClerkAuthState(req);
   if (!state.authenticated || !state.userId) {
@@ -90,6 +113,7 @@ export function requireAuthApi(req: Request, res: Response, next: NextFunction):
   next();
 }
 
+/** 401 when signed out, 403 unless the session is an admin of 'app.locals.appId'. */
 export function requireAdmin(req: Request, res: Response, next: NextFunction): void {
   const state = getClerkAuthState(req);
   if (!state.authenticated || !state.userId) {

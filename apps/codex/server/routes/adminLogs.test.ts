@@ -1,4 +1,4 @@
-import type { SqliteDatabase } from '@dark-avian-labs/server-kit';
+import { requireAdmin, type SqliteDatabase } from '@dark-avian-labs/server-kit';
 import {
   memorySqliteApp,
   stubClerkTestEnv,
@@ -39,7 +39,6 @@ vi.mock('../games/warframe/index.ts', async (importOriginal) => ({
 }));
 
 import { codexAdminLog } from '../adminLog.ts';
-import { requireCodexAdmin } from '../core.ts';
 import { epic7ApiRouter } from './epic7Api.ts';
 
 const auth = withTestAuth();
@@ -51,8 +50,9 @@ describeWithSqlite('Codex admin log', () => {
     auth.signOut();
     harness = memorySqliteApp({
       auth,
+      locals: { appId: 'codex' },
       routes: {
-        '/api/admin/logs': express.Router().use(requireCodexAdmin, codexAdminLog.router()),
+        '/api/admin/logs': express.Router().use(requireAdmin, codexAdminLog.router()),
         '/api/epic7': epic7ApiRouter,
       },
       schema: createEpic7Schema,

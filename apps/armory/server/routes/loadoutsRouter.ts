@@ -1,7 +1,6 @@
+import { getClerkAuthState, getClerkUserId } from '@dark-avian-labs/server-kit';
 import { Router, type Request, type Response } from 'express';
 
-import { getClerkUserId } from '../auth/clerkUser.ts';
-import { getClerkAuthState } from '../auth/middleware.ts';
 import { canReadBuild, loadoutGrantsBuild } from '../buildAccess.ts';
 import { getUserDb } from '../db/connection.ts';
 import { canReadLoadout } from '../loadoutAccess.ts';
@@ -113,7 +112,7 @@ loadoutsRouter.get('/loadouts/:id', (req: Request, res: Response) => {
     }
     const uid = getClerkUserId(req);
     const authState = getClerkAuthState(req);
-    const isGameAdmin = authState.isArmoryAdmin;
+    const isGameAdmin = authState.isAdmin;
     const readContext = buildReadAccessContext(req, uid, isGameAdmin);
     const ownerUserId = loadout.clerk_user_id;
     const isOwner = typeof ownerUserId === 'string' && uid === ownerUserId;
@@ -404,11 +403,7 @@ loadoutsRouter.post('/loadouts/:id/copy', (req: Request, res: Response) => {
     const sourceUserId = sourceLoadout.clerk_user_id;
     const sourceVisibility =
       typeof sourceLoadout.visibility === 'string' ? sourceLoadout.visibility : 'private';
-    const readContext = buildReadAccessContext(
-      req,
-      clerkUserId,
-      getClerkAuthState(req).isArmoryAdmin,
-    );
+    const readContext = buildReadAccessContext(req, clerkUserId, getClerkAuthState(req).isAdmin);
     if (
       !canReadLoadout(
         {
