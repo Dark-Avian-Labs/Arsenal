@@ -188,46 +188,72 @@ function forbiddenField(obj: Record<string, unknown>): string | null {
   return null;
 }
 
-function sampleError(error: z.ZodError): string {
+/** Machine-readable reasons for a rejected ingest body; the client translates them (errors.<code>). */
+export const INGEST_ERROR_CODES = [
+  'ingest_body_invalid',
+  'ingest_forbidden_field',
+  'ingest_samples_invalid',
+  'ingest_samples_length',
+  'ingest_sample_invalid',
+  'ingest_http_method_invalid',
+  'ingest_route_pattern_invalid',
+  'ingest_status_class_invalid',
+  'ingest_http_count_invalid',
+  'ingest_exit_kind_invalid',
+  'ingest_app_id_invalid',
+  'ingest_sample_kind_invalid',
+] as const;
+
+type IngestErrorCode = (typeof INGEST_ERROR_CODES)[number];
+
+export type IngestFailure = { ok: false; error: string; code: IngestErrorCode };
+
+function fail(code: IngestErrorCode, error: string): IngestFailure {
+  return { ok: false, error, code };
+}
+
+function sampleError(error: z.ZodError): IngestFailure {
   for (const issue of error.issues) {
     const field = issue.path[0];
-    if (field === 'method') return 'invalid http method';
-    if (field === 'routePattern') return 'invalid routePattern';
-    if (field === 'statusClass') return 'invalid statusClass';
-    if (field === 'count') return 'invalid http count';
-    if (field === 'exitKind') return 'invalid exitKind';
-    if (field === 'appId') return 'invalid appId';
+    if (field === 'method') return fail('ingest_http_method_invalid', 'invalid http method');
+    if (field === 'routePattern') {
+      return fail('ingest_route_pattern_invalid', 'invalid routePattern');
+    }
+    if (field === 'statusClass') return fail('ingest_status_class_invalid', 'invalid statusClass');
+    if (field === 'count') return fail('ingest_http_count_invalid', 'invalid http count');
+    if (field === 'exitKind') return fail('ingest_exit_kind_invalid', 'invalid exitKind');
+    if (field === 'appId') return fail('ingest_app_id_invalid', 'invalid appId');
   }
-  return 'invalid sample kind';
+  return fail('ingest_sample_kind_invalid', 'invalid sample kind');
 }
 
 export function parseIngestBody(
   body: unknown,
   now = Date.now(),
-): { ok: true; value: ParsedIngest } | { ok: false; error: string } {
+): { ok: true; value: ParsedIngest } | IngestFailure {
   if (!isPlainObject(body)) {
-    return { ok: false, error: 'body must be an object' };
+    return fail('ingest_body_invalid', 'body must be an object');
   }
   const forbidden = forbiddenField(body);
-  if (forbidden) return { ok: false, error: forbidden };
+  if (forbidden) return fail('ingest_forbidden_field', forbidden);
 
   const rawSamples = body.samples;
   if (!Array.isArray(rawSamples)) {
-    return { ok: false, error: 'samples must be an array' };
+    return fail('ingest_samples_invalid', 'samples must be an array');
   }
   if (rawSamples.length === 0 || rawSamples.length > 200) {
-    return { ok: false, error: 'samples length must be 1..200' };
+    return fail('ingest_samples_length', 'samples length must be 1..200');
   }
 
   const samples: Array<ProcessSample | HttpSample | ExitEvent> = [];
   for (const item of rawSamples) {
     if (!isPlainObject(item)) {
-      return { ok: false, error: 'each sample must be an object' };
+      return fail('ingest_sample_invalid', 'each sample must be an object');
     }
     const itemForbidden = forbiddenField(item);
-    if (itemForbidden) return { ok: false, error: itemForbidden };
+    if (itemForbidden) return fail('ingest_forbidden_field', itemForbidden);
     const parsed = sampleSchema.safeParse(item);
-    if (!parsed.success) return { ok: false, error: sampleError(parsed.error) };
+    if (!parsed.success) return sampleError(parsed.error);
     const ts = clampTs(parsed.data.ts, now);
     if (parsed.data.kind === 'exit') {
       samples.push({ ...parsed.data, ts, source: parsed.data.source ?? 'agent' });

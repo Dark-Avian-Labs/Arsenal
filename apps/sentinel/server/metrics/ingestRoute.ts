@@ -2,6 +2,7 @@ import { timingSafeEqualString } from '@dark-avian-labs/server-kit';
 import type { NextFunction, Request, Response } from 'express';
 import { Router } from 'express';
 
+import { errorBody } from '../apiError.ts';
 import { SENTINEL_INGEST_TOKEN } from '../config.ts';
 import { evaluateIngestAlerts } from './alerts.ts';
 import { getMetricsDb } from './db.ts';
@@ -24,11 +25,11 @@ export function hasIngestToken(req: Request): boolean {
 
 function requireIngestToken(req: Request, res: Response, next: NextFunction): void {
   if (!SENTINEL_INGEST_TOKEN) {
-    res.status(503).json({ error: 'Ingest token not configured' });
+    res.status(503).json(errorBody('ingest_not_configured'));
     return;
   }
   if (!hasIngestToken(req)) {
-    res.status(401).json({ error: 'Unauthorized' });
+    res.status(401).json(errorBody('unauthorized'));
     return;
   }
   next();
@@ -37,7 +38,7 @@ function requireIngestToken(req: Request, res: Response, next: NextFunction): vo
 ingestRouter.post('/', requireIngestToken, (req: Request, res: Response) => {
   const parsed = parseIngestBody(req.body);
   if (!parsed.ok) {
-    res.status(400).json({ error: parsed.error });
+    res.status(400).json({ error: parsed.error, code: parsed.code });
     return;
   }
   const written = writeIngestSamples(getMetricsDb(), parsed.value.samples);

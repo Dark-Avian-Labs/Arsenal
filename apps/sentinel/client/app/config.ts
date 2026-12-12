@@ -21,11 +21,6 @@ export const LEGAL_ENTITY_NAME = readTrimmedEnv(
   'Dark Avian Labs',
 );
 
-export const SEARCH_PLACEHOLDER = readTrimmedEnv(
-  import.meta.env.VITE_SEARCH_PLACEHOLDER as string | undefined,
-  'Search...',
-);
-
 export const CLERK_PUBLISHABLE_KEY = readTrimmedEnv(
   import.meta.env.VITE_CLERK_PUBLISHABLE_KEY as string | undefined,
   '',

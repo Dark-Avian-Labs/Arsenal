@@ -1,0 +1,179 @@
+{
+  "app": {
+    "searchPlaceholder": "Apps durchsuchen…"
+  },
+  "tabs": {
+    "fleet": "Flotte",
+    "forgejo": "Forgejo",
+    "logs": "Protokolle",
+    "app": "App"
+  },
+  "logs": {
+    "title": "Protokolle"
+  },
+  "common": {
+    "updated": "Aktualisiert {{time}}",
+    "loading": "Lädt…",
+    "timeRange": "Zeitraum"
+  },
+  "ranges": {
+    "1h": "1 Std",
+    "6h": "6 Std",
+    "24h": "24 Std",
+    "7d": "7 T",
+    "30d": "30 T",
+    "today": "Heute"
+  },
+  "duration": {
+    "dayHour": "{{d}} T {{h}} Std",
+    "hourMin": "{{h}} Std {{m}} Min",
+    "min": "{{m}} Min",
+    "minSec": "{{m}} Min {{s}} Sek",
+    "sec": "{{s}} Sek"
+  },
+  "errors": {
+    "unauthorized": "Melde dich an, um diese Seite zu sehen.",
+    "admin_required": "Dafür sind Admin-Rechte nötig.",
+    "not_found": "Nicht gefunden.",
+    "invalid_range": "Dieser Zeitraum wird nicht unterstützt.",
+    "app_not_found": "App nicht gefunden.",
+    "ingest_not_configured": "Das Ingest-Token ist nicht konfiguriert.",
+    "ingest_body_invalid": "Der Request-Body muss ein Objekt sein.",
+    "ingest_forbidden_field": "Die Anfrage enthält ein nicht erlaubtes Feld.",
+    "ingest_samples_invalid": "Samples müssen ein Array sein.",
+    "ingest_samples_length": "Samples müssen 1 bis 200 Einträge enthalten.",
+    "ingest_sample_invalid": "Jedes Sample muss ein Objekt sein.",
+    "ingest_http_method_invalid": "Ein Sample hat eine ungültige HTTP-Methode.",
+    "ingest_route_pattern_invalid": "Ein Sample hat ein ungültiges Routenmuster.",
+    "ingest_status_class_invalid": "Ein Sample hat eine ungültige Statusklasse.",
+    "ingest_http_count_invalid": "Ein Sample hat eine ungültige HTTP-Anzahl.",
+    "ingest_exit_kind_invalid": "Ein Sample hat eine ungültige Exit-Art.",
+    "ingest_app_id_invalid": "Ein Sample hat eine ungültige App-ID.",
+    "ingest_sample_kind_invalid": "Ein Sample hat eine ungültige Art."
+  },
+  "fleet": {
+    "loadFailed": "Die Flotte konnte nicht geladen werden. Versuch es bitte noch einmal.",
+    "loading": "Flotte wird geladen…",
+    "empty": "Noch keine Messwerte. Apps erscheinen hier, sobald sie Daten melden.",
+    "apps": "Apps",
+    "host": "Host",
+    "load": "Last",
+    "memory": "Arbeitsspeicher"
+  },
+  "process": {
+    "up": "Läuft",
+    "down": "Gestoppt",
+    "ariaLabel": "{{name}}, {{state}}",
+    "errorsThisHour": "Fehler in dieser Stunde",
+    "hoursAgo": "vor 24 Std",
+    "now": "jetzt",
+    "cpu": "CPU",
+    "mb": "MB",
+    "lag": "ms Lag",
+    "loop": "{{value}}% Loop",
+    "reqPerSec": "{{value}} Anfr./s",
+    "errors5xx": "{{value}}% 5xx",
+    "chart5xx": "5xx",
+    "restarts_one": "{{count}} Neustart",
+    "restarts_other": "{{count}} Neustarts",
+    "crashes_one": "{{count}} Absturz",
+    "crashes_other": "{{count}} Abstürze"
+  },
+  "detail": {
+    "loadFailed": "Diese App konnte nicht geladen werden. Versuch es bitte noch einmal.",
+    "process": "Prozess",
+    "events": "Ereignisse",
+    "noEvents": "Keine Ereignisse im Zeitraum.",
+    "exit": "Exit {{code}}",
+    "rangeMapLabel": "Auslastung und Fehler im gewählten Zeitraum",
+    "cellTitle": "{{when}}, {{label}} {{value}}{{unit}}",
+    "cellTitleErrors": "{{when}}, {{label}} {{value}}{{unit}}, Fehler",
+    "charts": {
+      "cpu": "CPU",
+      "memory": "Arbeitsspeicher",
+      "lag": "Event-Loop-Verzögerung (p95)",
+      "requestRate": "Anfragerate",
+      "errorRate": "Fehlerrate",
+      "httpLatency": "HTTP-Latenz (p95)",
+      "heapUsed": "Heap genutzt",
+      "heapTotal": "Heap gesamt",
+      "heapExternal": "Heap extern",
+      "elu": "Event-Loop-Auslastung",
+      "gc": "GC-Pause (p95)"
+    }
+  },
+  "chart": {
+    "ariaLabel": "Diagramm: {{title}}",
+    "noData": "Keine Daten im Zeitraum"
+  },
+  "forgejo": {
+    "loadFailed": "Forgejo-Actions konnten nicht geladen werden. Versuch es bitte noch einmal.",
+    "loadingRuns": "Läufe werden geladen…",
+    "notConfigured": "Forgejo-Polling ist noch nicht eingerichtet.",
+    "lastPollError": "Letzter Polling-Fehler: {{error}}",
+    "syncFailed_one": "{{count}} Repo konnte nicht synchronisiert werden{{example}}.",
+    "syncFailed_other": "{{count}} Repos konnten nicht synchronisiert werden{{example}}.",
+    "syncExample": " (z. B. {{repo}})",
+    "noRuns": "Keine Läufe passen zu diesen Filtern.",
+    "filters": {
+      "workflow": "Workflow",
+      "workflowPlaceholder": "z. B. dependencies.yml",
+      "status": "Status",
+      "anyStatus": "Beliebiger Status",
+      "repo": "Repo",
+      "repoPlaceholder": "Arsenal oder Dark-Avian-Labs/Arsenal"
+    },
+    "statuses": {
+      "failure": "fehlgeschlagen",
+      "success": "erfolgreich",
+      "running": "läuft",
+      "waiting": "wartet",
+      "cancelled": "abgebrochen",
+      "skipped": "übersprungen",
+      "blocked": "blockiert"
+    },
+    "stats": {
+      "runs": "Läufe",
+      "fail": "Fehler",
+      "p50": "p50",
+      "p95": "p95"
+    },
+    "cards": {
+      "runs": "Läufe",
+      "runsHint": "{{ok}} erfolgreich, {{failed}} fehlgeschlagen",
+      "matching": "Passend zu den Filtern",
+      "successRate": "Erfolgsquote",
+      "failureHint": "{{percent}}% Fehlerquote",
+      "finishedOnly": "Nur abgeschlossene Läufe",
+      "median": "Mediandauer",
+      "p95": "p95-Dauer",
+      "finishedInRange": "Abgeschlossene Läufe im Zeitraum"
+    },
+    "columns": {
+      "when": "Wann",
+      "repo": "Repo",
+      "workflow": "Workflow",
+      "status": "Status",
+      "event": "Ereignis",
+      "ref": "Ref",
+      "sha": "SHA",
+      "duration": "Dauer",
+      "failed": "Fehlgeschlagen",
+      "lastFailure": "Letzter Fehler"
+    }
+  },
+  "actionsChart": {
+    "runsOverTime": "Läufe im Zeitverlauf",
+    "medianDuration": "Mediandauer",
+    "metric": "Diagrammmetrik",
+    "volume": "Anzahl",
+    "duration": "Dauer",
+    "success": "Erfolgreich",
+    "other": "Sonstige",
+    "failure": "Fehlgeschlagen",
+    "volumeAria": "Gestapelte Läufe im Zeitverlauf",
+    "durationAria": "Mediandauer im Zeitverlauf",
+    "hoverVolume": "{{total}} Läufe · {{success}} erfolgreich · {{failure}} fehlgeschlagen · {{other}} sonstige",
+    "noFinishedRuns": "Keine abgeschlossenen Läufe"
+  }
+}

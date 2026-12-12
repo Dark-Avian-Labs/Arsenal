@@ -1,6 +1,7 @@
 import { requireAdmin } from '@dark-avian-labs/server-kit';
 import { Router, type Request, type Response } from 'express';
 
+import { errorBody } from '../apiError.ts';
 import { isForgejoConfigured } from './client.ts';
 import { getActionsDb } from './db.ts';
 import { getSyncStatus, isActionsRange, listRuns, querySeries, summarizeRuns } from './query.ts';
@@ -21,7 +22,7 @@ function readFilters(req: Request) {
 actionsRouter.get('/runs', requireAdmin, (req: Request, res: Response) => {
   const filters = readFilters(req);
   if (!filters) {
-    res.status(400).json({ error: 'invalid range' });
+    res.status(400).json(errorBody('invalid_range'));
     return;
   }
   res.json({
@@ -33,7 +34,7 @@ actionsRouter.get('/runs', requireAdmin, (req: Request, res: Response) => {
 actionsRouter.get('/summary', requireAdmin, (req: Request, res: Response) => {
   const filters = readFilters(req);
   if (!filters) {
-    res.status(400).json({ error: 'invalid range' });
+    res.status(400).json(errorBody('invalid_range'));
     return;
   }
   res.json({
@@ -45,7 +46,7 @@ actionsRouter.get('/summary', requireAdmin, (req: Request, res: Response) => {
 actionsRouter.get('/series', requireAdmin, (req: Request, res: Response) => {
   const filters = readFilters(req);
   if (!filters) {
-    res.status(400).json({ error: 'invalid range' });
+    res.status(400).json(errorBody('invalid_range'));
     return;
   }
   res.json({

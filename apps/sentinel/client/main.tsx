@@ -1,5 +1,6 @@
 import './styles/app.css';
 import '@dark-avian-labs/ui/clerk-auth.css';
+import './i18n';
 
 import { ThemeProvider } from '@dark-avian-labs/ui';
 import { StrictMode } from 'react';
