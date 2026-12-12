@@ -1,0 +1,179 @@
+{
+  "app": {
+    "searchPlaceholder": "Search apps…"
+  },
+  "tabs": {
+    "fleet": "Fleet",
+    "forgejo": "Forgejo",
+    "logs": "Logs",
+    "app": "App"
+  },
+  "logs": {
+    "title": "Logs"
+  },
+  "common": {
+    "updated": "Updated {{time}}",
+    "loading": "Loading…",
+    "timeRange": "Time range"
+  },
+  "ranges": {
+    "1h": "1h",
+    "6h": "6h",
+    "24h": "24h",
+    "7d": "7d",
+    "30d": "30d",
+    "today": "Today"
+  },
+  "duration": {
+    "dayHour": "{{d}}d {{h}}h",
+    "hourMin": "{{h}}h {{m}}m",
+    "min": "{{m}}m",
+    "minSec": "{{m}}m {{s}}s",
+    "sec": "{{s}}s"
+  },
+  "errors": {
+    "unauthorized": "Sign in to view this page.",
+    "admin_required": "Admin access required.",
+    "not_found": "Not found.",
+    "invalid_range": "That time range is not supported.",
+    "app_not_found": "App not found.",
+    "ingest_not_configured": "Ingest token not configured.",
+    "ingest_body_invalid": "The request body must be an object.",
+    "ingest_forbidden_field": "The request contains a field that is not allowed.",
+    "ingest_samples_invalid": "Samples must be an array.",
+    "ingest_samples_length": "Samples must contain between 1 and 200 entries.",
+    "ingest_sample_invalid": "Each sample must be an object.",
+    "ingest_http_method_invalid": "A sample has an invalid HTTP method.",
+    "ingest_route_pattern_invalid": "A sample has an invalid route pattern.",
+    "ingest_status_class_invalid": "A sample has an invalid status class.",
+    "ingest_http_count_invalid": "A sample has an invalid HTTP count.",
+    "ingest_exit_kind_invalid": "A sample has an invalid exit kind.",
+    "ingest_app_id_invalid": "A sample has an invalid app ID.",
+    "ingest_sample_kind_invalid": "A sample has an invalid kind."
+  },
+  "fleet": {
+    "loadFailed": "Could not load the fleet. Please try again.",
+    "loading": "Loading fleet…",
+    "empty": "No samples yet. Apps will appear here once they start reporting.",
+    "apps": "Apps",
+    "host": "Host",
+    "load": "Load",
+    "memory": "Memory"
+  },
+  "process": {
+    "up": "Up",
+    "down": "Down",
+    "ariaLabel": "{{name}}, {{state}}",
+    "errorsThisHour": "Errors in this hour",
+    "hoursAgo": "24h ago",
+    "now": "now",
+    "cpu": "CPU",
+    "mb": "MB",
+    "lag": "ms lag",
+    "loop": "{{value}}% loop",
+    "reqPerSec": "{{value}} req/s",
+    "errors5xx": "{{value}}% 5xx",
+    "chart5xx": "5xx",
+    "restarts_one": "{{count}} restart",
+    "restarts_other": "{{count}} restarts",
+    "crashes_one": "{{count}} crash",
+    "crashes_other": "{{count}} crashes"
+  },
+  "detail": {
+    "loadFailed": "Could not load this app. Please try again.",
+    "process": "Process",
+    "events": "Events",
+    "noEvents": "No events in range.",
+    "exit": "exit {{code}}",
+    "rangeMapLabel": "Usage and errors across this range",
+    "cellTitle": "{{when}}, {{label}} {{value}}{{unit}}",
+    "cellTitleErrors": "{{when}}, {{label}} {{value}}{{unit}}, errors",
+    "charts": {
+      "cpu": "CPU",
+      "memory": "Memory",
+      "lag": "Event loop lag p95",
+      "requestRate": "Request rate",
+      "errorRate": "Error rate",
+      "httpLatency": "HTTP latency p95",
+      "heapUsed": "Heap used",
+      "heapTotal": "Heap total",
+      "heapExternal": "Heap external",
+      "elu": "Event loop utilization",
+      "gc": "GC pause p95"
+    }
+  },
+  "chart": {
+    "ariaLabel": "{{title}} chart",
+    "noData": "No data in range"
+  },
+  "forgejo": {
+    "loadFailed": "Could not load Forgejo actions. Please try again.",
+    "loadingRuns": "Loading runs…",
+    "notConfigured": "Forgejo polling is not set up yet.",
+    "lastPollError": "Last poll error: {{error}}",
+    "syncFailed_one": "{{count}} repo failed to sync{{example}}.",
+    "syncFailed_other": "{{count}} repos failed to sync{{example}}.",
+    "syncExample": " (e.g. {{repo}})",
+    "noRuns": "No runs match these filters.",
+    "filters": {
+      "workflow": "Workflow",
+      "workflowPlaceholder": "e.g. dependencies.yml",
+      "status": "Status",
+      "anyStatus": "Any status",
+      "repo": "Repo",
+      "repoPlaceholder": "Arsenal or Dark-Avian-Labs/Arsenal"
+    },
+    "statuses": {
+      "failure": "failure",
+      "success": "success",
+      "running": "running",
+      "waiting": "waiting",
+      "cancelled": "cancelled",
+      "skipped": "skipped",
+      "blocked": "blocked"
+    },
+    "stats": {
+      "runs": "Runs",
+      "fail": "Fail",
+      "p50": "p50",
+      "p95": "p95"
+    },
+    "cards": {
+      "runs": "Runs",
+      "runsHint": "{{ok}} ok, {{failed}} failed",
+      "matching": "Matching the filters",
+      "successRate": "Success rate",
+      "failureHint": "{{percent}}% failure",
+      "finishedOnly": "Finished runs only",
+      "median": "Median duration",
+      "p95": "p95 duration",
+      "finishedInRange": "Finished runs in range"
+    },
+    "columns": {
+      "when": "When",
+      "repo": "Repo",
+      "workflow": "Workflow",
+      "status": "Status",
+      "event": "Event",
+      "ref": "Ref",
+      "sha": "SHA",
+      "duration": "Duration",
+      "failed": "Failed",
+      "lastFailure": "Last failure"
+    }
+  },
+  "actionsChart": {
+    "runsOverTime": "Runs over time",
+    "medianDuration": "Median duration",
+    "metric": "Chart metric",
+    "volume": "Volume",
+    "duration": "Duration",
+    "success": "Success",
+    "other": "Other",
+    "failure": "Failure",
+    "volumeAria": "Stacked runs over time",
+    "durationAria": "Median duration over time",
+    "hoverVolume": "{{total}} runs · {{success}} ok · {{failure}} fail · {{other}} other",
+    "noFinishedRuns": "No finished runs"
+  }
+}

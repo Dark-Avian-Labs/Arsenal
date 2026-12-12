@@ -1,5 +1,6 @@
 import { AdminLogPanel, apiFetch, Button } from '@dark-avian-labs/ui';
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 type CatalogStatus = {
   heroes: number;
@@ -12,6 +13,7 @@ type ImportSummary = CatalogStatus & {
 };
 
 export function AdminPage() {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<CatalogStatus | null>(null);
   const [lastImport, setLastImport] = useState<ImportSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -19,16 +21,16 @@ export function AdminPage() {
 
   const loadStatus = useCallback(async () => {
     const response = await apiFetch('/api/admin/catalog');
-    if (!response.ok) throw new Error('Could not load catalog status');
+    if (!response.ok) throw new Error(t('admin.loadFailed'));
     const body = (await response.json()) as CatalogStatus;
     setStatus(body);
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void loadStatus().catch((err: unknown) => {
-      setError(err instanceof Error ? err.message : 'Could not load catalog status');
+      setError(err instanceof Error ? err.message : t('admin.loadFailed'));
     });
-  }, [loadStatus]);
+  }, [loadStatus, t]);
 
   async function importCatalog(): Promise<void> {
     setRunning(true);
@@ -41,7 +43,7 @@ export function AdminPage() {
         | (ImportSummary & { error?: string })
         | null;
       if (!response.ok) {
-        setError(body?.error ?? 'Catalog import failed');
+        setError(body?.error ?? t('admin.importFailed'));
         return;
       }
       if (body) {
@@ -53,7 +55,7 @@ export function AdminPage() {
         });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Catalog import failed');
+      setError(err instanceof Error ? err.message : t('admin.importFailed'));
     } finally {
       setRunning(false);
     }
@@ -62,36 +64,34 @@ export function AdminPage() {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <section className="glass-shell p-6">
-        <h1 className="text-2xl font-semibold">Admin</h1>
-        <p className="text-muted mt-1 text-sm">
-          Copy Watcher of Realms heroes, artifacts, and portraits from the Codex database.
-        </p>
+        <h1 className="text-2xl font-semibold">{t('admin.title')}</h1>
+        <p className="text-muted mt-1 text-sm">{t('admin.description')}</p>
       </section>
       <section className="glass-surface space-y-3 p-4 sm:p-6">
-        <h2 className="text-lg font-semibold">Catalog</h2>
+        <h2 className="text-lg font-semibold">{t('admin.catalog')}</h2>
         <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
           <div>
-            <dt className="text-muted">Heroes</dt>
+            <dt className="text-muted">{t('admin.heroes')}</dt>
             <dd className="text-lg font-semibold">{status?.heroes ?? '—'}</dd>
           </div>
           <div>
-            <dt className="text-muted">Artifacts</dt>
+            <dt className="text-muted">{t('admin.artifacts')}</dt>
             <dd className="text-lg font-semibold">{status?.artifacts ?? '—'}</dd>
           </div>
           <div>
-            <dt className="text-muted">Missing wiki stats</dt>
+            <dt className="text-muted">{t('admin.missingStats')}</dt>
             <dd className="text-lg font-semibold">{status?.missingStats ?? '—'}</dd>
           </div>
         </dl>
         {lastImport ? (
           <p className="text-muted mt-3 text-sm">
-            Last sync copied {lastImport.portraitsCopied} portraits.
+            {t('admin.lastSync', { count: lastImport.portraitsCopied })}
           </p>
         ) : null}
         {error ? <p className="text-danger mt-3 text-sm">{error}</p> : null}
         <div className="modal-actions mt-5 justify-start">
           <Button variant="accent" disabled={running} onClick={() => void importCatalog()}>
-            {running ? 'Syncing…' : 'Sync catalog from Codex'}
+            {running ? t('admin.syncing') : t('admin.sync')}
           </Button>
         </div>
       </section>

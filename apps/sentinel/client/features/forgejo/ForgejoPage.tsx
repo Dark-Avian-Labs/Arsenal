@@ -1,6 +1,9 @@
 import { apiFetch, SelectDropdown, useAuth } from '@dark-avian-labs/ui';
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
+import { describeError, responseError } from '../../i18n/apiErrors';
+import { formatDateTime, formatMs, formatTime } from '../../i18n/format';
 import { SentinelTabs } from '../shell/SentinelTabs';
 import { ActionsChart, type ChartPoint } from './ActionsChart';
 
@@ -54,14 +57,7 @@ type SyncStatus = {
   }>;
 };
 
-const RANGES: Array<{ id: RangeId; label: string }> = [
-  { id: '1h', label: '1h' },
-  { id: '6h', label: '6h' },
-  { id: '24h', label: '24h' },
-  { id: '7d', label: '7d' },
-  { id: '30d', label: '30d' },
-  { id: 'today', label: 'Today' },
-];
+const RANGES: RangeId[] = ['1h', '6h', '24h', '7d', '30d', 'today'];
 
 const STATUSES = [
   'any',
@@ -74,11 +70,6 @@ const STATUSES = [
   'blocked',
 ] as const;
 
-const STATUS_OPTIONS = STATUSES.map((value) => ({
-  value,
-  label: value === 'any' ? 'Any status' : value,
-}));
-
 function formatDuration(ms: number | null, startedAt: number | null, status: string): string {
   if (ms != null && Number.isFinite(ms)) {
     return formatMs(ms);
@@ -87,16 +78,6 @@ function formatDuration(ms: number | null, startedAt: number | null, status: str
     return formatMs(Date.now() - startedAt);
   }
   return '-';
-}
-
-function formatMs(ms: number): string {
-  const totalSec = Math.max(0, Math.round(ms / 1000));
-  const hours = Math.floor(totalSec / 3600);
-  const mins = Math.floor((totalSec % 3600) / 60);
-  const secs = totalSec % 60;
-  if (hours > 0) return `${hours}h ${mins}m`;
-  if (mins > 0) return `${mins}m ${secs}s`;
-  return `${secs}s`;
 }
 
 function shortSha(sha: string | null): string {
@@ -130,6 +111,8 @@ function successRateLabel(summary: Summary | null): string {
 
 export function ForgejoPage() {
   const { auth } = useAuth();
+  const { t } = useTranslation();
+  const statusLabel = (value: string) => t(`forgejo.statuses.${value}`, { defaultValue: value });
   const [workflow, setWorkflow] = useState('');
   const [status, setStatus] = useState<(typeof STATUSES)[number]>('any');
   const [repo, setRepo] = useState('');
@@ -138,7 +121,7 @@ export function ForgejoPage() {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [series, setSeries] = useState<ChartPoint[]>([]);
   const [sync, setSync] = useState<SyncStatus | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [filters, setFilters] = useState({ workflow: '', repo: '' });
 
@@ -172,18 +155,18 @@ export function ForgejoPage() {
         ]);
         if (cancelled) return;
         const responses = [runsRes, summaryRes, seriesRes, syncRes].filter((res) => res != null);
-        if (responses.some((res) => res.status === 401)) {
-          setError('Sign in to view Forgejo actions.');
-          setRuns([]);
-          return;
-        }
-        if (responses.some((res) => res.status === 403)) {
-          setError('Admin access required.');
-          setRuns([]);
-          return;
-        }
-        if (responses.some((res) => !res.ok)) {
-          throw new Error('Could not load Forgejo actions. Please try again.');
+        const failed =
+          responses.find((res) => res.status === 401) ??
+          responses.find((res) => res.status === 403) ??
+          responses.find((res) => !res.ok);
+        if (failed) {
+          const failure = await responseError(failed);
+          if (failed.status === 401 || failed.status === 403) {
+            setError(failure);
+            setRuns([]);
+            return;
+          }
+          throw failure;
         }
         const runsBody = (await runsRes.json()) as { runs: RunRow[] };
         const summaryBody = (await summaryRes.json()) as { summary: Summary };
@@ -197,13 +180,7 @@ export function ForgejoPage() {
         if (syncBody) setSync(syncBody);
         setUpdatedAt(Date.now());
       } catch (err: unknown) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : 'Could not load Forgejo actions. Please try again.',
-          );
-        }
+        if (!cancelled) setError(err);
       }
     }
 
@@ -226,6 +203,11 @@ export function ForgejoPage() {
   }, [auth.status, query]);
 
   const syncErrors = sync?.repos.filter((row) => row.lastError) ?? [];
+  const errorText = error ? describeError(error, 'forgejo.loadFailed') : null;
+  const statusOptions = STATUSES.map((value) => ({
+    value,
+    label: value === 'any' ? t('forgejo.filters.anyStatus') : statusLabel(value),
+  }));
 
   return (
     <div className="space-y-4">
@@ -235,27 +217,28 @@ export function ForgejoPage() {
           <>
             {updatedAt ? (
               <span className="text-muted mr-3 ml-4 text-xs">
-                Updated {new Date(updatedAt).toLocaleTimeString()}
+                {t('common.updated', { time: formatTime(updatedAt) })}
               </span>
             ) : null}
             <dl className="text-muted ml-auto flex flex-wrap items-center gap-x-5 gap-y-1 px-2 text-sm">
               <div>
-                Runs <span className="text-foreground font-medium">{summary?.runCount ?? '-'}</span>
+                {t('forgejo.stats.runs')}{' '}
+                <span className="text-foreground font-medium">{summary?.runCount ?? '-'}</span>
               </div>
               <div>
-                Fail{' '}
+                {t('forgejo.stats.fail')}{' '}
                 <span className="text-foreground font-medium">
                   {summary?.failurePercent == null ? '-' : `${summary.failurePercent.toFixed(0)}%`}
                 </span>
               </div>
               <div>
-                p50{' '}
+                {t('forgejo.stats.p50')}{' '}
                 <span className="text-foreground font-medium">
                   {summary?.medianDurationMs == null ? '-' : formatMs(summary.medianDurationMs)}
                 </span>
               </div>
               <div>
-                p95{' '}
+                {t('forgejo.stats.p95')}{' '}
                 <span className="text-foreground font-medium">
                   {summary?.p95DurationMs == null ? '-' : formatMs(summary.p95DurationMs)}
                 </span>
@@ -267,106 +250,115 @@ export function ForgejoPage() {
 
       <div className="glass-surface flex flex-wrap items-end gap-3 p-3">
         <label className="flex min-w-[12rem] flex-1 flex-col gap-1 text-sm">
-          <span className="text-muted">Workflow</span>
+          <span className="text-muted">{t('forgejo.filters.workflow')}</span>
           <input
             className="search-box w-full"
             value={workflow}
             onChange={(event) => setWorkflow(event.target.value)}
-            placeholder="e.g. dependencies.yml"
+            placeholder={t('forgejo.filters.workflowPlaceholder')}
           />
         </label>
         <div className="flex min-w-[9rem] flex-col gap-1 text-sm">
           <label htmlFor="forgejo-status" className="text-muted">
-            Status
+            {t('forgejo.filters.status')}
           </label>
           <SelectDropdown
             id="forgejo-status"
             value={status}
-            options={STATUS_OPTIONS}
+            options={statusOptions}
             preserveOrder
-            buttonAriaLabel="Status"
+            buttonAriaLabel={t('forgejo.filters.status')}
             onChange={(value) => setStatus(value as (typeof STATUSES)[number])}
             triggerClassName="user-menu-select-trigger select-dropdown-trigger flex h-10 w-full cursor-pointer items-center justify-between text-left text-sm"
           />
         </div>
         <label className="flex min-w-[10rem] flex-1 flex-col gap-1 text-sm">
-          <span className="text-muted">Repo</span>
+          <span className="text-muted">{t('forgejo.filters.repo')}</span>
           <input
             className="search-box w-full"
             value={repo}
             onChange={(event) => setRepo(event.target.value)}
-            placeholder="Arsenal or Dark-Avian-Labs/Arsenal"
+            placeholder={t('forgejo.filters.repoPlaceholder')}
           />
         </label>
-        <div className="flex flex-wrap gap-1" role="tablist" aria-label="Time range">
+        <div className="flex flex-wrap gap-1" role="tablist" aria-label={t('common.timeRange')}>
           {RANGES.map((item) => (
             <button
-              key={item.id}
+              key={item}
               type="button"
-              className={range === item.id ? 'tab active' : 'tab'}
+              className={range === item ? 'tab active' : 'tab'}
               role="tab"
-              aria-selected={range === item.id}
-              onClick={() => setRange(item.id)}
+              aria-selected={range === item}
+              onClick={() => setRange(item)}
             >
-              {item.label}
+              {t(`ranges.${item}`)}
             </button>
           ))}
         </div>
       </div>
 
-      {error ? (
+      {errorText ? (
         <div className="error-msg" role="alert">
-          {error}
+          {errorText}
         </div>
       ) : null}
 
       <div className="summary-readout">
         <MetricCard
-          label="Runs"
+          label={t('forgejo.cards.runs')}
           value={summary ? String(summary.runCount) : '-'}
           hint={
             summary
-              ? `${summary.successCount} ok, ${summary.failureCount} failed`
-              : 'Matching the filters'
+              ? t('forgejo.cards.runsHint', {
+                  ok: summary.successCount,
+                  failed: summary.failureCount,
+                })
+              : t('forgejo.cards.matching')
           }
         />
         <MetricCard
-          label="Success rate"
+          label={t('forgejo.cards.successRate')}
           value={successRateLabel(summary)}
           hint={
             summary && summary.successCount + summary.failureCount > 0
-              ? `${summary.failurePercent?.toFixed(1) ?? '0'}% failure`
-              : 'Finished runs only'
+              ? t('forgejo.cards.failureHint', {
+                  percent: summary.failurePercent?.toFixed(1) ?? '0',
+                })
+              : t('forgejo.cards.finishedOnly')
           }
         />
         <MetricCard
-          label="Median duration"
+          label={t('forgejo.cards.median')}
           value={summary?.medianDurationMs == null ? '-' : formatMs(summary.medianDurationMs)}
-          hint="Finished runs in range"
+          hint={t('forgejo.cards.finishedInRange')}
         />
         <MetricCard
-          label="p95 duration"
+          label={t('forgejo.cards.p95')}
           value={summary?.p95DurationMs == null ? '-' : formatMs(summary.p95DurationMs)}
-          hint="Finished runs in range"
+          hint={t('forgejo.cards.finishedInRange')}
         />
       </div>
 
       <ActionsChart points={series} />
 
       {sync && !sync.configured ? (
-        <p className="text-muted text-sm">Forgejo polling is not set up yet.</p>
+        <p className="text-muted text-sm">{t('forgejo.notConfigured')}</p>
       ) : null}
 
       {sync?.lastPollError ? (
         <div className="error-msg" role="alert">
-          Last poll error: {sync.lastPollError}
+          {t('forgejo.lastPollError', { error: sync.lastPollError })}
         </div>
       ) : null}
 
       {syncErrors.length > 0 ? (
         <p className="text-muted text-sm">
-          {syncErrors.length} repo{syncErrors.length === 1 ? '' : 's'} failed to sync
-          {syncErrors[0] ? ` (e.g. ${syncErrors[0].owner}/${syncErrors[0].repo})` : ''}.
+          {t('forgejo.syncFailed', {
+            count: syncErrors.length,
+            example: syncErrors[0]
+              ? t('forgejo.syncExample', { repo: `${syncErrors[0].owner}/${syncErrors[0].repo}` })
+              : '',
+          })}
         </p>
       ) : null}
 
@@ -376,10 +368,10 @@ export function ForgejoPage() {
             <table className="fleet-table">
               <thead>
                 <tr>
-                  <th scope="col">Repo</th>
-                  <th scope="col">Failed</th>
-                  <th scope="col">Last failure</th>
-                  <th scope="col">SHA</th>
+                  <th scope="col">{t('forgejo.columns.repo')}</th>
+                  <th scope="col">{t('forgejo.columns.failed')}</th>
+                  <th scope="col">{t('forgejo.columns.lastFailure')}</th>
+                  <th scope="col">{t('forgejo.columns.sha')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -400,11 +392,7 @@ export function ForgejoPage() {
                       )}
                     </td>
                     <td>{row.failedCount}</td>
-                    <td>
-                      {row.lastFailureAt == null
-                        ? '-'
-                        : new Date(row.lastFailureAt).toLocaleString()}
-                    </td>
+                    <td>{row.lastFailureAt == null ? '-' : formatDateTime(row.lastFailureAt)}</td>
                     <td>
                       <code>{shortSha(row.lastCommitSha)}</code>
                     </td>
@@ -416,7 +404,9 @@ export function ForgejoPage() {
         </div>
       ) : null}
 
-      {!error && runs === null ? <p className="text-muted text-sm">Loading runs…</p> : null}
+      {!error && runs === null ? (
+        <p className="text-muted text-sm">{t('forgejo.loadingRuns')}</p>
+      ) : null}
 
       {!error && runs ? (
         <div className="table-container glass-surface">
@@ -424,29 +414,27 @@ export function ForgejoPage() {
             <table className="fleet-table" style={{ minWidth: '64rem' }}>
               <thead>
                 <tr>
-                  <th scope="col">When</th>
-                  <th scope="col">Repo</th>
-                  <th scope="col">Workflow</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Event</th>
-                  <th scope="col">Ref</th>
-                  <th scope="col">SHA</th>
-                  <th scope="col">Duration</th>
+                  <th scope="col">{t('forgejo.columns.when')}</th>
+                  <th scope="col">{t('forgejo.columns.repo')}</th>
+                  <th scope="col">{t('forgejo.columns.workflow')}</th>
+                  <th scope="col">{t('forgejo.columns.status')}</th>
+                  <th scope="col">{t('forgejo.columns.event')}</th>
+                  <th scope="col">{t('forgejo.columns.ref')}</th>
+                  <th scope="col">{t('forgejo.columns.sha')}</th>
+                  <th scope="col">{t('forgejo.columns.duration')}</th>
                 </tr>
               </thead>
               <tbody>
                 {runs.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="text-muted py-8 text-center text-sm">
-                      No runs match these filters.
+                      {t('forgejo.noRuns')}
                     </td>
                   </tr>
                 ) : null}
                 {runs.map((run) => (
                   <tr key={`${run.owner}/${run.repo}/${run.runId}`}>
-                    <td>
-                      {run.startedAt == null ? '-' : new Date(run.startedAt).toLocaleString()}
-                    </td>
+                    <td>{run.startedAt == null ? '-' : formatDateTime(run.startedAt)}</td>
                     <td className="text-foreground font-medium">
                       <a
                         href={run.htmlUrl}
@@ -460,7 +448,7 @@ export function ForgejoPage() {
                     <td title={run.title}>
                       <span className="block truncate">{run.workflowId}</span>
                     </td>
-                    <td className={statusClass(run.status)}>{run.status}</td>
+                    <td className={statusClass(run.status)}>{statusLabel(run.status)}</td>
                     <td>{run.event || '-'}</td>
                     <td className="truncate">{run.ref || '-'}</td>
                     <td>

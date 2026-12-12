@@ -11,6 +11,7 @@ import {
 import { BASE_CRIT_DMG, type FinalStats } from '@shared/formulas';
 import { type GearPieceInput } from '@shared/pieceStats';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
   EmptySlotTile,
@@ -67,6 +68,7 @@ export function OutfitStatsList({ stats, hero }: { stats: FinalStats; hero: Hero
 }
 
 export function GearPieceCard({ piece, slot }: { piece: GearView | undefined; slot: GearSlot }) {
+  const { t } = useTranslation();
   return (
     <div className="gear-piece-card glass-surface">
       <div className="gear-piece-card__head">
@@ -82,7 +84,7 @@ export function GearPieceCard({ piece, slot }: { piece: GearView | undefined; sl
               />
             </div>
           ) : (
-            <div className="text-muted text-xs">Empty</div>
+            <div className="text-muted text-xs">{t('common.empty')}</div>
           )}
         </div>
       </div>
