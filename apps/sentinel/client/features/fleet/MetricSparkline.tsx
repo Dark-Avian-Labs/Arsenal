@@ -1,5 +1,7 @@
 import { useId, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
+import { formatAxisDate, formatAxisTime, formatShortDateTime } from '../../i18n/format';
 import { smoothLinePath, smoothLineY } from '../forgejo/chartPath';
 
 type Point = { ts: number; value: number | null };
@@ -19,21 +21,8 @@ type Plotted = { ts: number; value: number; x: number; y: number; segment: numbe
 
 type Hover = { index: number; x: number };
 
-function formatHoverTime(ts: number): string {
-  return new Date(ts).toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
 function axisLabel(ts: number, span: number): string {
-  const date = new Date(ts);
-  if (span > 2 * 86_400_000) {
-    return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  }
-  return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  return span > 2 * 86_400_000 ? formatAxisDate(ts) : formatAxisTime(ts);
 }
 
 export function MetricSparkline({
@@ -46,6 +35,7 @@ export function MetricSparkline({
   colorVar = 'var(--color-accent)',
   variant = 'strip',
 }: SparklineProps) {
+  const { t, i18n } = useTranslation();
   const width = 560;
   const height = 180;
   const top = variant === 'hero' ? 78 : 64;
@@ -106,7 +96,7 @@ export function MetricSparkline({
             }))
           : [],
     };
-  }, [points, from, to, bucketMs, top, variant]);
+  }, [points, from, to, bucketMs, top, variant, i18n.language]);
 
   const latest = plotted.length ? plotted[plotted.length - 1].value : null;
   const sample = hover != null ? plotted[hover.index] : null;
@@ -140,7 +130,7 @@ export function MetricSparkline({
         className="metric-chart__plot"
         preserveAspectRatio="none"
         role="img"
-        aria-label={`${title} chart`}
+        aria-label={t('chart.ariaLabel', { title })}
         onMouseMove={(event) => {
           setHover(pointerAt(event.clientX, event.currentTarget));
         }}
@@ -191,7 +181,7 @@ export function MetricSparkline({
           />
         ) : null}
       </svg>
-      {!linePath ? <p className="metric-chart__empty">No data in range</p> : null}
+      {!linePath ? <p className="metric-chart__empty">{t('chart.noData')}</p> : null}
       {ticks.length > 0 ? (
         <div className="metric-chart__axis">
           {ticks.map((tick) => (
@@ -214,7 +204,9 @@ export function MetricSparkline({
         <p className="metric-chart__value">
           {headerValue == null ? '-' : headerValue.toFixed(1)}
           <span className="metric-chart__unit">{unit}</span>
-          {sample ? <span className="metric-chart__when">{formatHoverTime(sample.ts)}</span> : null}
+          {sample ? (
+            <span className="metric-chart__when">{formatShortDateTime(sample.ts)}</span>
+          ) : null}
         </p>
       </div>
     </section>

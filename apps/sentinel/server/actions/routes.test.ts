@@ -104,7 +104,7 @@ describe('Sentinel actions routes requireAdmin gate', () => {
     for (const path of ['/api/actions/runs', '/api/actions/summary', '/api/actions/series']) {
       const bad = await request(app).get(path + '?range=forever');
       expect(bad.status).toBe(400);
-      expect(bad.body).toEqual({ error: 'invalid range' });
+      expect(bad.body).toEqual({ error: 'invalid range', code: 'invalid_range' });
     }
   });
 });

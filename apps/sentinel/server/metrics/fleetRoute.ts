@@ -1,6 +1,7 @@
 import { requireAdmin } from '@dark-avian-labs/server-kit';
 import { Router, type Request, type Response } from 'express';
 
+import { errorBody } from '../apiError.ts';
 import { getMetricsDb } from './db.ts';
 import {
   getAppMeta,
@@ -31,7 +32,7 @@ fleetRouter.get('/', requireAdmin, (_req: Request, res: Response) => {
 fleetRouter.get('/host', requireAdmin, (req: Request, res: Response) => {
   const range = readRange(req);
   if (!range) {
-    res.status(400).json({ error: 'invalid range' });
+    res.status(400).json(errorBody('invalid_range'));
     return;
   }
   res.json({ range, points: queryHostSeries(getMetricsDb(), range) });
@@ -41,13 +42,13 @@ fleetRouter.get('/:appId', requireAdmin, (req: Request, res: Response) => {
   const appId = String(req.params.appId ?? '');
   const range = readRange(req);
   if (!range) {
-    res.status(400).json({ error: 'invalid range' });
+    res.status(400).json(errorBody('invalid_range'));
     return;
   }
   const db = getMetricsDb();
   const meta = getAppMeta(db, appId);
   if (!meta) {
-    res.status(404).json({ error: 'app not found' });
+    res.status(404).json(errorBody('app_not_found'));
     return;
   }
   const { from, to, bucketMs } = resolveRange(range);
@@ -67,7 +68,7 @@ fleetRouter.get('/:appId/series', requireAdmin, (req: Request, res: Response) =>
   const appId = String(req.params.appId ?? '');
   const range = readRange(req);
   if (!range) {
-    res.status(400).json({ error: 'invalid range' });
+    res.status(400).json(errorBody('invalid_range'));
     return;
   }
   res.json({

@@ -1,5 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
+import { formatMs, formatShortDateTime } from '../../i18n/format';
 import { smoothBandPath, smoothLinePath, smoothLinePathMasked, smoothLineY } from './chartPath';
 
 export type ChartPoint = {
@@ -26,25 +28,6 @@ const COLORS = {
   durationFill: 'var(--color-accent-weak-2)',
 };
 
-function formatHoverTime(ts: number): string {
-  return new Date(ts).toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
-function formatMs(ms: number): string {
-  const totalSec = Math.max(0, Math.round(ms / 1000));
-  const hours = Math.floor(totalSec / 3600);
-  const mins = Math.floor((totalSec % 3600) / 60);
-  const secs = totalSec % 60;
-  if (hours > 0) return `${hours}h ${mins}m`;
-  if (mins > 0) return `${mins}m ${secs}s`;
-  return `${secs}s`;
-}
-
 function xAt(index: number, count: number, width: number): number {
   const inner = width - PAD.left - PAD.right;
   if (count <= 1) return PAD.left + inner / 2;
@@ -60,6 +43,7 @@ function yAt(value: number, max: number): number {
 type Hover = { index: number; x: number };
 
 export function ActionsChart({ points }: { points: ChartPoint[] }) {
+  const { t } = useTranslation();
   const [mode, setMode] = useState<Mode>('volume');
   const [hover, setHover] = useState<Hover | null>(null);
   const [width, setWidth] = useState(FALLBACK_WIDTH);
@@ -180,9 +164,9 @@ export function ActionsChart({ points }: { points: ChartPoint[] }) {
     <section className="glass-surface p-5">
       <div className="flex flex-wrap items-center gap-3">
         <h3 className="text-foreground text-sm font-semibold">
-          {mode === 'volume' ? 'Runs over time' : 'Median duration'}
+          {mode === 'volume' ? t('actionsChart.runsOverTime') : t('actionsChart.medianDuration')}
         </h3>
-        <div className="ml-auto flex gap-1" role="tablist" aria-label="Chart metric">
+        <div className="ml-auto flex gap-1" role="tablist" aria-label={t('actionsChart.metric')}>
           <button
             type="button"
             className={mode === 'volume' ? 'tab active' : 'tab'}
@@ -190,7 +174,7 @@ export function ActionsChart({ points }: { points: ChartPoint[] }) {
             aria-selected={mode === 'volume'}
             onClick={() => setMode('volume')}
           >
-            Volume
+            {t('actionsChart.volume')}
           </button>
           <button
             type="button"
@@ -199,7 +183,7 @@ export function ActionsChart({ points }: { points: ChartPoint[] }) {
             aria-selected={mode === 'duration'}
             onClick={() => setMode('duration')}
           >
-            Duration
+            {t('actionsChart.duration')}
           </button>
         </div>
       </div>
@@ -211,21 +195,21 @@ export function ActionsChart({ points }: { points: ChartPoint[] }) {
               className="inline-block h-2 w-2 rounded-full"
               style={{ background: COLORS.success }}
             />
-            Success
+            {t('actionsChart.success')}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span
               className="inline-block h-2 w-2 rounded-full"
               style={{ background: COLORS.other }}
             />
-            Other
+            {t('actionsChart.other')}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span
               className="inline-block h-2 w-2 rounded-full"
               style={{ background: COLORS.failure }}
             />
-            Failure
+            {t('actionsChart.failure')}
           </span>
         </div>
       ) : null}
@@ -235,7 +219,9 @@ export function ActionsChart({ points }: { points: ChartPoint[] }) {
           viewBox={`0 0 ${width} ${HEIGHT}`}
           className="block h-[400px] w-full touch-pan-y"
           role="img"
-          aria-label={mode === 'volume' ? 'Stacked runs over time' : 'Median duration over time'}
+          aria-label={
+            mode === 'volume' ? t('actionsChart.volumeAria') : t('actionsChart.durationAria')
+          }
           onMouseMove={(event) => setHover(pointerAt(event.clientX, event.currentTarget))}
           onMouseLeave={() => setHover(null)}
         >
@@ -362,7 +348,7 @@ export function ActionsChart({ points }: { points: ChartPoint[] }) {
           {points.length > 0 ? (
             <>
               <text x={PAD.left} y={HEIGHT - 8} fill="var(--color-muted)" fontSize="11">
-                {formatHoverTime(points[0]!.ts)}
+                {formatShortDateTime(points[0]!.ts)}
               </text>
               <text
                 x={width - PAD.right}
@@ -371,7 +357,7 @@ export function ActionsChart({ points }: { points: ChartPoint[] }) {
                 fill="var(--color-muted)"
                 fontSize="11"
               >
-                {formatHoverTime(points[points.length - 1]!.ts)}
+                {formatShortDateTime(points[points.length - 1]!.ts)}
               </text>
             </>
           ) : null}
@@ -388,16 +374,20 @@ export function ActionsChart({ points }: { points: ChartPoint[] }) {
               backdropFilter: 'blur(8px)',
             }}
           >
-            <div className="font-medium">{formatHoverTime(sample.ts)}</div>
+            <div className="font-medium">{formatShortDateTime(sample.ts)}</div>
             {mode === 'volume' ? (
               <div className="text-muted mt-0.5">
-                {sample.total} runs · {sample.success} ok · {sample.failure} fail · {sample.other}{' '}
-                other
+                {t('actionsChart.hoverVolume', {
+                  total: sample.total,
+                  success: sample.success,
+                  failure: sample.failure,
+                  other: sample.other,
+                })}
               </div>
             ) : (
               <div className="text-muted mt-0.5">
                 {sample.medianDurationMs == null
-                  ? 'No finished runs'
+                  ? t('actionsChart.noFinishedRuns')
                   : formatMs(sample.medianDurationMs)}
               </div>
             )}

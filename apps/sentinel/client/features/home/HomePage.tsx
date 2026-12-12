@@ -1,8 +1,11 @@
 import { apiFetch, useAuth } from '@dark-avian-labs/ui';
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { appDetailPath } from '../../app/paths';
+import { describeError, responseError } from '../../i18n/apiErrors';
+import { formatTime, formatUptime } from '../../i18n/format';
 import { smoothLinePath } from '../forgejo/chartPath';
 import { SentinelTabs } from '../shell/SentinelTabs';
 
@@ -38,17 +41,6 @@ type HostSnapshot = {
   load5: number | null;
   memUsedPct: number | null;
 };
-
-function formatUptime(sec: number | null): string {
-  if (sec == null || !Number.isFinite(sec)) return '-';
-  const s = Math.floor(sec);
-  const days = Math.floor(s / 86400);
-  const hours = Math.floor((s % 86400) / 3600);
-  const mins = Math.floor((s % 3600) / 60);
-  if (days > 0) return `${days}d ${hours}h`;
-  if (hours > 0) return `${hours}h ${mins}m`;
-  return `${mins}m`;
-}
 
 function isOnline(status: string | null): boolean {
   return status === 'online';
@@ -107,6 +99,7 @@ function ErrorTrace({ rates }: { rates: Array<number | null> }) {
 }
 
 function CommitGraph({ hours, metric }: { hours: FleetHour[]; metric: 'cpu' | 'rss' }) {
+  const { t } = useTranslation();
   const tones = useMemo(() => hourTones(hours, metric), [hours, metric]);
   return (
     <span className="commit-graph-wrap">
@@ -115,13 +108,13 @@ function CommitGraph({ hours, metric }: { hours: FleetHour[]; metric: 'cpu' | 'r
           <span
             key={index}
             className={`commit-graph__cell is-${tones[index]}`}
-            title={hour.bad ? 'Errors in this hour' : undefined}
+            title={hour.bad ? t('process.errorsThisHour') : undefined}
           />
         ))}
       </span>
       <span className="commit-graph__scale">
-        <span>24h ago</span>
-        <span>now</span>
+        <span>{t('process.hoursAgo')}</span>
+        <span>{t('process.now')}</span>
       </span>
     </span>
   );
@@ -142,6 +135,7 @@ function ProcessList({
   emptyMessage?: string;
 }) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   return (
     <section className="space-y-2">
@@ -155,7 +149,10 @@ function ProcessList({
               <button
                 type="button"
                 className={`process-rail ${online ? 'is-up' : 'is-down'}`}
-                aria-label={`${app.displayName}, ${online ? 'up' : 'down'}`}
+                aria-label={t('process.ariaLabel', {
+                  name: app.displayName,
+                  state: online ? t('process.up') : t('process.down'),
+                })}
                 onClick={() => navigate(appDetailPath(app.id))}
               >
                 <span className="process-rail__body">
@@ -167,7 +164,7 @@ function ProcessList({
                       <span className="process-rail__name">{app.displayName}</span>
                       <span className="process-rail__meta">
                         <span className={online ? 'is-up' : 'is-down'}>
-                          {online ? 'Up' : 'Down'}
+                          {online ? t('process.up') : t('process.down')}
                         </span>
                         <span>{formatUptime(app.uptimeSec)}</span>
                       </span>
@@ -175,39 +172,46 @@ function ProcessList({
                     <span className="process-rail__metrics">
                       <span>
                         <span className="process-rail__value">{metricText(app.cpu, 1, '%')}</span>
-                        <span className="process-rail__label">CPU</span>
+                        <span className="process-rail__label">{t('process.cpu')}</span>
                       </span>
                       <span>
                         <span className="process-rail__value">
                           {app.rssMb == null ? '-' : `${app.rssMb.toFixed(0)}`}
                         </span>
-                        <span className="process-rail__label">MB</span>
+                        <span className="process-rail__label">{t('process.mb')}</span>
                       </span>
                       <span>
                         <span className="process-rail__value">
                           {app.lagP95Ms == null ? '-' : app.lagP95Ms.toFixed(1)}
                         </span>
-                        <span className="process-rail__label">ms lag</span>
+                        <span className="process-rail__label">{t('process.lag')}</span>
                       </span>
                     </span>
                     <span className="process-rail__aside">
-                      <span>{app.elu == null ? '-' : `${(app.elu * 100).toFixed(0)}% loop`}</span>
                       <span>
-                        {app.reqPerSec1h == null ? '-' : `${app.reqPerSec1h.toFixed(2)} req/s`}
+                        {app.elu == null
+                          ? '-'
+                          : t('process.loop', { value: (app.elu * 100).toFixed(0) })}
+                      </span>
+                      <span>
+                        {app.reqPerSec1h == null
+                          ? '-'
+                          : t('process.reqPerSec', { value: app.reqPerSec1h.toFixed(2) })}
                       </span>
                       <span>
                         {app.errorRate1h == null
                           ? '-'
-                          : `${(app.errorRate1h * 100).toFixed(1)}% 5xx`}
+                          : t('process.errors5xx', { value: (app.errorRate1h * 100).toFixed(1) })}
                       </span>
                       <span>
-                        {app.restartCount24h} restarts, {app.crashCount24h} crashes
+                        {t('process.restarts', { count: app.restartCount24h })},{' '}
+                        {t('process.crashes', { count: app.crashCount24h })}
                       </span>
                     </span>
                   </span>
                 </span>
                 <span className="process-rail__chart">
-                  <span className="process-rail__chart-label">5xx</span>
+                  <span className="process-rail__chart-label">{t('process.chart5xx')}</span>
                   {app.hours && app.hours.some((hour) => hour.errorRate != null) ? (
                     <ErrorTrace rates={app.hours.map((hour) => hour.errorRate)} />
                   ) : null}
@@ -223,9 +227,10 @@ function ProcessList({
 
 export function HomePage() {
   const { auth } = useAuth();
+  const { t } = useTranslation();
   const [apps, setApps] = useState<FleetApp[] | null>(null);
   const [host, setHost] = useState<HostSnapshot | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
 
   useEffect(() => {
@@ -236,18 +241,13 @@ export function HomePage() {
       try {
         const res = await apiFetch('/api/fleet');
         if (cancelled) return;
-        if (res.status === 401) {
+        if (res.status === 401 || res.status === 403) {
           setApps(null);
-          setError('Sign in to view the fleet.');
-          return;
-        }
-        if (res.status === 403) {
-          setApps(null);
-          setError('Admin access required.');
+          setError(await responseError(res));
           return;
         }
         if (!res.ok) {
-          throw new Error('Could not load the fleet. Please try again.');
+          throw await responseError(res);
         }
         const data = (await res.json()) as { apps: FleetApp[]; host: HostSnapshot | null };
         if (cancelled) return;
@@ -256,11 +256,7 @@ export function HomePage() {
         setHost(data.host);
         setUpdatedAt(Date.now());
       } catch (err: unknown) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error ? err.message : 'Could not load the fleet. Please try again.',
-          );
-        }
+        if (!cancelled) setError(err);
       }
     }
 
@@ -281,6 +277,7 @@ export function HomePage() {
     };
   }, [auth.status]);
 
+  const errorText = error ? describeError(error, 'fleet.loadFailed') : null;
   const appRows = apps?.filter((app) => !app.pmxModule) ?? [];
   const moduleRows = apps?.filter((app) => app.pmxModule) ?? [];
 
@@ -292,29 +289,29 @@ export function HomePage() {
           <>
             {updatedAt ? (
               <span className="text-muted mr-3 ml-auto text-xs">
-                Updated {new Date(updatedAt).toLocaleTimeString()}
+                {t('common.updated', { time: formatTime(updatedAt) })}
               </span>
             ) : null}
           </>
         }
       />
 
-      {error ? (
+      {errorText ? (
         <div className="error-msg" role="alert">
-          {error}
+          {errorText}
         </div>
       ) : null}
 
       {host ? (
         <section className="host-readout">
           <div>
-            <p className="text-muted text-sm">Load</p>
+            <p className="text-muted text-sm">{t('fleet.load')}</p>
             <p className="host-readout__value">
               {host.load1 == null ? '-' : host.load1.toFixed(2)}
             </p>
           </div>
           <div>
-            <p className="text-muted text-sm">Memory</p>
+            <p className="text-muted text-sm">{t('fleet.memory')}</p>
             <p className="host-readout__value">
               {host.memUsedPct == null ? '-' : `${host.memUsedPct.toFixed(0)}%`}
             </p>
@@ -322,20 +319,18 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {!error && apps === null ? <p className="text-muted text-sm">Loading fleet…</p> : null}
+      {!error && apps === null ? <p className="text-muted text-sm">{t('fleet.loading')}</p> : null}
 
-      {apps && apps.length === 0 ? (
-        <ProcessList
-          apps={[]}
-          emptyMessage="No samples yet. Apps will appear here once they start reporting."
-        />
-      ) : null}
+      {apps && apps.length === 0 ? <ProcessList apps={[]} emptyMessage={t('fleet.empty')} /> : null}
       {apps && apps.length > 0 ? (
         <>
           {appRows.length > 0 ? (
-            <ProcessList apps={appRows} title={moduleRows.length > 0 ? 'Apps' : undefined} />
+            <ProcessList
+              apps={appRows}
+              title={moduleRows.length > 0 ? t('fleet.apps') : undefined}
+            />
           ) : null}
-          {moduleRows.length > 0 ? <ProcessList apps={moduleRows} title="Host" /> : null}
+          {moduleRows.length > 0 ? <ProcessList apps={moduleRows} title={t('fleet.host')} /> : null}
         </>
       ) : null}
     </div>
