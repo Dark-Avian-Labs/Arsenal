@@ -1,11 +1,17 @@
-import { MaterialSymbol } from '@dark-avian-labs/ui';
+import { MaterialSymbol, useLocale } from '@dark-avian-labs/ui';
 import { memo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type {
   WarframeColumn as Column,
   WarframeRow as Row,
 } from '../../../shared/warframeTypes.js';
-import type { ExitRowPhase } from './warframeConstants.js';
+import {
+  warframeColumnLabel,
+  warframeStatusLabel,
+  type ExitRowPhase,
+} from './warframeConstants.js';
+import { warframeDisplayName } from './warframeNames.js';
 import {
   advancedToggleClass,
   advancedToggleGlyph,
@@ -96,6 +102,10 @@ export const WarframeTableRow = memo(function WarframeTableRow({
   updateAdvancedProgressLocal,
   checklist = false,
 }: WarframeTableRowProps) {
+  const { t } = useTranslation();
+  const locale = useLocale();
+  const displayName = warframeDisplayName(row, locale);
+  const itemLabel = displayName || t('warframe.itemFallback');
   const isCompletedRow = isRowCompleted(row, columns, advancedMode, showAllVariants);
   const rowClassName = `${isCompletedRow ? 'warframe-completed-row ' : ''}${
     row.orphaned ? 'sync-mismatch-row ' : ''
@@ -108,7 +118,7 @@ export const WarframeTableRow = memo(function WarframeTableRow({
     <tr className={rowClassName}>
       <td className="item-name">
         <div className="flex items-center gap-2">
-          <span>{row.name || row.item_name || 'Unnamed'}</span>
+          <span>{displayName || t('warframe.unnamed')}</span>
           {row.orphaned ? (
             <button
               type="button"
@@ -116,8 +126,8 @@ export const WarframeTableRow = memo(function WarframeTableRow({
               onClick={() => {
                 void onDeleteOrphanRow(row);
               }}
-              aria-label={`Remove ${row.name || row.item_name || 'item'} from worksheet`}
-              title="Remove item no longer in catalog"
+              aria-label={t('warframe.row.removeAria', { name: itemLabel })}
+              title={t('warframe.row.removeTitle')}
             >
               <MaterialSymbol name="delete" style={{ fontSize: 16 }} />
             </button>
@@ -133,7 +143,7 @@ export const WarframeTableRow = memo(function WarframeTableRow({
               const max = relevance?.max_level ?? 5;
               const current = progress?.level ?? 0;
               const levelMaxed = current >= max;
-              const rowLabel = row.name || row.item_name || 'item';
+              const rowLabel = itemLabel;
               return (
                 <>
                   <button
@@ -160,7 +170,7 @@ export const WarframeTableRow = memo(function WarframeTableRow({
                     onMouseUp={() => onHoldStop(true)}
                     onMouseLeave={() => onHoldStop(true)}
                     onTouchEnd={() => onHoldStop(true)}
-                    aria-label={`Rank for ${rowLabel}`}
+                    aria-label={t('warframe.row.rankFor', { name: rowLabel })}
                   >
                     <span className="flex w-full min-w-0 items-center justify-between gap-1">
                       <span className="tabular-nums">{current}</span>
@@ -174,8 +184,8 @@ export const WarframeTableRow = memo(function WarframeTableRow({
                         target="_blank"
                         rel="noopener noreferrer"
                         className="status-btn helminth-btn empty text-primary hover:text-primary/90 inline-flex shrink-0 no-underline"
-                        aria-label={`Warframe Market for ${rowLabel}`}
-                        title="Open Warframe Market"
+                        aria-label={t('warframe.row.market', { name: rowLabel })}
+                        title={t('warframe.row.openMarket')}
                       >
                         <MaterialSymbol
                           name="link_2"
@@ -187,8 +197,8 @@ export const WarframeTableRow = memo(function WarframeTableRow({
                       <span
                         className="status-btn helminth-btn unavailable inline-flex shrink-0 cursor-not-allowed"
                         aria-disabled="true"
-                        title="Not listed on Warframe Market"
-                        aria-label={`No Warframe Market listing for ${rowLabel}`}
+                        title={t('warframe.row.notOnMarket')}
+                        aria-label={t('warframe.row.noMarket', { name: rowLabel })}
                       >
                         <MaterialSymbol
                           name="link_2"
@@ -213,7 +223,9 @@ export const WarframeTableRow = memo(function WarframeTableRow({
                     key={`${row.id}-vl-${variant}`}
                     className="flex min-h-[29px] items-center justify-end"
                   >
-                    {variant === 'prime' ? 'Prime' : 'Normal'}
+                    {variant === 'prime'
+                      ? t('warframe.variants.prime')
+                      : t('warframe.variants.normal')}
                   </span>
                 ))}
               </div>
@@ -263,7 +275,12 @@ export const WarframeTableRow = memo(function WarframeTableRow({
                       onMouseUp={() => onHoldStop(true)}
                       onMouseLeave={() => onHoldStop(true)}
                       onTouchEnd={() => onHoldStop(true)}
-                      aria-label={`${isPrime ? 'Prime' : 'Normal'} level for ${row.name || row.item_name || 'item'}`}
+                      aria-label={t('warframe.row.levelFor', {
+                        variant: isPrime
+                          ? t('warframe.variants.prime')
+                          : t('warframe.variants.normal'),
+                        name: itemLabel,
+                      })}
                     >
                       <span className="flex w-full min-w-0 items-center justify-between gap-1">
                         <span className="tabular-nums">{current}</span>
@@ -317,7 +334,12 @@ export const WarframeTableRow = memo(function WarframeTableRow({
                       onMouseUp={() => onHoldStop(true)}
                       onMouseLeave={() => onHoldStop(true)}
                       onTouchEnd={() => onHoldStop(true)}
-                      aria-label={`${isPrime ? 'Prime' : 'Normal'} valence for ${row.name || row.item_name || 'item'}`}
+                      aria-label={t('warframe.row.valenceFor', {
+                        variant: isPrime
+                          ? t('warframe.variants.prime')
+                          : t('warframe.variants.normal'),
+                        name: itemLabel,
+                      })}
                     >
                       <span className="flex w-full min-w-0 items-center justify-between gap-1">
                         <span className="tabular-nums">{current}</span>
@@ -376,7 +398,13 @@ export const WarframeTableRow = memo(function WarframeTableRow({
                             [key]: !checked,
                           } as AdvancedPatch);
                         }}
-                        aria-label={`${isPrime ? 'Prime' : 'Normal'} ${field.replace('has_', '')} for ${row.name || row.item_name || 'item'}`}
+                        aria-label={t('warframe.row.fieldFor', {
+                          variant: isPrime
+                            ? t('warframe.variants.prime')
+                            : t('warframe.variants.normal'),
+                          field: t(`warframe.fields.${relevanceField}`),
+                          name: itemLabel,
+                        })}
                       >
                         <span className="inline-flex items-center gap-1.5">
                           <span>{advancedToggleGlyph(checked, interactive, lockedActive)}</span>
@@ -392,7 +420,8 @@ export const WarframeTableRow = memo(function WarframeTableRow({
       ) : (
         columns.map((column) => {
           const value = row.values?.[String(column.id)] ?? '';
-          const rowLabel = row.name || row.item_name || 'item';
+          const rowLabel = itemLabel;
+          const columnLabel = warframeColumnLabel(column.name, t);
           const showInlineMarket = inlineMarketLayout && column.name !== 'Helminth';
           const variantHref = showInlineMarket
             ? isArcanesSheet || !/prime/i.test(column.name)
@@ -404,11 +433,11 @@ export const WarframeTableRow = memo(function WarframeTableRow({
           const helminthAria =
             column.name === 'Helminth'
               ? value === 'Yes'
-                ? `Helminth subsumed for ${rowLabel}`
+                ? t('warframe.row.helminthDone', { name: rowLabel })
                 : value === 'Unavailable' || helminthLocked
-                  ? `Helminth not applicable for ${rowLabel}`
-                  : `Helminth not completed for ${rowLabel}`
-              : `${column.name} status for ${rowLabel}`;
+                  ? t('warframe.row.helminthNA', { name: rowLabel })
+                  : t('warframe.row.helminthTodo', { name: rowLabel })
+              : t('warframe.row.statusFor', { column: columnLabel, name: rowLabel });
           const statusButton = (
             <button
               type="button"
@@ -419,13 +448,15 @@ export const WarframeTableRow = memo(function WarframeTableRow({
               aria-label={helminthAria}
               disabled={value === 'Unavailable' || helminthLocked}
             >
-              {column.name === 'Helminth' ? helminthCellGlyph(value, row) : value || '—'}
+              {column.name === 'Helminth'
+                ? helminthCellGlyph(value, row)
+                : warframeStatusLabel(value, t) || '—'}
             </button>
           );
 
           return (
             <td key={`${row.id}-${column.id}`} className="status-cell">
-              {checklist ? <span className="wf-check__label">{column.name}</span> : null}
+              {checklist ? <span className="wf-check__label">{columnLabel}</span> : null}
               {showInlineMarket ? (
                 <div className="status-cell-inner">
                   {statusButton}
@@ -435,8 +466,11 @@ export const WarframeTableRow = memo(function WarframeTableRow({
                       target="_blank"
                       rel="noopener noreferrer"
                       className="status-btn helminth-btn empty text-primary hover:text-primary/90 inline-flex shrink-0 no-underline"
-                      aria-label={`Warframe Market (${column.name}) for ${rowLabel}`}
-                      title="Open Warframe Market"
+                      aria-label={t('warframe.row.marketColumn', {
+                        column: columnLabel,
+                        name: rowLabel,
+                      })}
+                      title={t('warframe.row.openMarket')}
                     >
                       <MaterialSymbol
                         name="link_2"
@@ -448,8 +482,11 @@ export const WarframeTableRow = memo(function WarframeTableRow({
                     <span
                       className="status-btn helminth-btn unavailable inline-flex shrink-0 cursor-not-allowed"
                       aria-disabled="true"
-                      title="Not listed on Warframe Market"
-                      aria-label={`No Warframe Market listing (${column.name}) for ${rowLabel}`}
+                      title={t('warframe.row.notOnMarket')}
+                      aria-label={t('warframe.row.noMarketColumn', {
+                        column: columnLabel,
+                        name: rowLabel,
+                      })}
                     >
                       <MaterialSymbol
                         name="link_2"
@@ -468,15 +505,15 @@ export const WarframeTableRow = memo(function WarframeTableRow({
       )}
       {effectiveMarketLinks && !inlineMarketLayout ? (
         <td className="status-cell">
-          {checklist ? <span className="wf-check__label">Market</span> : null}
+          {checklist ? <span className="wf-check__label">{t('warframe.table.market')}</span> : null}
           {row.market_href ? (
             <a
               href={row.market_href}
               target="_blank"
               rel="noopener noreferrer"
               className="status-btn empty text-primary hover:text-primary/90 inline-flex shrink-0 no-underline"
-              aria-label={`Warframe Market sell listings for ${row.name || row.item_name || 'item'}`}
-              title="Open Warframe Market"
+              aria-label={t('warframe.row.marketSell', { name: itemLabel })}
+              title={t('warframe.row.openMarket')}
             >
               <MaterialSymbol name="link_2" className="leading-none" style={{ fontSize: 15 }} />
             </a>
@@ -484,8 +521,8 @@ export const WarframeTableRow = memo(function WarframeTableRow({
             <span
               className="status-btn unavailable inline-flex shrink-0 cursor-not-allowed"
               aria-disabled="true"
-              title="Not listed on Warframe Market"
-              aria-label={`No Warframe Market listing for ${row.name || row.item_name || 'item'}`}
+              title={t('warframe.row.notOnMarket')}
+              aria-label={t('warframe.row.noMarket', { name: itemLabel })}
             >
               <MaterialSymbol name="link_2" className="leading-none" style={{ fontSize: 15 }} />
             </span>

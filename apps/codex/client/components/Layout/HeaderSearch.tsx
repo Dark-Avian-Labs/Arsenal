@@ -1,5 +1,6 @@
 import { MaterialSymbol } from '@dark-avian-labs/ui';
 import { memo, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface HeaderSearchProps {
   inputId: string;
@@ -16,8 +17,9 @@ export const HeaderSearch = memo(function HeaderSearch({
   value,
   onChange,
   debounceMs = 150,
-  placeholder = 'Search...',
+  placeholder,
 }: HeaderSearchProps) {
+  const { t } = useTranslation();
   const [text, setText] = useState(value);
   const debounceTimerRef = useRef<number | null>(null);
   const onChangeRef = useRef(onChange);
@@ -75,12 +77,12 @@ export const HeaderSearch = memo(function HeaderSearch({
         value={text}
         onChange={(event) => handleTextChange(event.target.value)}
         aria-label={ariaLabel}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t('search.placeholder')}
       />
       <button
         type="button"
         className={`search-clear ${text.length > 0 ? 'visible' : ''}`}
-        aria-label="Clear search"
+        aria-label={t('search.clear')}
         onClick={handleClear}
       >
         <MaterialSymbol name="close" className="leading-none" style={{ fontSize: 18 }} />

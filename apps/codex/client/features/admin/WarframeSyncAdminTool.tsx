@@ -1,5 +1,6 @@
-import { apiFetch } from '@dark-avian-labs/ui';
+import { apiFetch, i18n } from '@dark-avian-labs/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { WarframeSyncResult as SyncResult } from '../../../shared/warframeTypes.js';
 
@@ -20,14 +21,16 @@ async function waitForSyncRun(pollUrl: string, signal: AbortSignal): Promise<Syn
     await new Promise((resolve) => setTimeout(resolve, 1500));
     const pollRes = await apiFetch(pollUrl, { signal });
     const pollBody = (await pollRes.json().catch(() => null)) as SyncRunStatus | null;
-    if (!pollRes.ok || !pollBody) throw new Error('Failed to poll sync status');
-    if (pollBody.status === 'failed') throw new Error(pollBody.error || 'Sync failed');
+    if (!pollRes.ok || !pollBody) throw new Error(i18n.t('warframeAdmin.sync.errors.poll'));
+    if (pollBody.status === 'failed')
+      throw new Error(pollBody.error || i18n.t('warframeAdmin.sync.errors.failed'));
     if (pollBody.status === 'succeeded' && pollBody.summary) return pollBody.summary;
   }
-  throw new Error('Sync timed out while waiting for completion');
+  throw new Error(i18n.t('warframeAdmin.sync.errors.timeout'));
 }
 
 export function WarframeSyncAdminTool({ onSyncComplete }: WarframeSyncAdminToolProps) {
+  const { t } = useTranslation();
   const [runningSync, setRunningSync] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mountedRef = useRef(true);
@@ -61,7 +64,7 @@ export function WarframeSyncAdminTool({ onSyncComplete }: WarframeSyncAdminToolP
         await onSyncComplete?.(result);
       } catch (err) {
         if (controller.signal.aborted) return;
-        setError(err instanceof Error ? err.message : 'Failed to run sync');
+        setError(err instanceof Error ? err.message : i18n.t('warframeAdmin.sync.errors.run'));
       } finally {
         if (!controller.signal.aborted) setRunningSync(false);
       }
@@ -85,7 +88,9 @@ export function WarframeSyncAdminTool({ onSyncComplete }: WarframeSyncAdminToolP
         | { error?: string; runId?: number; pollUrl?: string }
         | null;
       if (!response.ok || (body && 'error' in body && body.error)) {
-        throw new Error((body && 'error' in body && body.error) || 'Failed to run sync');
+        throw new Error(
+          (body && 'error' in body && body.error) || i18n.t('warframeAdmin.sync.errors.run'),
+        );
       }
 
       let result: SyncResult | null = null;
@@ -103,7 +108,7 @@ export function WarframeSyncAdminTool({ onSyncComplete }: WarframeSyncAdminToolP
       await onSyncComplete?.(result);
     } catch (err) {
       if (controller.signal.aborted || !mountedRef.current) return;
-      setError(err instanceof Error ? err.message : 'Failed to run sync');
+      setError(err instanceof Error ? err.message : i18n.t('warframeAdmin.sync.errors.run'));
     } finally {
       if (mountedRef.current && !controller.signal.aborted) {
         setRunningSync(false);
@@ -115,11 +120,8 @@ export function WarframeSyncAdminTool({ onSyncComplete }: WarframeSyncAdminToolP
     <div className="glass-surface space-y-3 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">Sync worksheets</h2>
-          <p className="text-muted mt-1 text-sm">
-            Update every user's Warframe worksheets and market links to match the latest catalog.
-            Run this after the catalog has refreshed.
-          </p>
+          <h2 className="text-lg font-semibold">{t('warframeAdmin.sync.title')}</h2>
+          <p className="text-muted mt-1 text-sm">{t('warframeAdmin.sync.description')}</p>
         </div>
         <button
           type="button"
@@ -127,7 +129,7 @@ export function WarframeSyncAdminTool({ onSyncComplete }: WarframeSyncAdminToolP
           onClick={() => void handleSync()}
           disabled={runningSync}
         >
-          {runningSync ? 'Syncing…' : 'Run sync'}
+          {runningSync ? t('warframeAdmin.sync.running') : t('warframeAdmin.sync.run')}
         </button>
       </div>
       {error ? (

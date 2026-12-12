@@ -1,22 +1,22 @@
 import { MaterialSymbol } from '@dark-avian-labs/ui';
-import { apiFetch } from '@dark-avian-labs/ui';
+import { apiFetch, i18n } from '@dark-avian-labs/ui';
 import type { TriFilterMap } from '@dark-avian-labs/wor-assets/triFilter';
+import type { TFunction } from 'i18next';
 import { memo, useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
   ARTIFACT_CLASSES,
   ARTIFACT_GAUGE_EMPTY as GAUGE_EMPTY,
   ARTIFACT_GAUGE_FILLED as GAUGE_FILLED,
   ARTIFACT_GAUGE_MAX as GAUGE_MAX,
-  CLASS_DISPLAY_NAMES as CLASS_NAMES,
-  ELEMENT_DISPLAY_NAMES as ELEMENT_NAMES,
   ELEMENTS,
   GAUGE_COLORS,
   HERO_CLASSES,
   RATING_COLORS,
 } from '../../../server/games/epic7/constants';
-import type { ClassKey, ElementKey } from '../../../server/games/epic7/constants';
 import { useAutoDismissMessage } from '../../hooks/useAutoDismissMessage';
+import { epic7ClassLabel, epic7ElementLabel } from './epic7Labels';
 
 export type Epic7Hero = {
   id: number;
@@ -212,7 +212,9 @@ function epic7ModalReducer(state: Epic7ModalState, action: Epic7ModalAction): Ep
   }
 }
 
-function renderStars(count: number | undefined) {
+type Translate = TFunction;
+
+function renderStars(count: number | undefined, t: Translate) {
   if (!count || count <= 0) return '-';
   const iconSrc = ICONS[`star${count}`];
   if (!iconSrc) return '★'.repeat(count);
@@ -222,8 +224,8 @@ function renderStars(count: number | undefined) {
         <img
           key={`${count}-${index}`}
           src={iconSrc}
-          alt={`${count} stars`}
-          title={`${count} stars`}
+          alt={t('epic7.row.stars', { count })}
+          title={t('epic7.row.stars', { count })}
         />
       ))}
     </>
@@ -251,6 +253,7 @@ export const Epic7TableRow = memo(function Epic7TableRow({
   onEditItem,
   onDeleteItem,
 }: Epic7TableRowProps) {
+  const { t } = useTranslation();
   return (
     <tr>
       <td className="item-name">
@@ -259,21 +262,21 @@ export const Epic7TableRow = memo(function Epic7TableRow({
             <img
               className="invert-on-light"
               src={ICONS[row.class]}
-              alt={CLASS_NAMES[row.class as ClassKey] ?? row.class}
-              title={CLASS_NAMES[row.class as ClassKey] ?? row.class}
+              alt={epic7ClassLabel(row.class, t)}
+              title={epic7ClassLabel(row.class, t)}
             />
           ) : null}
           {isHero(row) && row.element && ICONS[row.element] ? (
             <img
               src={ICONS[row.element]}
-              alt={ELEMENT_NAMES[row.element as ElementKey] ?? row.element}
-              title={ELEMENT_NAMES[row.element as ElementKey] ?? row.element}
+              alt={epic7ElementLabel(row.element, t)}
+              title={epic7ElementLabel(row.element, t)}
             />
           ) : null}
           <span className="truncate">{row.name}</span>
         </span>
       </td>
-      <td className="stars-cell">{renderStars(row.star_rating)}</td>
+      <td className="stars-cell">{renderStars(row.star_rating, t)}</td>
       <td className={isHero(row) ? 'rating-cell' : 'level-cell'}>
         {isHero(row) ? (
           <button
@@ -287,7 +290,7 @@ export const Epic7TableRow = memo(function Epic7TableRow({
             onClick={() => {
               void onCycleHero(row);
             }}
-            aria-label={`Cycle imprint for ${row.name}`}
+            aria-label={t('epic7.row.cycleImprint', { name: row.name })}
           >
             {row.rating}
           </button>
@@ -301,7 +304,7 @@ export const Epic7TableRow = memo(function Epic7TableRow({
             onClick={() => {
               void onCycleArtifact(row);
             }}
-            aria-label={`Cycle limit break for ${row.name}`}
+            aria-label={t('epic7.row.cycleLimitBreak', { name: row.name })}
           >
             {renderGauge(row.gauge_level)}
           </button>
@@ -313,7 +316,7 @@ export const Epic7TableRow = memo(function Epic7TableRow({
             type="button"
             className="btn-icon btn-edit"
             onClick={() => onEditItem(row)}
-            aria-label={`Edit ${row.name}`}
+            aria-label={t('epic7.row.edit', { name: row.name })}
           >
             <MaterialSymbol name="edit" />
           </button>
@@ -321,7 +324,7 @@ export const Epic7TableRow = memo(function Epic7TableRow({
             type="button"
             className="btn-icon btn-delete"
             onClick={() => onDeleteItem(row)}
-            aria-label={`Delete ${row.name}`}
+            aria-label={t('epic7.row.delete', { name: row.name })}
           >
             <MaterialSymbol name="delete" />
           </button>
@@ -427,7 +430,7 @@ export function useEpic7Data() {
       if (error instanceof DOMException && error.name === 'AbortError') {
         return;
       }
-      setLoadError('Could not load Epic Seven data.');
+      setLoadError(i18n.t('epic7.errors.loadData'));
     } finally {
       if (!signal?.aborted) {
         setLoading(false);
@@ -456,7 +459,7 @@ export function useEpic7Data() {
         if (error instanceof DOMException && error.name === 'AbortError') {
           return;
         }
-        setOperationError('Could not refresh Epic Seven items.');
+        setOperationError(i18n.t('epic7.errors.refreshItems'));
       }
     },
     [],

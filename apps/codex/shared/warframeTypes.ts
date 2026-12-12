@@ -25,6 +25,8 @@ export type WarframeRow = {
   id: number;
   name?: string;
   item_name?: string;
+  /** German display name from the catalog; null/absent means fall back to `item_name`. */
+  name_de?: string | null;
   orphaned?: boolean;
   values?: Record<string, string>;
   market_href?: string | null;

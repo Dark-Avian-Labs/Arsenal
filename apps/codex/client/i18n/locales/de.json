@@ -1,0 +1,436 @@
+{
+  "common": {
+    "loading": "Lädt…",
+    "retry": "Erneut versuchen",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "save": "Speichern",
+    "signIn": "Anmelden",
+    "admin": "Admin",
+    "edit": "Bearbeiten",
+    "delete": "Löschen"
+  },
+  "app": {
+    "signInNotConfigured": "Die Anmeldung ist für diese Umgebung nicht eingerichtet."
+  },
+  "search": {
+    "clear": "Suche leeren",
+    "placeholder": "Suchen…"
+  },
+  "filter": {
+    "include": "{{label}} (einschließen)",
+    "exclude": "{{label}} (ausschließen)",
+    "showingOnly": "Nur {{label}} anzeigen",
+    "hiding": "{{label}} ausgeblendet",
+    "by": "Nach {{label}} filtern"
+  },
+  "admin": {
+    "title": "Admin",
+    "accessRequired": "Dafür sind Adminrechte nötig.",
+    "epic7": "Epic Seven",
+    "warframe": "Warframe"
+  },
+  "landing": {
+    "title": "Melde dich an, um Codex zu nutzen",
+    "body": "Zum Speichern deines Warframe- und Epic-Seven-Fortschritts brauchst du ein Dark-Avian-Labs-Konto. Codex speichert nur deine Konto-ID und Spieldaten – nicht deine E-Mail-Adresse oder deinen Anzeigenamen.",
+    "createAccount": "Konto erstellen",
+    "signIn": "Anmelden",
+    "legal": "Impressum & Datenschutz",
+    "orGoTo": "Oder gehe zu <signUp>Registrieren</signUp> / <signIn>Anmelden</signIn>"
+  },
+  "signIn": {
+    "title": "Bei Codex anmelden",
+    "subtitle": "Verfolge deinen Warframe- und Epic-Seven-Fortschritt mit deinem Dark-Avian-Labs-Konto."
+  },
+  "signUp": {
+    "title": "Konto erstellen",
+    "subtitle": "Ein Konto für Codex und Armory. Wir speichern in unseren Apps nur deine Benutzer-ID."
+  },
+  "legal": {
+    "title": "Rechtliches",
+    "redirecting": "Weiterleitung zu den rechtlichen Informationen…"
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "body": "Wir konnten die gesuchte Seite nicht finden.",
+    "home": "Zur Startseite"
+  },
+  "layout": {
+    "skipToContent": "Zum Hauptinhalt springen",
+    "brandAlt": "Dark-Avian-Labs-Feder",
+    "clientVersion": "Client {{version}}",
+    "switchToLight": "Zum hellen Modus wechseln",
+    "switchToDark": "Zum dunklen Modus wechseln",
+    "userMenu": "Benutzermenü öffnen",
+    "profile": "Profil",
+    "signOut": "Abmelden",
+    "legal": "Rechtliches",
+    "sessionError": "Deine Sitzung konnte nicht überprüft werden."
+  },
+  "warframe": {
+    "loading": "Warframe wird geladen…",
+    "searchAria": "Warframe-Gegenstände durchsuchen",
+    "categories": "Warframe-Kategorien",
+    "unnamed": "Unbenannt",
+    "itemFallback": "Gegenstand",
+    "errors": {
+      "loadWorksheets": "Die Warframe-Arbeitsblätter konnten nicht geladen werden.",
+      "loadWorksheetData": "Die Daten des Arbeitsblatts konnten nicht geladen werden.",
+      "saveUpdate": "Das Warframe-Update konnte nicht gespeichert werden.",
+      "saveAdvancedUpdate": "Das erweiterte Warframe-Update konnte nicht gespeichert werden.",
+      "removeOrphan": "Die verwaiste Zeile konnte nicht entfernt werden.",
+      "saveHideCompleted": "Die Einstellung „Erledigte ausblenden“ konnte nicht gespeichert werden.",
+      "saveMarketLinks": "Die Einstellung „Market-Links“ konnte nicht gespeichert werden.",
+      "saveAdvanced": "Die Einstellung „Erweitert“ konnte nicht gespeichert werden.",
+      "saveShowAll": "Die Einstellung „Alle Varianten anzeigen“ konnte nicht gespeichert werden."
+    },
+    "toggles": {
+      "hideCompleted": "Erledigte ausblenden",
+      "showAll": "Alle anzeigen",
+      "showAllOn": "Zeigt Normal und Prime für Gegenstände, die beides haben",
+      "showAllOff": "Doppelte Variante ausgeblendet: Normal, wenn es Prime gibt, sonst Prime",
+      "marketLinks": "Market-Links",
+      "advanced": "Erweitert"
+    },
+    "table": {
+      "name": "Name",
+      "rank": "Rang",
+      "variant": "Variante",
+      "level": "Level",
+      "valence": "Valenz",
+      "eleVice": "Ele Vice",
+      "orokin": "Orokin",
+      "arcane": "Arkana",
+      "exilus": "Exilus",
+      "market": "Market"
+    },
+    "stats": {
+      "completed": "Abgeschlossen"
+    },
+    "variants": {
+      "normal": "Normal",
+      "prime": "Prime"
+    },
+    "columns": {
+      "Normal": "Normal",
+      "Prime": "Prime",
+      "Helminth": "Helminth"
+    },
+    "status": {
+      "Obtained": "Erhalten",
+      "Complete": "Abgeschlossen",
+      "Unavailable": "Nicht verfügbar",
+      "Yes": "Ja"
+    },
+    "worksheets": {
+      "Warframes": "Warframes",
+      "PrimaryWeapons": "Primär",
+      "SecondaryWeapons": "Sekundär",
+      "MeleeWeapons": "Nahkampf",
+      "ModularWeapons": "Modular",
+      "KDrives": "K-Drives",
+      "Companions": "Begleiter",
+      "CompanionWeapons": "Begleiterwaffen",
+      "ArchwingWeapons": "Archwing",
+      "Accessories": "Zubehör",
+      "Arcanes": "Arkana"
+    },
+    "row": {
+      "removeAria": "{{name}} aus dem Arbeitsblatt entfernen",
+      "removeTitle": "Gegenstand entfernen, der nicht mehr im Katalog ist",
+      "rankFor": "Rang für {{name}}",
+      "levelFor": "{{variant}}-Level für {{name}}",
+      "valenceFor": "{{variant}}-Valenz für {{name}}",
+      "fieldFor": "{{variant}}-{{field}} für {{name}}",
+      "helminthDone": "Helminth-Subsumierung für {{name}} abgeschlossen",
+      "helminthNA": "Helminth für {{name}} nicht anwendbar",
+      "helminthTodo": "Helminth für {{name}} nicht abgeschlossen",
+      "statusFor": "Status {{column}} für {{name}}",
+      "market": "Warframe Market für {{name}}",
+      "marketColumn": "Warframe Market ({{column}}) für {{name}}",
+      "marketSell": "Warframe-Market-Verkaufsangebote für {{name}}",
+      "noMarket": "Kein Warframe-Market-Angebot für {{name}}",
+      "noMarketColumn": "Kein Warframe-Market-Angebot ({{column}}) für {{name}}",
+      "openMarket": "Warframe Market öffnen",
+      "notOnMarket": "Nicht auf Warframe Market gelistet"
+    },
+    "fields": {
+      "element": "Element",
+      "orokin": "Orokin",
+      "arcane": "Arkana",
+      "exilus": "Exilus"
+    }
+  },
+  "epic7": {
+    "loading": "Epic Seven wird geladen…",
+    "searchAria": "Epic-Seven-Einträge durchsuchen",
+    "accountSelectAria": "Epic-Seven-Konto auswählen",
+    "accountsListAria": "Epic-Seven-Konten",
+    "noAccount": "Kein Konto",
+    "editMode": "Bearbeitungsmodus",
+    "doneEditing": "Bearbeiten beenden",
+    "addHero": "Held hinzufügen",
+    "addArtifact": "Artefakt hinzufügen",
+    "editHero": "Held bearbeiten",
+    "editArtifact": "Artefakt bearbeiten",
+    "gameAccounts": "Spielkonten",
+    "tabsAria": "Epic-Seven-Datenreiter",
+    "tabs": {
+      "heroes": "Helden",
+      "artifacts": "Artefakte"
+    },
+    "filters": {
+      "class": "Klasse:",
+      "element": "Element:",
+      "classLabel": "Klasse {{name}}",
+      "elementLabel": "Element {{name}}"
+    },
+    "stats": {
+      "total": "Gesamt:",
+      "upgraded": "Aufgewertet:",
+      "sss": "SSS:",
+      "maxLevel": "Max. Level:"
+    },
+    "table": {
+      "name": "Name",
+      "stars": "Sterne",
+      "imprint": "Imprint",
+      "limitBreak": "Limit Break",
+      "actions": "Aktionen"
+    },
+    "accounts": {
+      "title": "Spielkonten",
+      "none": "Noch keine Konten.",
+      "editNameFor": "Namen von {{name}} bearbeiten",
+      "active": "Aktiv",
+      "use": "Verwenden",
+      "name": "Kontoname",
+      "add": "Konto hinzufügen",
+      "deleteTitle": "Konto löschen",
+      "deleteMessage": "{{name}} löschen? Dadurch werden auch alle Helden und Artefakte in diesem Konto entfernt.",
+      "thisAccount": "dieses Konto"
+    },
+    "item": {
+      "name": "Name",
+      "class": "Klasse",
+      "element": "Element",
+      "stars": "Sterne",
+      "deleteHero": "Held löschen",
+      "deleteArtifact": "Artefakt löschen",
+      "deleteMessage": "{{name}} löschen?",
+      "thisItem": "diesen Eintrag"
+    },
+    "row": {
+      "cycleImprint": "Imprint von {{name}} durchschalten",
+      "cycleLimitBreak": "Limit Break von {{name}} durchschalten",
+      "edit": "{{name}} bearbeiten",
+      "delete": "{{name}} löschen",
+      "stars_one": "{{count}} Stern",
+      "stars_other": "{{count}} Sterne"
+    },
+    "classes": {
+      "knight": "Ritter",
+      "warrior": "Krieger",
+      "thief": "Dieb",
+      "ranger": "Waldläufer",
+      "mage": "Magier",
+      "soulweaver": "Seelenweber",
+      "universal": "Universell"
+    },
+    "elements": {
+      "fire": "Feuer",
+      "ice": "Eis",
+      "earth": "Erde",
+      "light": "Licht",
+      "dark": "Dunkel"
+    },
+    "errors": {
+      "loadData": "Die Epic-Seven-Daten konnten nicht geladen werden.",
+      "refreshItems": "Die Epic-Seven-Einträge konnten nicht aktualisiert werden.",
+      "switchAccount": "Das Epic-Seven-Konto konnte nicht gewechselt werden.",
+      "saveHeroRating": "Die Heldenbewertung konnte nicht gespeichert werden.",
+      "saveArtifactGauge": "Die Artefaktanzeige konnte nicht gespeichert werden.",
+      "accountNameRequired": "Ein Kontoname ist erforderlich.",
+      "createAccount": "Das Konto konnte nicht erstellt werden.",
+      "renameAccount": "Das Konto konnte nicht umbenannt werden.",
+      "deleteAccount": "Das Konto konnte nicht gelöscht werden.",
+      "deleteItem": "Der Eintrag konnte nicht gelöscht werden.",
+      "nameRequired": "Ein Name ist erforderlich.",
+      "saveItem": "Der Eintrag konnte nicht gespeichert werden."
+    }
+  },
+  "wor": {
+    "errors": {
+      "requestFailed": "Die Anfrage ist fehlgeschlagen.",
+      "loadAccounts": "Die Konten konnten nicht geladen werden.",
+      "loadCollection": "Die Sammlung konnte nicht geladen werden.",
+      "loadData": "Die Daten konnten nicht geladen werden.",
+      "switchAccount": "Das Konto konnte nicht gewechselt werden.",
+      "createAccount": "Das Konto konnte nicht erstellt werden.",
+      "renameAccount": "Das Konto konnte nicht umbenannt werden.",
+      "deleteAccount": "Das Konto konnte nicht gelöscht werden.",
+      "updateOwned": "Der Besitzstatus konnte nicht aktualisiert werden.",
+      "updateGauge": "Der Fortschritt konnte nicht aktualisiert werden."
+    },
+    "searchAria": "Watcher-of-Realms-Sammlung durchsuchen",
+    "accountSelectAria": "Watcher-of-Realms-Konto auswählen",
+    "accountsListAria": "Watcher-of-Realms-Konten",
+    "noAccount": "Kein Konto",
+    "gameAccounts": "Spielkonten",
+    "tabsAria": "WoR-Sammlungsreiter",
+    "terms": {
+      "heroes": "Heroes",
+      "artifacts": "Artifacts",
+      "demons": "Demons",
+      "class": "Class",
+      "faction": "Faction",
+      "rarity": "Rarity",
+      "exclusive": "Exclusive",
+      "awakening": "Awakening",
+      "promotion": "Promotion",
+      "lordHeroes": "Lord heroes",
+      "captainDemons": "Captain demons",
+      "redStar": "Red star",
+      "regular": "Regular",
+      "ancient": "Ancient",
+      "limited": "Limited",
+      "regularPool": "Regular pool",
+      "ancientPool": "Ancient pool"
+    },
+    "filters": {
+      "classLabel": "Klasse {{name}}",
+      "rarityLabel": "Seltenheit {{name}}",
+      "factionLabel": "Fraktion {{name}}",
+      "heroExclusive": "Helden-exklusive Artefakte"
+    },
+    "stars_one": "{{count}} Stern",
+    "stars_other": "{{count}} Sterne",
+    "stats": {
+      "total": "Gesamt:",
+      "owned": "Im Besitz:",
+      "maxed": "Maximiert:"
+    },
+    "hideCompleted": "Erledigte ausblenden",
+    "toggleHideCompleted": "„Erledigte ausblenden“ umschalten",
+    "table": {
+      "name": "Name",
+      "owned": "Besitz",
+      "level": "Level"
+    },
+    "row": {
+      "toggleOwned": "Besitz für {{name}} umschalten",
+      "awakeningUnavailable": "Awakening für {{name}} nicht verfügbar",
+      "cycleProgression": "Fortschritt für {{name}} durchschalten",
+      "noAwakening": "3-Sterne-Helden können nicht erweckt werden",
+      "exclusiveTo": "Exklusiv für {{name}}",
+      "heroExclusive": "Helden-exklusiv"
+    },
+    "accounts": {
+      "none": "Noch keine Konten.",
+      "editNameFor": "Namen von {{name}} bearbeiten",
+      "active": "Aktiv",
+      "use": "Verwenden",
+      "name": "Kontoname",
+      "add": "Konto hinzufügen",
+      "deleteTitle": "Konto löschen?",
+      "deleteMessage": "„{{name}}“ und den gesamten Sammlungsfortschritt dieses Kontos löschen?"
+    }
+  },
+  "epic7Admin": {
+    "title": "Epic-Seven-Admin: Basistabellen",
+    "tabsAria": "Epic-Seven-Basiskategorien",
+    "searchAria": "Einträge der Basistabelle durchsuchen",
+    "filterByClass": "Nach Klasse filtern",
+    "filterByElement": "Nach Element filtern",
+    "noHeroes": "Keine Helden entsprechen deinen Filtern.",
+    "noArtifacts": "Keine Artefakte entsprechen deinen Filtern.",
+    "addRow": "Zeile hinzufügen",
+    "newHeroName": "Name des neuen Helden",
+    "newHeroNameAria": "Name des neuen Basis-Helden",
+    "newHeroClassAria": "Klasse des neuen Basis-Helden",
+    "newHeroElementAria": "Element des neuen Basis-Helden",
+    "newHeroStarsAria": "Sterne des neuen Basis-Helden",
+    "newArtifactName": "Name des neuen Artefakts",
+    "newArtifactNameAria": "Name des neuen Basis-Artefakts",
+    "newArtifactClassAria": "Klasse des neuen Basis-Artefakts",
+    "newArtifactStarsAria": "Sterne des neuen Basis-Artefakts",
+    "confirmDeleteHero": "Möchtest du diesen Basis-Helden wirklich löschen? Das lässt sich nicht rückgängig machen.",
+    "confirmDeleteArtifact": "Möchtest du dieses Basis-Artefakt wirklich löschen? Das lässt sich nicht rückgängig machen.",
+    "errors": {
+      "loadBase": "Die Basistabellen konnten nicht geladen werden.",
+      "addHero": "Der Basis-Held konnte nicht hinzugefügt werden.",
+      "addArtifact": "Das Basis-Artefakt konnte nicht hinzugefügt werden.",
+      "deleteHero": "Der Basis-Held konnte nicht gelöscht werden.",
+      "deleteArtifact": "Das Basis-Artefakt konnte nicht gelöscht werden."
+    }
+  },
+  "warframeAdmin": {
+    "title": "Warframe-Admin",
+    "loading": "Warframe-Admin wird geladen…",
+    "loadingData": "Arbeitsblattdaten werden geladen…",
+    "intro": "Der Katalog wird jede Nacht aktualisiert. Prüfe ausstehende Änderungen an den Arbeitsblättern und synchronisiere sie für alle Nutzer.",
+    "searchAria": "Warframe-Admin-Zeilen durchsuchen",
+    "categoriesAria": "Warframe-Admin-Kategorien",
+    "statusFor": "Status {{column}} für {{name}}",
+    "pendingAria": "Ausstehende Änderungen an den Arbeitsblättern",
+    "pending": {
+      "title": "Ausstehende Änderungen",
+      "added": "Hinzugefügt: {{count}}",
+      "deleted": "Gelöscht: {{count}}",
+      "unavailable": "Nicht verfügbar: {{count}}",
+      "mismatched": "Abweichend: {{count}}",
+      "cleanupDeleted": "Bereinigung gelöscht: {{count}}",
+      "cleanupReview": "Bereinigung: Prüfung nötig: {{count}}",
+      "marketNote": "Market-Links werden nur beim Ausführen der Synchronisierung aktualisiert."
+    },
+    "cleanupWarning": "Einige doppelte Zeilen enthalten Nutzerfortschritt und wurden nicht gelöscht. Vor der manuellen Bereinigung ist eine Prüfung nötig.",
+    "errors": {
+      "loadWorksheets": "Die Arbeitsblätter konnten nicht geladen werden.",
+      "loadWorksheetData": "Die Arbeitsblattdaten konnten nicht geladen werden.",
+      "loadPreview": "Die Synchronisierungsvorschau konnte nicht geladen werden."
+    },
+    "report": {
+      "title": "Katalog-Synchronisierung",
+      "noData": "Keine Berichtsdaten.",
+      "complete": "Katalog-Synchronisierung abgeschlossen",
+      "intro": "Die Zeilen der Arbeitsblätter wurden mit dem neuesten Warframe-Katalog abgeglichen. Die Summen unten gelten für alle Codex-Nutzer, die diese Arbeitsblätter besitzen.",
+      "newRows": "Neue Zeilen hinzugefügt",
+      "removedRows": "Zeilen entfernt / zusammengeführt",
+      "markedUnavailable": "Als nicht verfügbar markiert",
+      "mismatched": "Abweichend (noch im Arbeitsblatt)",
+      "marketLinks": "Warframe-Market-Links (aus dem Katalog)",
+      "notRun": "Nicht ausgeführt",
+      "importFailed": "Der Import ist für jedes Arbeitsblatt fehlgeschlagen – prüfe die Server-Logs.",
+      "rowsWithUrl_one": "{{count}} Zeile mit Market-URL ({{updated}} Codex-Zeilen aktualisiert)",
+      "rowsWithUrl_other": "{{count}} Zeilen mit Market-URL ({{updated}} Codex-Zeilen aktualisiert)",
+      "worksheetsFailed_one": "{{count}} Arbeitsblatt konnte nicht aktualisiert werden (Nutzer {{users}}).",
+      "worksheetsFailed_other": "{{count}} Arbeitsblätter konnten nicht aktualisiert werden (Nutzer {{users}}).",
+      "duplicateCleanup": "Bereinigung von Duplikaten",
+      "removedDuplicates_one": "{{count}} doppelte Zeile ohne Fortschritt entfernt.",
+      "removedDuplicates_other": "{{count}} doppelte Zeilen ohne Fortschritt entfernt.",
+      "reviewDuplicates_one": "{{count}} doppelte Zeile muss noch manuell geprüft werden (Fortschritt auf beiden Kopien). Sie bleiben im Arbeitsblatt, bis du sie aufgelöst hast.",
+      "reviewDuplicates_other": "{{count}} doppelte Zeilen müssen noch manuell geprüft werden (Fortschritt auf beiden Kopien). Sie bleiben im Arbeitsblatt, bis du sie aufgelöst hast.",
+      "noChanges": "Keine Änderungen nötig – Codex entsprach bei allen Nutzern bereits dem Katalog.",
+      "onlyMarket": "Keine Änderungen an den Zeilen der Arbeitsblätter – die Warframe-Market-Links wurden trotzdem aus dem Katalog aktualisiert ({{withUrl}} mit URLs, {{updated}} Zeilen aktualisiert).",
+      "user": "Nutzer {{id}}",
+      "added": "Hinzugefügt ({{count}}):",
+      "removed": "Entfernt / bereinigt ({{count}}):",
+      "unavailable": "Als nicht verfügbar markiert ({{count}}):",
+      "notInCatalog": "Nicht in der Katalogliste ({{count}} Zeilen)",
+      "notInCatalogNote": "– weiterhin in diesem Arbeitsblatt; in der Tabelle hervorgehoben, bis du sie entfernst oder korrigierst.",
+      "more": "(+{{count}} weitere)"
+    },
+    "sync": {
+      "title": "Arbeitsblätter synchronisieren",
+      "description": "Aktualisiere die Warframe-Arbeitsblätter und Market-Links aller Nutzer passend zum neuesten Katalog. Führe das aus, nachdem der Katalog aktualisiert wurde.",
+      "run": "Synchronisieren",
+      "running": "Synchronisiere…",
+      "errors": {
+        "poll": "Der Synchronisierungsstatus konnte nicht abgerufen werden.",
+        "failed": "Die Synchronisierung ist fehlgeschlagen.",
+        "timeout": "Zeitüberschreitung beim Warten auf den Abschluss der Synchronisierung.",
+        "run": "Die Synchronisierung konnte nicht gestartet werden."
+      }
+    }
+  }
+}
