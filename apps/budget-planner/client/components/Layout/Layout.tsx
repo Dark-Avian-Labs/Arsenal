@@ -2,6 +2,7 @@ import { useAuth, useClerk, useUser } from '@clerk/react';
 import {
   ChunkErrorBoundary,
   DalAppNav,
+  LocaleSwitcher,
   MaterialSymbol,
   Menu,
   StaleClientUpdateBanner,
@@ -25,8 +26,7 @@ import {
   LEGAL_PAGE_URL,
 } from '../../app/config';
 import { APP_PATHS } from '../../app/paths';
-import { LanguageSelector } from '../../components/ui/LanguageSelector';
-import { bindLocaleOwner, syncLocaleFromServer } from '../../lib/locale';
+import { saveUserLocale, syncLocaleFromServer } from '../../lib/locale';
 import { PlanSwitcher } from './PlanSwitcher';
 
 function LegalMenuItem() {
@@ -60,11 +60,7 @@ function ClerkTokenBridge() {
   const { isLoaded, isSignedIn } = useAuth();
 
   useEffect(() => {
-    if (!isLoaded) return;
-    if (!isSignedIn) {
-      bindLocaleOwner(null);
-      return;
-    }
+    if (!isLoaded || !isSignedIn) return;
     void syncLocaleFromServer();
   }, [isLoaded, isSignedIn]);
 
@@ -91,7 +87,7 @@ function ClerkSessionMenu({ onClose }: { onClose: () => void }) {
           {t('app.signIn')}
         </Link>
         <div className="user-menu-divider" role="separator" />
-        <LanguageSelector syncRemote={false} />
+        <LocaleSwitcher />
         <UiStyleSelector />
         <LegalMenuItem />
       </>
@@ -115,7 +111,7 @@ function ClerkSessionMenu({ onClose }: { onClose: () => void }) {
         {t('app.profile')}
       </button>
       <div className="user-menu-divider" role="separator" />
-      <LanguageSelector syncRemote />
+      <LocaleSwitcher onLocaleChange={saveUserLocale} />
       <UiStyleSelector />
       <LegalMenuItem />
       {auth.status === 'authenticated' && auth.isAdmin ? (
@@ -136,7 +132,6 @@ function ClerkSessionMenu({ onClose }: { onClose: () => void }) {
         tabIndex={-1}
         onClick={() => {
           onClose();
-          bindLocaleOwner(null);
           void clerk.signOut({ redirectUrl: APP_PATHS.home });
         }}
       >
@@ -183,16 +178,12 @@ export function Layout() {
                 window.location.reload();
               }}
             >
-              <img
-                src={feathers}
-                alt="Dark Avian Labs feather mark"
-                className="brand-lockup__icon"
-              />
+              <img src={feathers} alt={t('ui:layout.brandAlt')} className="brand-lockup__icon" />
               <span className="brand-lockup__title hidden sm:inline">{APP_DISPLAY_NAME}</span>
             </Link>
             <span
               className="text-muted shrink-0 font-mono text-[10px] leading-none tracking-wide opacity-70"
-              title={`Client ${APP_VERSION}`}
+              title={t('ui:layout.clientVersion', { version: APP_VERSION })}
             >
               v{APP_VERSION}
             </span>
@@ -235,7 +226,7 @@ export function Layout() {
                       <ClerkSessionMenu onClose={() => setUserMenuOpen(false)} />
                     ) : (
                       <>
-                        <LanguageSelector syncRemote={false} />
+                        <LocaleSwitcher />
                         <UiStyleSelector />
                         <LegalMenuItem />
                       </>

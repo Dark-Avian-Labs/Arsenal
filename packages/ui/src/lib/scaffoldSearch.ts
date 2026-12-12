@@ -1,3 +1,4 @@
+import { i18n } from '../i18n/instance';
 import type { AppPaths } from '../shell/appShell';
 
 export interface SearchItem {
@@ -15,9 +16,24 @@ const DEFAULT_PATHS: AppPaths = {
 
 export function searchScaffoldPages(query: string, paths: AppPaths = DEFAULT_PATHS): SearchItem[] {
   const items: SearchItem[] = [
-    { id: 'home', title: 'Home', path: paths.home, hint: 'Scaffold landing page' },
-    { id: 'sign-in', title: 'Sign in', path: paths.signIn, hint: 'Account sign-in' },
-    { id: 'sign-up', title: 'Sign up', path: paths.signUp, hint: 'Create an account' },
+    {
+      id: 'home',
+      title: i18n.t('ui:search.pages.home'),
+      path: paths.home,
+      hint: i18n.t('ui:search.pages.homeHint'),
+    },
+    {
+      id: 'sign-in',
+      title: i18n.t('ui:search.pages.signIn'),
+      path: paths.signIn,
+      hint: i18n.t('ui:search.pages.signInHint'),
+    },
+    {
+      id: 'sign-up',
+      title: i18n.t('ui:search.pages.signUp'),
+      path: paths.signUp,
+      hint: i18n.t('ui:search.pages.signUpHint'),
+    },
   ];
   const needle = query.trim().toLowerCase();
   if (!needle) return [];

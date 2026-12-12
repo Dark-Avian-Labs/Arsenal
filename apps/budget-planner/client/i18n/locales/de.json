@@ -196,5 +196,9 @@
   },
   "legal": {
     "redirecting": "Weiterleitung zu den rechtlichen Informationen von {{name}}…"
+  },
+  "admin": {
+    "title": "Admin",
+    "subtitle": "Letzte Aktivitäten und Hintergrundläufe."
   }
 }

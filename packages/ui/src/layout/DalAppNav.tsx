@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { useUiTranslation } from '../i18n/instance';
 import { isIconName, MaterialSymbol } from '../icons';
 import { appIdsMatch, dalAppNavEntries, visibleDalAppNavApps } from '../lib/dalAppNav';
 import { DalAppNavRail } from './DalAppNavRail';
@@ -34,6 +35,7 @@ export function DalAppNav({
   currentAppId: string;
   showSentinel?: boolean;
 }) {
+  const { t } = useUiTranslation();
   const [open, setOpen] = useState(false);
   const hoverCapable = useHoverCapable();
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -118,7 +120,7 @@ export function DalAppNav({
         style={{ minHeight: CLOSED_RAIL_MIN_HEIGHT }}
         aria-expanded={open}
         aria-controls="dal-app-nav-panel"
-        aria-label={open ? 'Close Dark Avian Labs apps' : 'Open Dark Avian Labs apps'}
+        aria-label={open ? t('appNav.close') : t('appNav.open')}
         onClick={onHandleClick}
       >
         <DalAppNavRail />
@@ -127,7 +129,7 @@ export function DalAppNav({
       <nav
         id="dal-app-nav-panel"
         className="dal-app-nav__panel"
-        aria-label="Dark Avian Labs apps"
+        aria-label={t('appNav.label')}
         hidden={!open}
       >
         <ul className="dal-app-nav__list">

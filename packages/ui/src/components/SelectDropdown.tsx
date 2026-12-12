@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useUiTranslation } from '../i18n/instance';
 import { MaterialSymbol } from '../icons';
 
 export interface SelectDropdownOption {
@@ -75,7 +76,7 @@ export function SelectDropdown({
   value,
   options,
   onChange,
-  placeholder = 'Select…',
+  placeholder: placeholderProp,
   className = '',
   id,
   buttonAriaLabel,
@@ -90,6 +91,8 @@ export function SelectDropdown({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const { t } = useUiTranslation();
+  const placeholder = placeholderProp ?? t('common.select');
   const [focusedIndex, setFocusedIndex] = useState(0);
   const [menuRect, setMenuRect] = useState<MenuRect | null>(null);
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
