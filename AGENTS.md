@@ -51,3 +51,12 @@ Only `VITE_CLERK_PUBLISHABLE_KEY` carries the Clerk publishable key, for the cli
 API writes from Playwright (`page.request`, `fetch` inside `page.evaluate`) need `Authorization: Bearer ${await window.Clerk.session.getToken()}`. The session cookie alone is rejected by `rejectCrossSiteWrites` with 401. Read the token inside the page and do not log it.
 
 `dotenvx` is at `apps/arsenal/node_modules/.bin/dotenvx`; it is not on `PATH`. Outside `pnpm --filter arsenal dev`, load both `apps/arsenal/.env.config.development` and `apps/arsenal/.env.development` (the first holds the public config, the second the encrypted Clerk and test-user values), with `DOTENV_PRIVATE_KEY_DEVELOPMENT` set.
+
+## What's worth testing
+
+- Route and auth tests use `@dark-avian-labs/server-kit/testing`: `withTestAuth`, `stubClerkTestEnv`, and `memorySqliteApp`, with real in-memory or temp SQLite and real Express routing. Do not hand-roll Clerk mocks.
+- Test real behavior: auth and per-user or per-app isolation boundaries, data-integrity and reconciliation invariants, calculations against known values, and bug regressions.
+- Do not write tautological tests for trivial getters, constant literals, TypeScript types, or which internal mocks were called. A schema test that only repeats a valid payload the route tests already send adds nothing.
+- Collapse parallel input/output cases into `it.each` tables instead of copy-pasted `it` blocks.
+- A test added for a bug fix stays. Before deleting or merging a test, check its history with `git log -S`.
+- Keep one unified Arsenal host Playwright smoke test (`apps/arsenal/e2e/smoke.spec.ts`) plus Sentinel's. Do not add per-app standalone smoke specs.
