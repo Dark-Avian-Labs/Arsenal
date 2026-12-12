@@ -25,6 +25,7 @@ update:
 
 catalog:
   '@clerk/express': ^2.1.106
+  '@clerk/localizations': ^4.29.5
   '@clerk/react': ^6.20.1
   '@clerk/testing': ^2.3.16
   '@clerk/ui': ^1.47.2
@@ -56,3 +57,5 @@ catalog:
 minimumReleaseAgeExclude:
   - '@material-symbols/svg-400@0.48.0'
   - tar@8.0.5
+  - '@clerk/localizations@4.29.5'
+  - '@clerk/shared@4.53.3'

@@ -15,6 +15,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@clerk/localizations": "catalog:",
     "@fontsource-variable/geist": "catalog:",
     "@fontsource-variable/geist-mono": "catalog:",
     "i18next": "^27.2.11",
@@ -30,6 +31,7 @@
   },
   "peerDependencies": {
     "@clerk/react": "catalog:",
+    "@clerk/ui": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-router": "catalog:"

@@ -1,6 +1,10 @@
-import { ClerkProvider } from '@clerk/react';
 import { ui } from '@clerk/ui';
-import { AppShellProvider, AuthProvider, DisabledAuthProvider } from '@dark-avian-labs/ui';
+import {
+  AppShellProvider,
+  AuthProvider,
+  DisabledAuthProvider,
+  LocalizedClerkProvider,
+} from '@dark-avian-labs/ui';
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 
@@ -33,7 +37,7 @@ export function App() {
       <Outlet />
     </DisabledAuthProvider>
   ) : (
-    <ClerkProvider
+    <LocalizedClerkProvider
       ui={ui}
       publishableKey={CLERK_PUBLISHABLE_KEY}
       signInUrl={APP_PATHS.signIn}
@@ -43,7 +47,7 @@ export function App() {
       <AuthProvider>
         <Outlet />
       </AuthProvider>
-    </ClerkProvider>
+    </LocalizedClerkProvider>
   );
 
   return <AppShellProvider value={shell}>{page}</AppShellProvider>;
