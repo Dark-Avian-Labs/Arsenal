@@ -14,7 +14,10 @@ import {
   formatRelativeTime,
   formatTimestamp,
   hasDetails,
+  humanizeRunKind,
+  levelLabel,
   parseSseBuffer,
+  runStatusLabel,
   runMatches,
   upsertById,
   type AdminLogEvent,
@@ -29,7 +32,10 @@ import {
 export interface AdminLogPanelProps {
   /** Base of the server-kit admin log router. */
   endpoint?: string;
+  /** Panel heading, also used as its accessible name. Defaults to "Logs". */
   title?: string;
+  /** Keeps the title as the accessible name but skips the visible heading (the page already has one). */
+  hideTitle?: boolean;
   /** Show the Runs tab next to Events. */
   showRuns?: boolean;
   /** Follow GET <endpoint>/stream for live updates. */
@@ -38,7 +44,7 @@ export interface AdminLogPanelProps {
 }
 
 type Tab = 'events' | 'runs';
-type LiveState = 'off' | 'connecting' | 'live' | 'unavailable';
+type LiveState = 'off' | 'connecting' | 'live' | 'reconnecting' | 'offline';
 
 const RETRY_MS = 5_000;
 const TONE: Record<AdminLogLevel | AdminLogRunStatus, string> = {
@@ -58,7 +64,10 @@ function Badge({ tone, children }: { tone: string; children: ReactNode }) {
   return (
     <span
       className="rounded-ui inline-flex shrink-0 items-center px-1.5 py-0.5 text-[11px] leading-none font-semibold uppercase"
-      style={{ color: tone, background: 'color-mix(in oklab, ' + tone + ' 15%, transparent)' }}
+      style={{
+        color: tone,
+        background: 'color-mix(in oklab, ' + tone + ' 15%, transparent)',
+      }}
     >
       {children}
     </span>
@@ -86,7 +95,7 @@ function EventRow({ event, now }: { event: AdminLogEvent; now: number }) {
   return (
     <li className="py-2">
       <div className="flex items-start gap-2 text-sm">
-        <Badge tone={TONE[event.level]}>{event.level}</Badge>
+        <Badge tone={TONE[event.level]}>{levelLabel(event.level)}</Badge>
         <span className="min-w-0 flex-1 break-words">{event.summary}</span>
         {event.count > 1 ? (
           <span className="text-muted shrink-0 text-xs" title={event.count + ' occurrences'}>
@@ -95,20 +104,33 @@ function EventRow({ event, now }: { event: AdminLogEvent; now: number }) {
         ) : null}
         <Time ts={event.ts} now={now} />
       </div>
-      <div className="text-muted mt-0.5 flex flex-wrap gap-x-3 font-mono text-xs">
-        <span>
-          {event.category}/{event.action}
-        </span>
-        {event.target ? <span>{event.target}</span> : null}
-        {actor ? <span title={event.actorHash ?? undefined}>{actor}</span> : null}
-        {event.runId !== null ? <span>run #{event.runId}</span> : null}
-      </div>
-      {hasDetails(event.details) ? (
-        <details className="mt-1">
-          <summary className="text-muted cursor-pointer text-xs">Details</summary>
-          <Json value={event.details} />
-        </details>
+      {event.target ? (
+        <p className="text-muted mt-0.5 text-xs break-words">{event.target}</p>
       ) : null}
+      <details className="mt-1">
+        <summary className="text-muted cursor-pointer text-xs">Details</summary>
+        <dl className="text-muted mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-xs">
+          <dt>Event</dt>
+          <dd className="font-mono break-all">
+            {event.category}/{event.action}
+          </dd>
+          {actor ? (
+            <>
+              <dt>Actor</dt>
+              <dd className="font-mono break-all" title={event.actorHash ?? undefined}>
+                {actor}
+              </dd>
+            </>
+          ) : null}
+          {event.runId !== null ? (
+            <>
+              <dt>Run</dt>
+              <dd>#{event.runId}</dd>
+            </>
+          ) : null}
+        </dl>
+        {hasDetails(event.details) ? <Json value={event.details} /> : null}
+      </details>
     </li>
   );
 }
@@ -116,6 +138,7 @@ function EventRow({ event, now }: { event: AdminLogEvent; now: number }) {
 function RunDetails({ endpoint, run, now }: { endpoint: string; run: AdminLogRun; now: number }) {
   const [events, setEvents] = useState<AdminLogEvent[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const actor = actorLabel(run);
 
   useEffect(() => {
     let cancelled = false;
@@ -133,6 +156,18 @@ function RunDetails({ endpoint, run, now }: { endpoint: string; run: AdminLogRun
 
   return (
     <div className="mt-2 space-y-2 border-l border-[var(--color-glass-border)] pl-3">
+      <dl className="text-muted grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-xs">
+        <dt>Kind</dt>
+        <dd className="font-mono break-all">{run.kind}</dd>
+        {actor ? (
+          <>
+            <dt>Started by</dt>
+            <dd className="font-mono break-all" title={run.actorHash ?? undefined}>
+              {actor}
+            </dd>
+          </>
+        ) : null}
+      </dl>
       {run.error ? <p className="text-sm text-[var(--color-danger)]">{run.error}</p> : null}
       {hasDetails(run.summary) ? <Json value={run.summary} /> : null}
       {error ? <p className="text-sm text-[var(--color-danger)]">{error}</p> : null}
@@ -151,23 +186,14 @@ function RunDetails({ endpoint, run, now }: { endpoint: string; run: AdminLogRun
 
 function RunRow({ endpoint, run, now }: { endpoint: string; run: AdminLogRun; now: number }) {
   const [open, setOpen] = useState(false);
-  const actor = actorLabel(run);
   return (
     <li className="py-2">
       <details onToggle={(event) => setOpen(event.currentTarget.open)}>
         <summary className="flex cursor-pointer items-center gap-2 text-sm">
-          <Badge tone={TONE[run.status]}>{run.status}</Badge>
-          <span className="min-w-0 flex-1 truncate font-mono">
-            {run.kind} <span className="text-muted">#{run.id}</span>
+          <Badge tone={TONE[run.status]}>{runStatusLabel(run.status)}</Badge>
+          <span className="min-w-0 flex-1 truncate" title={run.kind}>
+            {humanizeRunKind(run.kind)} <span className="text-muted text-xs">#{run.id}</span>
           </span>
-          {actor ? (
-            <span
-              className="text-muted hidden font-mono text-xs sm:inline"
-              title={run.actorHash ?? undefined}
-            >
-              {actor}
-            </span>
-          ) : null}
           <span className="text-muted shrink-0 text-xs">
             {formatDuration(run.startedAt, run.finishedAt, now)}
           </span>
@@ -183,11 +209,13 @@ function Segmented<T extends string>({
   label,
   value,
   options,
+  optionLabel,
   onChange,
 }: {
   label: string;
   value: T;
   options: readonly T[];
+  optionLabel: (option: T) => string;
   onChange: (value: T) => void;
 }) {
   return (
@@ -200,7 +228,7 @@ function Segmented<T extends string>({
           aria-pressed={option === value}
           onClick={() => onChange(option)}
         >
-          {option}
+          {optionLabel(option)}
         </button>
       ))}
     </div>
@@ -210,6 +238,7 @@ function Segmented<T extends string>({
 export function AdminLogPanel({
   endpoint = '/api/admin/logs',
   title = 'Logs',
+  hideTitle = false,
   showRuns = true,
   live = true,
   className,
@@ -227,6 +256,7 @@ export function AdminLogPanel({
   const [liveState, setLiveState] = useState<LiveState>(live ? 'connecting' : 'off');
   const [now, setNow] = useState(() => Date.now());
   const requestId = useRef(0);
+  const loadRef = useRef<() => Promise<void>>(() => Promise.resolve());
   const levelRef = useRef(level);
   const statusRef = useRef(status);
   levelRef.current = level;
@@ -273,6 +303,8 @@ export function AdminLogPanel({
     [activeTab, base, level, status],
   );
 
+  loadRef.current = () => load();
+
   useEffect(() => {
     void load();
   }, [load]);
@@ -289,9 +321,13 @@ export function AdminLogPanel({
     }
     const controller = new AbortController();
     let retry: number | undefined;
+    let wasLive = false;
 
     const handle = (name: string, data: string) => {
       if (name === 'ready') {
+        // Events that arrived while the stream was down are only available by reloading.
+        if (wasLive) void loadRef.current();
+        wasLive = true;
         setLiveState('live');
         return;
       }
@@ -311,14 +347,13 @@ export function AdminLogPanel({
     };
 
     const connect = async () => {
-      setLiveState('connecting');
       try {
         const res = await apiFetch(base + '/stream', {
           headers: { Accept: 'text/event-stream' },
           signal: controller.signal,
         });
         if (res.status === 401 || res.status === 403 || res.status === 404) {
-          setLiveState('unavailable');
+          setLiveState('offline');
           return;
         }
         if (!res.ok || !res.body) throw new Error('stream failed');
@@ -337,10 +372,11 @@ export function AdminLogPanel({
         if (controller.signal.aborted) return;
       }
       if (controller.signal.aborted) return;
-      setLiveState('connecting');
+      setLiveState(wasLive ? 'reconnecting' : 'offline');
       retry = window.setTimeout(() => void connect(), RETRY_MS);
     };
 
+    setLiveState('connecting');
     void connect();
     return () => {
       controller.abort();
@@ -357,9 +393,9 @@ export function AdminLogPanel({
   return (
     <section className={classes.join(' ')} aria-label={title}>
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-lg font-semibold">{title}</h2>
+        {hideTitle ? null : <h2 className="text-lg font-semibold">{title}</h2>}
         {showRuns ? (
-          <div className="tabs" role="tablist" aria-label={title}>
+          <div className="tabs" role="tablist" aria-label="Log type">
             {(['events', 'runs'] as const).map((value) => (
               <button
                 key={value}
@@ -379,8 +415,35 @@ export function AdminLogPanel({
         ) : null}
         <div className="ml-auto flex items-center gap-2">
           {liveState === 'live' ? (
-            <span className="text-xs text-[var(--color-success)]" title="Live updates">
+            <span
+              className="text-xs text-[var(--color-success)]"
+              role="status"
+              title="Live updates"
+            >
               ● Live
+            </span>
+          ) : null}
+          {liveState === 'connecting' ? (
+            <span className="text-muted text-xs" role="status">
+              Connecting…
+            </span>
+          ) : null}
+          {liveState === 'reconnecting' ? (
+            <span
+              className="text-xs text-[var(--color-warning)]"
+              role="status"
+              title="Live updates paused; trying to reconnect"
+            >
+              Reconnecting…
+            </span>
+          ) : null}
+          {liveState === 'offline' ? (
+            <span
+              className="text-muted text-xs"
+              role="status"
+              title="Live updates are unavailable. Use Refresh to reload."
+            >
+              Offline
             </span>
           ) : null}
           <button
@@ -400,6 +463,7 @@ export function AdminLogPanel({
             label="Level"
             value={level}
             options={['all', ...ADMIN_LOG_LEVELS] as const}
+            optionLabel={levelLabel}
             onChange={setLevel}
           />
         ) : (
@@ -407,6 +471,7 @@ export function AdminLogPanel({
             label="Status"
             value={status}
             options={['all', ...ADMIN_RUN_STATUSES] as const}
+            optionLabel={runStatusLabel}
             onChange={setStatus}
           />
         )}
@@ -415,10 +480,8 @@ export function AdminLogPanel({
           className="form-input min-w-0 flex-1 basis-48"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder={
-            activeTab === 'events' ? 'Filter summary, action, kind…' : 'Filter kind, error…'
-          }
-          aria-label="Filter logs"
+          placeholder={activeTab === 'events' ? 'Filter logs…' : 'Filter runs…'}
+          aria-label={activeTab === 'events' ? 'Filter logs' : 'Filter runs'}
           autoComplete="off"
         />
       </div>

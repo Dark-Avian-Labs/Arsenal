@@ -61,6 +61,40 @@ export function buildAdminLogUrl(
   return base + (base.includes('?') ? '&' : '?') + text;
 }
 
+const LEVEL_LABELS: Record<AdminLogLevelFilter, string> = {
+  all: 'All',
+  info: 'Info',
+  warn: 'Warning',
+  error: 'Error',
+};
+
+const RUN_STATUS_LABELS: Record<AdminLogRunStatusFilter, string> = {
+  all: 'All',
+  running: 'Running',
+  succeeded: 'Succeeded',
+  failed: 'Failed',
+};
+
+export function levelLabel(level: AdminLogLevelFilter): string {
+  return LEVEL_LABELS[level];
+}
+
+export function runStatusLabel(status: AdminLogRunStatusFilter): string {
+  return RUN_STATUS_LABELS[status];
+}
+
+/** Turns a dotted/underscored run kind like "catalog.boot_sync" into "Catalog boot sync". */
+export function humanizeRunKind(kind: string): string {
+  const words = kind
+    .replace(/([a-z\d])([A-Z])/g, '$1 $2')
+    .split(/[\s._:/-]+/)
+    .filter(Boolean)
+    .map((word) => word.toLowerCase());
+  if (words.length === 0) return kind;
+  const text = words.join(' ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** Keeps the first and last few characters of an actor hash. */
 export function truncateActor(actor: string | null | undefined, keep = 6): string {
   if (!actor) return '';
@@ -191,7 +225,10 @@ export interface SseMessage {
  * Parses complete SSE messages out of a buffer. Returns the messages and the unparsed remainder.
  * Comments (heartbeats) and retry hints are skipped.
  */
-export function parseSseBuffer(buffer: string): { messages: SseMessage[]; rest: string } {
+export function parseSseBuffer(buffer: string): {
+  messages: SseMessage[];
+  rest: string;
+} {
   const normalized = buffer.replace(/\r\n?/g, '\n');
   const blocks = normalized.split('\n\n');
   const rest = blocks.pop() ?? '';

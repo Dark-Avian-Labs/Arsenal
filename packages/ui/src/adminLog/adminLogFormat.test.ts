@@ -6,7 +6,10 @@ import {
   eventMatches,
   formatDuration,
   formatRelativeTime,
+  humanizeRunKind,
+  levelLabel,
   parseSseBuffer,
+  runStatusLabel,
   runMatches,
   truncateActor,
   upsertById,
@@ -47,9 +50,13 @@ const run: AdminLogRun = {
 
 describe('admin log helpers', () => {
   it('builds query strings without empty params', () => {
-    expect(buildAdminLogUrl('/api/admin/logs', { level: 'warn', cursor: null, limit: 50 })).toBe(
-      '/api/admin/logs?level=warn&limit=50',
-    );
+    expect(
+      buildAdminLogUrl('/api/admin/logs', {
+        level: 'warn',
+        cursor: null,
+        limit: 50,
+      }),
+    ).toBe('/api/admin/logs?level=warn&limit=50');
     expect(buildAdminLogUrl('/api/admin/logs/runs', {})).toBe('/api/admin/logs/runs');
   });
 
@@ -96,5 +103,22 @@ describe('admin log helpers', () => {
       { event: 'event', data: '{"id":1}' },
     ]);
     expect(rest).toBe('event: run\ndata: {"id"');
+  });
+});
+
+describe('admin log labels', () => {
+  it('humanizes run kinds', () => {
+    expect(humanizeRunKind('catalog.boot_sync')).toBe('Catalog boot sync');
+    expect(humanizeRunKind('warframe-sync')).toBe('Warframe sync');
+    expect(humanizeRunKind('importCatalog')).toBe('Import catalog');
+    expect(humanizeRunKind('sync')).toBe('Sync');
+    expect(humanizeRunKind('...')).toBe('...');
+  });
+
+  it('labels filters in plain words', () => {
+    expect(levelLabel('all')).toBe('All');
+    expect(levelLabel('warn')).toBe('Warning');
+    expect(runStatusLabel('succeeded')).toBe('Succeeded');
+    expect(runStatusLabel('failed')).toBe('Failed');
   });
 });

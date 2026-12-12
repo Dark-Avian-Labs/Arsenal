@@ -30,7 +30,6 @@ async function waitForSyncRun(pollUrl: string, signal: AbortSignal): Promise<Syn
 export function WarframeSyncAdminTool({ onSyncComplete }: WarframeSyncAdminToolProps) {
   const [runningSync, setRunningSync] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [lastReport, setLastReport] = useState<SyncResult | null>(null);
   const mountedRef = useRef(true);
   const syncAbortRef = useRef<AbortController | null>(null);
 
@@ -51,10 +50,6 @@ export function WarframeSyncAdminTool({ onSyncComplete }: WarframeSyncAdminToolP
         });
         if (!response.ok) return;
         const run = (await response.json().catch(() => null)) as SyncRunStatus | null;
-        if (run?.status === 'succeeded' && run.summary) {
-          setLastReport(run.summary);
-          return;
-        }
         if (typeof run?.id !== 'number' || (run.status !== 'pending' && run.status !== 'running')) {
           return;
         }
@@ -63,7 +58,6 @@ export function WarframeSyncAdminTool({ onSyncComplete }: WarframeSyncAdminToolP
           `/api/warframe/admin/sync/runs/${run.id}`,
           controller.signal,
         );
-        setLastReport(result);
         await onSyncComplete?.(result);
       } catch (err) {
         if (controller.signal.aborted) return;
@@ -106,7 +100,6 @@ export function WarframeSyncAdminTool({ onSyncComplete }: WarframeSyncAdminToolP
       }
 
       if (controller.signal.aborted || !mountedRef.current) return;
-      setLastReport(result);
       await onSyncComplete?.(result);
     } catch (err) {
       if (controller.signal.aborted || !mountedRef.current) return;
@@ -119,13 +112,13 @@ export function WarframeSyncAdminTool({ onSyncComplete }: WarframeSyncAdminToolP
   }, [onSyncComplete]);
 
   return (
-    <div className="glass-surface space-y-3 p-5">
+    <div className="glass-surface space-y-3 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">Sync worksheets from catalog</h2>
+          <h2 className="text-lg font-semibold">Sync worksheets</h2>
           <p className="text-muted mt-1 text-sm">
-            Reconcile Warframe worksheet rows and market links against warframe-catalog.db (after a
-            catalog import).
+            Update every user's Warframe worksheets and market links to match the latest catalog.
+            Run this after the catalog has refreshed.
           </p>
         </div>
         <button
@@ -142,20 +135,6 @@ export function WarframeSyncAdminTool({ onSyncComplete }: WarframeSyncAdminToolP
           {error}
         </p>
       ) : null}
-      {lastReport ? (
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-          <dt className="text-muted">Added</dt>
-          <dd className="font-mono tabular-nums">{lastReport.summary.added}</dd>
-          <dt className="text-muted">Deleted</dt>
-          <dd className="font-mono tabular-nums">{lastReport.summary.deleted}</dd>
-          <dt className="text-muted">Unavailable</dt>
-          <dd className="font-mono tabular-nums">{lastReport.summary.markedUnavailable}</dd>
-          <dt className="text-muted">Mismatched</dt>
-          <dd className="font-mono tabular-nums">{lastReport.summary.mismatched}</dd>
-        </dl>
-      ) : (
-        <p className="text-muted text-sm">No sync has been run this session yet.</p>
-      )}
     </div>
   );
 }

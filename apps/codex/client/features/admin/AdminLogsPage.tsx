@@ -17,11 +17,11 @@ export function AdminLogsPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <section className="glass-shell flex flex-wrap items-center gap-3 p-6">
         <h1 className="mr-auto text-2xl font-semibold">Admin</h1>
         <Link to={APP_PATHS.epic7Admin} className="btn btn-secondary btn-sm">
-          Epic7
+          Epic Seven
         </Link>
         <Link to={APP_PATHS.warframeAdmin} className="btn btn-secondary btn-sm">
           Warframe
