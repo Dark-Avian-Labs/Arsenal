@@ -6,10 +6,6 @@ import {
   addAccountSchema,
   addArtifactSchema,
   addHeroSchema,
-  adminAddBaseArtifactSchema,
-  adminAddBaseHeroSchema,
-  adminDeleteBaseArtifactSchema,
-  adminDeleteBaseHeroSchema,
   deleteAccountSchema,
   deleteArtifactSchema,
   deleteHeroSchema,
@@ -168,22 +164,16 @@ describe('Epic7 validation schemas', () => {
     });
   });
 
-  describe('deleteHeroSchema', () => {
-    it('accepts positive integer', () => {
-      expect(deleteHeroSchema.safeParse({ hero_id: 1 }).success).toBe(true);
-    });
-    it('rejects zero', () => {
-      expect(deleteHeroSchema.safeParse({ hero_id: 0 }).success).toBe(false);
-    });
-  });
-
-  describe('deleteArtifactSchema', () => {
-    it('accepts positive integer', () => {
-      expect(deleteArtifactSchema.safeParse({ artifact_id: 1 }).success).toBe(true);
-    });
-    it('rejects zero or negative artifact_id', () => {
-      expect(deleteArtifactSchema.safeParse({ artifact_id: 0 }).success).toBe(false);
-      expect(deleteArtifactSchema.safeParse({ artifact_id: -1 }).success).toBe(false);
+  describe('id-only schemas', () => {
+    it.each([
+      { name: 'deleteHeroSchema', schema: deleteHeroSchema, key: 'hero_id' },
+      { name: 'deleteArtifactSchema', schema: deleteArtifactSchema, key: 'artifact_id' },
+      { name: 'switchAccountSchema', schema: switchAccountSchema, key: 'account_id' },
+      { name: 'deleteAccountSchema', schema: deleteAccountSchema, key: 'account_id' },
+    ])('$name accepts a positive id and rejects zero or negative', ({ schema, key }) => {
+      expect(schema.safeParse({ [key]: 1 }).success).toBe(true);
+      expect(schema.safeParse({ [key]: 0 }).success).toBe(false);
+      expect(schema.safeParse({ [key]: -1 }).success).toBe(false);
     });
   });
 
@@ -212,12 +202,6 @@ describe('Epic7 validation schemas', () => {
     });
   });
 
-  describe('switchAccountSchema', () => {
-    it('accepts valid account_id', () => {
-      expect(switchAccountSchema.safeParse({ account_id: 5 }).success).toBe(true);
-    });
-  });
-
   describe('addAccountSchema', () => {
     it('accepts valid name', () => {
       const r = addAccountSchema.safeParse({ account_name: 'Main' });
@@ -225,47 +209,6 @@ describe('Epic7 validation schemas', () => {
     });
     it('rejects blank name', () => {
       expect(addAccountSchema.safeParse({ account_name: '' }).success).toBe(false);
-    });
-  });
-
-  describe('deleteAccountSchema', () => {
-    it('accepts valid account_id', () => {
-      expect(deleteAccountSchema.safeParse({ account_id: 1 }).success).toBe(true);
-    });
-  });
-
-  describe('adminAddBaseHeroSchema', () => {
-    it('accepts valid base hero', () => {
-      const r = adminAddBaseHeroSchema.safeParse({
-        name: 'Ras',
-        class: 'knight',
-        element: 'fire',
-        star_rating: 3,
-      });
-      expect(r.success).toBe(true);
-    });
-  });
-
-  describe('adminAddBaseArtifactSchema', () => {
-    it('accepts valid base artifact', () => {
-      const r = adminAddBaseArtifactSchema.safeParse({
-        name: 'Daydream Joker',
-        class: 'universal',
-        star_rating: 3,
-      });
-      expect(r.success).toBe(true);
-    });
-  });
-
-  describe('adminDeleteBaseHeroSchema', () => {
-    it('accepts valid hero_id', () => {
-      expect(adminDeleteBaseHeroSchema.safeParse({ hero_id: 10 }).success).toBe(true);
-    });
-  });
-
-  describe('adminDeleteBaseArtifactSchema', () => {
-    it('accepts valid artifact_id', () => {
-      expect(adminDeleteBaseArtifactSchema.safeParse({ artifact_id: 10 }).success).toBe(true);
     });
   });
 

@@ -2,117 +2,114 @@ import { describe, it, expect } from 'vitest';
 
 import { calculateEffectiveDrain, calculateTotalCapacity, polarityMatchForUi } from '../drain';
 
+type DrainArgs = Parameters<typeof calculateEffectiveDrain>;
+
 describe('calculateEffectiveDrain', () => {
-  describe('general slots', () => {
-    it('returns base drain + rank with no polarity', () => {
-      expect(calculateEffectiveDrain(4, 5, 5, undefined, 'AP_ATTACK', 'general')).toBe(9);
-    });
-
-    it('halves drain (rounded up) when polarity matches', () => {
-      expect(calculateEffectiveDrain(4, 5, 5, 'AP_ATTACK', 'AP_ATTACK', 'general')).toBe(5);
-      expect(calculateEffectiveDrain(6, 0, 5, 'AP_ATTACK', 'AP_ATTACK', 'general')).toBe(3);
-    });
-
-    it('increases drain by 25% when polarity mismatches', () => {
-      expect(calculateEffectiveDrain(4, 5, 5, 'AP_DEFENSE', 'AP_ATTACK', 'general')).toBe(11);
-    });
-
-    it('handles zero rank', () => {
-      expect(calculateEffectiveDrain(7, 0, 5, undefined, undefined, 'general')).toBe(7);
-    });
-
-    it('treats Riven base_drain as max-rank total (linear scale by rank)', () => {
-      expect(calculateEffectiveDrain(18, 8, 8, undefined, 'AP_ATTACK', 'general', true)).toBe(18);
-      expect(calculateEffectiveDrain(18, 0, 8, undefined, 'AP_ATTACK', 'general', true)).toBe(2);
-      expect(calculateEffectiveDrain(18, 4, 8, 'AP_ATTACK', 'AP_ATTACK', 'general', true)).toBe(5);
-    });
-  });
-
-  describe('aura slots (capacity slots)', () => {
-    it('returns negative drain (adds capacity) with no polarity', () => {
-      expect(calculateEffectiveDrain(-7, 0, 5, undefined, 'AP_ATTACK', 'aura')).toBe(-7);
-    });
-
-    it('doubles capacity bonus when polarity matches', () => {
-      expect(calculateEffectiveDrain(-7, 0, 5, 'AP_ATTACK', 'AP_ATTACK', 'aura')).toBe(-14);
-    });
-
-    it('reduces capacity bonus by 25% when polarity mismatches', () => {
-      expect(calculateEffectiveDrain(-7, 0, 5, 'AP_DEFENSE', 'AP_ATTACK', 'aura')).toBe(-5);
-    });
-
-    it('increases capacity magnitude with rank', () => {
-      expect(calculateEffectiveDrain(-7, 5, 5, undefined, 'AP_ATTACK', 'aura')).toBe(-12);
-    });
-
-    it('doubles increased capacity when polarity matches at max rank', () => {
-      expect(calculateEffectiveDrain(-7, 5, 5, 'AP_ATTACK', 'AP_ATTACK', 'aura')).toBe(-24);
-    });
-  });
-
-  describe('stance slots (capacity slots)', () => {
-    it('adds capacity like aura', () => {
-      expect(calculateEffectiveDrain(-5, 0, 3, 'AP_ATTACK', 'AP_ATTACK', 'stance')).toBe(-10);
-    });
-  });
-
-  describe('universal polarity (AP_ANY)', () => {
-    it('halves drain when slot is universal and mod is regular', () => {
-      expect(calculateEffectiveDrain(4, 5, 5, 'AP_ANY', 'AP_ATTACK', 'general')).toBe(5);
-    });
-
-    it('halves drain when mod is universal and slot is regular', () => {
-      expect(calculateEffectiveDrain(4, 5, 5, 'AP_DEFENSE', 'AP_ANY', 'general')).toBe(5);
-    });
-
-    it('halves drain when both are universal', () => {
-      expect(calculateEffectiveDrain(4, 5, 5, 'AP_ANY', 'AP_ANY', 'general')).toBe(5);
-    });
-
-    it('doubles aura capacity when slot is universal', () => {
-      expect(calculateEffectiveDrain(-7, 0, 5, 'AP_ANY', 'AP_ATTACK', 'aura')).toBe(-14);
-    });
-
-    it('returns neutral drain for universal slot + umbra mod (no bonus, no penalty)', () => {
-      expect(calculateEffectiveDrain(4, 5, 5, 'AP_ANY', 'AP_UMBRA', 'general')).toBe(9);
-    });
-
-    it('returns neutral drain for umbra slot + universal mod', () => {
-      expect(calculateEffectiveDrain(4, 5, 5, 'AP_UMBRA', 'AP_ANY', 'general')).toBe(9);
-    });
-
-    it('returns neutral aura capacity for universal slot + umbra mod', () => {
-      expect(calculateEffectiveDrain(-7, 0, 5, 'AP_ANY', 'AP_UMBRA', 'aura')).toBe(-7);
-    });
+  it.each<{ label: string; args: DrainArgs; expected: number }>([
+    {
+      label: 'general: base drain + rank with no polarity',
+      args: [4, 5, 5, undefined, 'AP_ATTACK', 'general'],
+      expected: 9,
+    },
+    {
+      label: 'general: matching polarity halves drain (rounded up)',
+      args: [4, 5, 5, 'AP_ATTACK', 'AP_ATTACK', 'general'],
+      expected: 5,
+    },
+    {
+      label: 'general: matching polarity at rank 0',
+      args: [6, 0, 5, 'AP_ATTACK', 'AP_ATTACK', 'general'],
+      expected: 3,
+    },
+    {
+      label: 'general: mismatched polarity adds 25%',
+      args: [4, 5, 5, 'AP_DEFENSE', 'AP_ATTACK', 'general'],
+      expected: 11,
+    },
+    { label: 'general: zero rank without polarities', args: [7, 0, 5, undefined, undefined, 'general'], expected: 7 },
+    {
+      label: 'riven: base_drain is the max-rank total',
+      args: [18, 8, 8, undefined, 'AP_ATTACK', 'general', true],
+      expected: 18,
+    },
+    {
+      label: 'riven: scales linearly down to rank 0',
+      args: [18, 0, 8, undefined, 'AP_ATTACK', 'general', true],
+      expected: 2,
+    },
+    {
+      label: 'riven: matching polarity at mid rank',
+      args: [18, 4, 8, 'AP_ATTACK', 'AP_ATTACK', 'general', true],
+      expected: 5,
+    },
+    {
+      label: 'aura: negative drain adds capacity with no polarity',
+      args: [-7, 0, 5, undefined, 'AP_ATTACK', 'aura'],
+      expected: -7,
+    },
+    {
+      label: 'aura: matching polarity doubles the bonus',
+      args: [-7, 0, 5, 'AP_ATTACK', 'AP_ATTACK', 'aura'],
+      expected: -14,
+    },
+    {
+      label: 'aura: mismatched polarity cuts the bonus by 25%',
+      args: [-7, 0, 5, 'AP_DEFENSE', 'AP_ATTACK', 'aura'],
+      expected: -5,
+    },
+    { label: 'aura: rank increases the bonus', args: [-7, 5, 5, undefined, 'AP_ATTACK', 'aura'], expected: -12 },
+    {
+      label: 'aura: matching polarity doubles the max-rank bonus',
+      args: [-7, 5, 5, 'AP_ATTACK', 'AP_ATTACK', 'aura'],
+      expected: -24,
+    },
+    {
+      label: 'stance: adds capacity like an aura',
+      args: [-5, 0, 3, 'AP_ATTACK', 'AP_ATTACK', 'stance'],
+      expected: -10,
+    },
+    {
+      label: 'universal slot + regular mod halves drain',
+      args: [4, 5, 5, 'AP_ANY', 'AP_ATTACK', 'general'],
+      expected: 5,
+    },
+    {
+      label: 'regular slot + universal mod halves drain',
+      args: [4, 5, 5, 'AP_DEFENSE', 'AP_ANY', 'general'],
+      expected: 5,
+    },
+    {
+      label: 'universal slot + universal mod halves drain',
+      args: [4, 5, 5, 'AP_ANY', 'AP_ANY', 'general'],
+      expected: 5,
+    },
+    { label: 'universal aura slot doubles the bonus', args: [-7, 0, 5, 'AP_ANY', 'AP_ATTACK', 'aura'], expected: -14 },
+    { label: 'universal slot + Umbra mod is neutral', args: [4, 5, 5, 'AP_ANY', 'AP_UMBRA', 'general'], expected: 9 },
+    { label: 'Umbra slot + universal mod is neutral', args: [4, 5, 5, 'AP_UMBRA', 'AP_ANY', 'general'], expected: 9 },
+    {
+      label: 'universal aura slot + Umbra mod is neutral',
+      args: [-7, 0, 5, 'AP_ANY', 'AP_UMBRA', 'aura'],
+      expected: -7,
+    },
+  ])('$label', ({ args, expected }) => {
+    expect(calculateEffectiveDrain(...args)).toBe(expected);
   });
 });
 
 describe('polarityMatchForUi', () => {
-  it('returns undefined when slot or mod polarity is missing', () => {
-    expect(polarityMatchForUi(undefined, 'AP_ATTACK')).toBeUndefined();
-    expect(polarityMatchForUi('AP_ANY', undefined)).toBeUndefined();
-  });
-
-  it('returns match when slot and mod share the same regular (non-universal, non-Umbra) polarity', () => {
-    expect(polarityMatchForUi('AP_ATTACK', 'AP_ATTACK')).toBe('match');
-    expect(polarityMatchForUi('AP_DEFENSE', 'AP_DEFENSE')).toBe('match');
-  });
-
-  it('returns match for universal slot with non-Umbra mod (same as drain)', () => {
-    expect(polarityMatchForUi('AP_ANY', 'AP_ATTACK')).toBe('match');
-  });
-
-  it('returns match for regular slot with universal mod', () => {
-    expect(polarityMatchForUi('AP_DEFENSE', 'AP_ANY')).toBe('match');
-  });
-
-  it('returns mismatch for incompatible regular polarities', () => {
-    expect(polarityMatchForUi('AP_DEFENSE', 'AP_ATTACK')).toBe('mismatch');
-  });
-
-  it('returns undefined for universal + Umbra (neutral drain, default card styling)', () => {
-    expect(polarityMatchForUi('AP_ANY', 'AP_UMBRA')).toBeUndefined();
-    expect(polarityMatchForUi('AP_UMBRA', 'AP_ANY')).toBeUndefined();
+  type MatchArgs = Parameters<typeof polarityMatchForUi>;
+  it.each<{ args: MatchArgs; expected: ReturnType<typeof polarityMatchForUi> }>([
+    { args: [undefined, 'AP_ATTACK'], expected: undefined },
+    { args: ['AP_ANY', undefined], expected: undefined },
+    { args: ['AP_ATTACK', 'AP_ATTACK'], expected: 'match' },
+    { args: ['AP_DEFENSE', 'AP_DEFENSE'], expected: 'match' },
+    { args: ['AP_ANY', 'AP_ATTACK'], expected: 'match' },
+    { args: ['AP_DEFENSE', 'AP_ANY'], expected: 'match' },
+    { args: ['AP_DEFENSE', 'AP_ATTACK'], expected: 'mismatch' },
+    { args: ['AP_ANY', 'AP_UMBRA'], expected: undefined },
+    { args: ['AP_UMBRA', 'AP_ANY'], expected: undefined },
+  ])('slot $args.0 + mod $args.1 -> $expected', ({ args, expected }) => {
+    expect(polarityMatchForUi(...args)).toBe(expected);
   });
 });
 
