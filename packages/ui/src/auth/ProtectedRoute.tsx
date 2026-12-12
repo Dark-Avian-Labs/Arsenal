@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 
+import { useUiTranslation } from '../i18n/instance';
 import { useAppShell } from '../shell/appShell';
 import { AccountRequired } from './AccountRequired';
 import { useAuth } from './AuthContext';
@@ -12,6 +13,7 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, requireAdmin = false }: ProtectedRouteProps) {
+  const { t } = useUiTranslation();
   const { paths } = useAppShell();
   const { auth, refresh } = useAuth();
   const location = useLocation();
@@ -21,19 +23,17 @@ export function ProtectedRoute({ children, requireAdmin = false }: ProtectedRout
   if (auth.status === 'loading') {
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
-        <p className="text-muted text-sm">Checking session…</p>
+        <p className="text-muted text-sm">{t('auth.checkingSession')}</p>
       </div>
     );
   }
   if (auth.status === 'error') {
     return (
       <div className="glass-panel mx-auto mt-16 max-w-md p-8 text-center" role="alert">
-        <h1 className="text-lg font-semibold">Could not verify your session</h1>
-        <p className="text-muted mt-2 text-sm">
-          The server did not answer. Retry, or sign in again if this keeps happening.
-        </p>
+        <h1 className="text-lg font-semibold">{t('auth.sessionErrorTitle')}</h1>
+        <p className="text-muted mt-2 text-sm">{t('auth.sessionErrorBody')}</p>
         <button type="button" className="btn btn-accent mt-4" onClick={() => void refresh()}>
-          Retry
+          {t('common.retry')}
         </button>
       </div>
     );
@@ -44,10 +44,10 @@ export function ProtectedRoute({ children, requireAdmin = false }: ProtectedRout
   if (requireAdmin && auth.isAdmin !== true) {
     return (
       <div className="glass-panel mx-auto mt-16 max-w-md p-8 text-center" role="alert">
-        <h1 className="text-lg font-semibold">Admin access required</h1>
-        <p className="text-muted mt-2 text-sm">Your account cannot open this page.</p>
+        <h1 className="text-lg font-semibold">{t('auth.adminRequiredTitle')}</h1>
+        <p className="text-muted mt-2 text-sm">{t('auth.adminRequiredBody')}</p>
         <Link to={paths.home} className="btn btn-secondary mt-4 inline-flex">
-          Go home
+          {t('common.goHome')}
         </Link>
       </div>
     );

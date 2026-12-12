@@ -1,3 +1,6 @@
+import { getLocale, i18n } from '../i18n/instance';
+import type { Locale } from '../i18n/locale';
+
 export const ADMIN_LOG_LEVELS = ['info', 'warn', 'error'] as const;
 export type AdminLogLevel = (typeof ADMIN_LOG_LEVELS)[number];
 export type AdminLogLevelFilter = 'all' | AdminLogLevel;
@@ -61,30 +64,26 @@ export function buildAdminLogUrl(
   return base + (base.includes('?') ? '&' : '?') + text;
 }
 
-const LEVEL_LABELS: Record<AdminLogLevelFilter, string> = {
-  all: 'All',
-  info: 'Info',
-  warn: 'Warning',
-  error: 'Error',
-};
-
-const RUN_STATUS_LABELS: Record<AdminLogRunStatusFilter, string> = {
-  all: 'All',
-  running: 'Running',
-  succeeded: 'Succeeded',
-  failed: 'Failed',
-};
-
-export function levelLabel(level: AdminLogLevelFilter): string {
-  return LEVEL_LABELS[level];
+export function levelLabel(level: AdminLogLevelFilter, locale: Locale = getLocale()): string {
+  return i18n.t('ui:adminLog.levels.' + level, { lng: locale });
 }
 
-export function runStatusLabel(status: AdminLogRunStatusFilter): string {
-  return RUN_STATUS_LABELS[status];
+export function runStatusLabel(
+  status: AdminLogRunStatusFilter,
+  locale: Locale = getLocale(),
+): string {
+  return i18n.t('ui:adminLog.statuses.' + status, { lng: locale });
 }
 
 /** Turns a dotted/underscored run kind like "catalog.boot_sync" into "Catalog boot sync". */
-export function humanizeRunKind(kind: string): string {
+export function humanizeRunKind(kind: string, locale: Locale = getLocale()): string {
+  const fallback = humanizeRunKindWords(kind);
+  const key = kind.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  if (!key) return fallback;
+  return i18n.t('ui:adminLog.runKind.' + key, { lng: locale, defaultValue: fallback });
+}
+
+function humanizeRunKindWords(kind: string): string {
   const words = kind
     .replace(/([a-z\d])([A-Z])/g, '$1 $2')
     .split(/[\s._:/-]+/)
@@ -115,12 +114,16 @@ const RELATIVE_UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
   ['minute', 60],
 ];
 
-export function formatRelativeTime(ts: string, now: number = Date.now()): string {
+export function formatRelativeTime(
+  ts: string,
+  now: number = Date.now(),
+  locale: Locale = getLocale(),
+): string {
   const time = Date.parse(ts);
   if (Number.isNaN(time)) return '';
   const seconds = Math.round((time - now) / 1000);
-  if (Math.abs(seconds) < 45) return 'just now';
-  const format = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+  if (Math.abs(seconds) < 45) return i18n.t('ui:adminLog.justNow', { lng: locale });
+  const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
   for (const [unit, size] of RELATIVE_UNITS) {
     if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);
   }

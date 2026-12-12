@@ -1,0 +1,132 @@
+{
+  "common": {
+    "loading": "Loading…",
+    "retry": "Retry",
+    "reload": "Reload",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "dismiss": "Dismiss",
+    "goHome": "Go home",
+    "select": "Select…"
+  },
+  "layout": {
+    "skipToContent": "Skip to main content",
+    "brandAlt": "Dark Avian Labs feather mark",
+    "clientVersion": "Client {{version}}",
+    "switchToLight": "Switch to light mode",
+    "switchToDark": "Switch to dark mode",
+    "userMenu": "Open user menu",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "profile": "Profile",
+    "admin": "Admin",
+    "legal": "Legal"
+  },
+  "search": {
+    "label": "Search",
+    "clear": "Clear search",
+    "results": "Search results",
+    "noMatches": "No matches",
+    "pages": {
+      "home": "Home",
+      "homeHint": "Landing page",
+      "signIn": "Sign in",
+      "signInHint": "Account sign-in",
+      "signUp": "Sign up",
+      "signUpHint": "Create an account"
+    }
+  },
+  "appNav": {
+    "label": "Dark Avian Labs apps",
+    "open": "Open Dark Avian Labs apps",
+    "close": "Close Dark Avian Labs apps"
+  },
+  "locale": {
+    "label": "Language"
+  },
+  "theme": {
+    "uiStyle": "UI style",
+    "styles": {
+      "ink": "Ink",
+      "acrylic": "Acrylic"
+    }
+  },
+  "staleUpdate": {
+    "refresh": "Refresh",
+    "message": "New version available"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "We could not find the page you were looking for."
+  },
+  "auth": {
+    "signInToUse": "Sign in to use {{appName}}",
+    "accountRequired": "A Dark Avian Labs account is required for this page.",
+    "createAccount": "Create account",
+    "signIn": "Sign in",
+    "checkingSession": "Checking session…",
+    "sessionErrorTitle": "Could not verify your session",
+    "sessionErrorBody": "The server did not answer. Retry, or sign in again if this keeps happening.",
+    "adminRequiredTitle": "Admin access required",
+    "adminRequiredBody": "Your account cannot open this page.",
+    "signInSubtitle": "Access your {{appName}} account.",
+    "signUpSubtitle": "Join {{appName}}."
+  },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "hint": "Reload the page. If this keeps happening, sign out and back in.",
+    "chunk": "This page failed to load. The app may have updated."
+  },
+  "errors": {
+    "generic": "Something went wrong. Try again.",
+    "offline": "You're offline. Check your connection and try again.",
+    "timeout": "The server took too long to answer. Try again."
+  },
+  "adminLog": {
+    "title": "Logs",
+    "logType": "Log type",
+    "tabs": {
+      "events": "Events",
+      "runs": "Runs"
+    },
+    "live": "Live",
+    "liveTitle": "Live updates",
+    "connecting": "Connecting…",
+    "reconnecting": "Reconnecting…",
+    "reconnectingTitle": "Live updates paused; trying to reconnect",
+    "offline": "Offline",
+    "offlineTitle": "Live updates are unavailable. Use Refresh to reload.",
+    "refresh": "Refresh",
+    "level": "Level",
+    "status": "Status",
+    "levels": {
+      "all": "All",
+      "info": "Info",
+      "warn": "Warning",
+      "error": "Error"
+    },
+    "statuses": {
+      "all": "All",
+      "running": "Running",
+      "succeeded": "Succeeded",
+      "failed": "Failed"
+    },
+    "filterLogs": "Filter logs",
+    "filterRuns": "Filter runs",
+    "emptyEvents": "No events yet.",
+    "emptyRuns": "No runs yet.",
+    "noEvents": "No events.",
+    "loadMore": "Load more",
+    "loadFailed": "Could not load logs",
+    "details": "Details",
+    "event": "Event",
+    "actor": "Actor",
+    "run": "Run",
+    "kind": "Kind",
+    "startedBy": "Started by",
+    "occurrences_one": "{{count}} occurrence",
+    "occurrences_other": "{{count}} occurrences",
+    "justNow": "just now",
+    "runKind": {}
+  }
+}

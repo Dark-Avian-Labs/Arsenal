@@ -1,3 +1,4 @@
+import { useUiTranslation } from '../i18n/instance';
 import { Modal } from './Modal';
 
 interface ConfirmModalProps {
@@ -13,10 +14,11 @@ export function ConfirmModal({
   open,
   title,
   message,
-  confirmLabel = 'Confirm',
+  confirmLabel,
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
+  const { t } = useUiTranslation();
   return (
     <Modal
       open={open}
@@ -28,10 +30,10 @@ export function ConfirmModal({
       <p className="text-muted text-sm">{message}</p>
       <div className="modal-actions">
         <button type="button" className="btn btn-cancel" onClick={onCancel}>
-          Cancel
+          {t('common.cancel')}
         </button>
         <button type="button" className="btn btn-danger" onClick={onConfirm}>
-          {confirmLabel}
+          {confirmLabel ?? t('common.confirm')}
         </button>
       </div>
     </Modal>

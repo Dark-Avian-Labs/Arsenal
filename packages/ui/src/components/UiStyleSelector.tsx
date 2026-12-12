@@ -1,12 +1,14 @@
+import { useUiTranslation } from '../i18n/instance';
 import { UI_STYLES, UI_STYLE_LABELS, useTheme } from '../theme/ThemeContext';
 import { SelectDropdown } from './SelectDropdown';
 
 export function UiStyleSelector() {
+  const { t } = useUiTranslation();
   const { uiStyle, setUiStyle } = useTheme();
 
   const options = UI_STYLES.map((style) => ({
     value: style,
-    label: UI_STYLE_LABELS[style],
+    label: t('theme.styles.' + style, { defaultValue: UI_STYLE_LABELS[style] }),
   }));
 
   return (
@@ -16,7 +18,7 @@ export function UiStyleSelector() {
       onClick={(event) => event.stopPropagation()}
     >
       <span className="user-menu-appearance-label" id="ui-style-select-label">
-        UI style
+        {t('theme.uiStyle')}
       </span>
       <SelectDropdown
         id="ui-style-select"
@@ -26,7 +28,7 @@ export function UiStyleSelector() {
           const style = UI_STYLES.find((candidate) => candidate === value);
           if (style) setUiStyle(style);
         }}
-        buttonAriaLabel="UI style"
+        buttonAriaLabel={t('theme.uiStyle')}
       />
     </div>
   );

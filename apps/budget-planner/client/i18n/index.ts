@@ -1,22 +1,9 @@
-import i18n from 'i18next';
-import { initReactI18next } from 'react-i18next';
+import { initAppI18n } from '@dark-avian-labs/ui';
 
-import { resolveInitialLocale } from '../lib/locale';
 import de from './locales/de.json';
 import en from './locales/en.json';
 
-const initialLocale = resolveInitialLocale();
-
-void i18n.use(initReactI18next).init({
-  resources: {
-    en: { translation: en },
-    de: { translation: de },
-  },
-  lng: initialLocale,
-  fallbackLng: 'en',
-  interpolation: { escapeValue: false },
-});
-
-if (typeof document !== 'undefined') {
-  document.documentElement.lang = initialLocale;
-}
+// Budget Planner strings live in the default "translation" namespace; shared chrome comes from
+// "ui". English is the fallback for anything without a German translation. The saved language
+// moves from the old "budgetplanner.locale" key to the shared "dal.locale" automatically.
+initAppI18n({ resources: { en, de } });

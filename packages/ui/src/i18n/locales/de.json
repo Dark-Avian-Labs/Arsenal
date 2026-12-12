@@ -1,0 +1,141 @@
+{
+  "common": {
+    "loading": "Laden…",
+    "retry": "Erneut versuchen",
+    "reload": "Neu laden",
+    "cancel": "Abbrechen",
+    "confirm": "Bestätigen",
+    "dismiss": "Schließen",
+    "goHome": "Zur Startseite",
+    "select": "Auswählen…"
+  },
+  "layout": {
+    "skipToContent": "Zum Hauptinhalt springen",
+    "brandAlt": "Feder-Logo von Dark Avian Labs",
+    "clientVersion": "Client {{version}}",
+    "switchToLight": "Zum hellen Modus wechseln",
+    "switchToDark": "Zum dunklen Modus wechseln",
+    "userMenu": "Benutzermenü öffnen",
+    "signIn": "Anmelden",
+    "signOut": "Abmelden",
+    "profile": "Profil",
+    "admin": "Admin",
+    "legal": "Rechtliches"
+  },
+  "search": {
+    "label": "Suche",
+    "clear": "Suche leeren",
+    "results": "Suchergebnisse",
+    "noMatches": "Keine Treffer",
+    "pages": {
+      "home": "Startseite",
+      "homeHint": "Startseite der App",
+      "signIn": "Anmelden",
+      "signInHint": "Beim Konto anmelden",
+      "signUp": "Registrieren",
+      "signUpHint": "Konto erstellen"
+    }
+  },
+  "appNav": {
+    "label": "Dark Avian Labs Apps",
+    "open": "Dark Avian Labs Apps öffnen",
+    "close": "Dark Avian Labs Apps schließen"
+  },
+  "locale": {
+    "label": "Sprache"
+  },
+  "theme": {
+    "uiStyle": "UI-Stil",
+    "styles": {
+      "ink": "Tinte",
+      "acrylic": "Acryl"
+    }
+  },
+  "staleUpdate": {
+    "refresh": "Aktualisieren",
+    "message": "Neue Version verfügbar"
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "body": "Wir konnten die gesuchte Seite nicht finden."
+  },
+  "auth": {
+    "signInToUse": "Melde dich an, um {{appName}} zu nutzen",
+    "accountRequired": "Für diese Seite brauchst du ein Dark Avian Labs Konto.",
+    "createAccount": "Konto erstellen",
+    "signIn": "Anmelden",
+    "checkingSession": "Sitzung wird geprüft…",
+    "sessionErrorTitle": "Sitzung konnte nicht geprüft werden",
+    "sessionErrorBody": "Der Server hat nicht geantwortet. Versuch es erneut oder melde dich neu an, wenn das öfter passiert.",
+    "adminRequiredTitle": "Admin-Zugriff erforderlich",
+    "adminRequiredBody": "Mit deinem Konto kannst du diese Seite nicht öffnen.",
+    "signInSubtitle": "Melde dich bei deinem {{appName}} Konto an.",
+    "signUpSubtitle": "Registriere dich bei {{appName}}."
+  },
+  "errorBoundary": {
+    "title": "Etwas ist schiefgelaufen",
+    "hint": "Lade die Seite neu. Wenn es bleibt, melde dich ab und wieder an.",
+    "chunk": "Diese Seite konnte nicht geladen werden. Vermutlich wurde die App aktualisiert."
+  },
+  "errors": {
+    "generic": "Etwas ist schiefgelaufen. Versuch es erneut.",
+    "offline": "Du bist offline. Verbindung prüfen und erneut versuchen.",
+    "timeout": "Der Server hat zu lange gebraucht. Versuch es erneut."
+  },
+  "adminLog": {
+    "title": "Protokolle",
+    "logType": "Protokolltyp",
+    "tabs": {
+      "events": "Ereignisse",
+      "runs": "Läufe"
+    },
+    "live": "Live",
+    "liveTitle": "Live-Updates",
+    "connecting": "Verbinde…",
+    "reconnecting": "Verbinde neu…",
+    "reconnectingTitle": "Live-Updates pausiert, neue Verbindung wird versucht",
+    "offline": "Offline",
+    "offlineTitle": "Live-Updates sind nicht verfügbar. Lade mit Aktualisieren neu.",
+    "refresh": "Aktualisieren",
+    "level": "Stufe",
+    "status": "Status",
+    "levels": {
+      "all": "Alle",
+      "info": "Info",
+      "warn": "Warnung",
+      "error": "Fehler"
+    },
+    "statuses": {
+      "all": "Alle",
+      "running": "Läuft",
+      "succeeded": "Erfolgreich",
+      "failed": "Fehlgeschlagen"
+    },
+    "filterLogs": "Protokolle filtern",
+    "filterRuns": "Läufe filtern",
+    "emptyEvents": "Noch keine Ereignisse.",
+    "emptyRuns": "Noch keine Läufe.",
+    "noEvents": "Keine Ereignisse.",
+    "loadMore": "Mehr laden",
+    "loadFailed": "Protokolle konnten nicht geladen werden",
+    "details": "Details",
+    "event": "Ereignis",
+    "actor": "Auslöser",
+    "run": "Lauf",
+    "kind": "Art",
+    "startedBy": "Gestartet von",
+    "occurrences_one": "{{count}} Vorkommen",
+    "occurrences_other": "{{count}} Vorkommen",
+    "justNow": "gerade eben",
+    "runKind": {
+      "catalog_boot_sync": "Katalog-Sync beim Start",
+      "catalog_manual_import": "Manueller Katalogimport",
+      "catalog_sync": "Katalog-Sync",
+      "warframe_sync": "Warframe-Sync",
+      "wor_sync": "Watcher of Realms Sync",
+      "epic7_sync": "Epic Seven Sync",
+      "sync": "Synchronisierung",
+      "import": "Import"
+    }
+  }
+}
