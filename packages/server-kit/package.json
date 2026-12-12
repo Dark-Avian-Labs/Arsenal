@@ -36,6 +36,8 @@
     "@dark-avian-labs/config": "workspace:*",
     "@types/express": "catalog:",
     "@types/node": "catalog:",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }
