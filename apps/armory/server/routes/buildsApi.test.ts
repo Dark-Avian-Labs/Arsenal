@@ -1,6 +1,6 @@
 import { openMemorySqlite, type SqliteDatabase } from '@dark-avian-labs/server-kit';
+import { stubClerkTestEnv, testRouteApp, withTestAuth } from '@dark-avian-labs/server-kit/testing';
 import { createWarframeCatalogSchema } from '@dark-avian-labs/warframe-catalog/server';
-import express from 'express';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,31 +9,10 @@ import { createMemoryUserDb, insertTestBuild, insertTestLoadout, linkLoadoutBuil
 import { MAX_BUILDS_PER_USER, MAX_NAME_LENGTH } from './apiShared.ts';
 import { minimalModConfig } from './modConfigValidation.ts';
 
-const authState = vi.hoisted(() => ({
-  userId: null as string | null,
-  isArmoryAdmin: false,
-}));
-
 const dbState = vi.hoisted(() => ({
   catalogDb: null as SqliteDatabase | null,
   db: null as SqliteDatabase | null,
 }));
-
-vi.mock('../auth/clerkUser.ts', () => ({
-  getClerkUserId: () => authState.userId,
-}));
-
-vi.mock('../auth/middleware.ts', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../auth/middleware.ts')>();
-  return {
-    ...actual,
-    getClerkAuthState: () => ({
-      authenticated: Boolean(authState.userId),
-      userId: authState.userId,
-      isArmoryAdmin: authState.isArmoryAdmin,
-    }),
-  };
-});
 
 vi.mock('../auth/armoryUsers.ts', () => ({
   DELETED_USER_LABEL: 'Deleted User',
@@ -56,17 +35,23 @@ vi.mock('../db/connection.ts', () => ({
 
 import { apiRouter } from './api.ts';
 
+const auth = withTestAuth();
+
+beforeEach(() => {
+  stubClerkTestEnv();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 function createTestApp() {
-  const app = express();
-  app.use(express.json());
-  app.use('/api', apiRouter);
-  return app;
+  return testRouteApp({ auth, routes: { '/api': apiRouter } });
 }
 
 describe('builds API routes', () => {
   beforeEach(() => {
-    authState.userId = null;
-    authState.isArmoryAdmin = false;
+    auth.signOut();
     dbState.catalogDb?.close();
     dbState.db?.close();
     dbState.catalogDb = openMemorySqlite();
@@ -93,7 +78,7 @@ describe('builds API routes', () => {
   });
 
   it('returns 400 for invalid mod_config', async () => {
-    authState.userId = 'user_owner';
+    auth.signIn('user_owner');
     const res = await request(createTestApp())
       .post('/api/builds')
       .send({
@@ -107,7 +92,7 @@ describe('builds API routes', () => {
   });
 
   it('creates a build with valid payload', async () => {
-    authState.userId = 'user_owner';
+    auth.signIn('user_owner');
     const res = await request(createTestApp()).post('/api/builds').send({
       name: 'Test',
       equipment_type: 'warframe',
@@ -122,14 +107,23 @@ describe('builds API routes', () => {
 
   it('hides private builds from non-owners with 404', async () => {
     insertTestBuild(dbState.db!, { name: 'Private', visibility: 'private' });
-    authState.userId = 'user_other';
+    auth.signIn('user_other');
     const res = await request(createTestApp()).get('/api/builds/1');
     expect(res.status).toBe(404);
   });
 
+  it('lets Armory admins read private builds of other users (moderation override)', async () => {
+    insertTestBuild(dbState.db!, { name: 'Private', visibility: 'private' });
+    auth.asAdmin('armory', 'user_admin');
+    const res = await request(createTestApp()).get('/api/builds/1');
+    expect(res.status).toBe(200);
+    expect(res.body.build.name).toBe('Private');
+    expect(res.body.is_owner).toBe(false);
+  });
+
   it('allows reading public builds from non-owners', async () => {
     insertTestBuild(dbState.db!, { name: 'Public', visibility: 'public' });
-    authState.userId = 'user_other';
+    auth.signIn('user_other');
     const res = await request(createTestApp()).get('/api/builds/1');
     expect(res.status).toBe(200);
     expect(res.body.build.name).toBe('Public');
@@ -142,7 +136,7 @@ describe('builds API routes', () => {
       visibility: 'unlisted',
       shareToken: 'share-abc123',
     });
-    authState.userId = 'user_other';
+    auth.signIn('user_other');
     const denied = await request(createTestApp()).get('/api/builds/1');
     expect(denied.status).toBe(404);
   });
@@ -153,7 +147,7 @@ describe('builds API routes', () => {
       visibility: 'unlisted',
       shareToken: 'share-abc123',
     });
-    authState.userId = 'user_other';
+    auth.signIn('user_other');
     const allowed = await request(createTestApp()).get('/api/builds/1?token=share-abc123');
     expect(allowed.status).toBe(200);
     expect(allowed.body.build.name).toBe('Unlisted');
@@ -166,7 +160,7 @@ describe('builds API routes', () => {
       visibility: 'unlisted',
       shareToken: 'share-abc123',
     });
-    authState.userId = 'user_owner';
+    auth.signIn('user_owner');
     const res = await request(createTestApp()).get('/api/builds/1');
     expect(res.status).toBe(200);
     expect(res.body.build.share_token).toBe('share-abc123');
@@ -180,7 +174,7 @@ describe('builds API routes', () => {
     const loadout = insertTestLoadout(db, { visibility: 'unlisted', shareToken: 'loadout-token' });
     linkLoadoutBuild(db, loadout, linked, 'warframe');
     linkLoadoutBuild(db, loadout, privateLinked, 'primary');
-    authState.userId = 'user_other';
+    auth.signIn('user_other');
     const app = createTestApp();
     const via = (buildId: number, token: string) =>
       request(app).get(`/api/builds/${buildId}?loadout=${loadout}&token=${token}`);
@@ -198,7 +192,7 @@ describe('builds API routes', () => {
 
   it('rejects build updates whose name exceeds MAX_NAME_LENGTH', async () => {
     insertTestBuild(dbState.db!, { name: 'Public', visibility: 'public' });
-    authState.userId = 'user_owner';
+    auth.signIn('user_owner');
     const res = await request(createTestApp())
       .put('/api/builds/1')
       .send({
@@ -218,7 +212,7 @@ describe('builds API routes', () => {
         });
       }
     })();
-    authState.userId = 'user_owner';
+    auth.signIn('user_owner');
     const res = await request(createTestApp()).post('/api/builds').send({
       name: 'Overflow',
       equipment_type: 'warframe',
@@ -251,7 +245,7 @@ describe('builds API routes', () => {
     const cached = await request(createTestApp()).get('/api/builds/catalog').set('If-None-Match', String(etag));
     expect(cached.status).toBe(304);
 
-    authState.userId = 'user_owner';
+    auth.signIn('user_owner');
     const created = await request(createTestApp()).post('/api/builds').send({
       name: 'Second',
       equipment_type: 'primary',
@@ -272,7 +266,7 @@ describe('builds API routes', () => {
     const loadoutId = insertTestLoadout(db);
     linkLoadoutBuild(db, loadoutId, buildId, 'warframe');
 
-    authState.userId = 'user_other';
+    auth.signIn('user_other');
     expect(
       (
         await request(createTestApp())
@@ -282,7 +276,7 @@ describe('builds API routes', () => {
     ).toBe(404);
     expect((await request(createTestApp()).delete(`/api/builds/${buildId}`)).status).toBe(404);
 
-    authState.userId = 'user_owner';
+    auth.signIn('user_owner');
     const toPrivate = await request(createTestApp())
       .put(`/api/builds/${buildId}`)
       .send({ name: 'Now Private', visibility: 'private', mod_config: minimalModConfig() });
@@ -306,7 +300,7 @@ describe('builds API routes', () => {
       .run('/Lotus/Powersuits/Excalibur/Excalibur', 'Excalibur');
     const buildId = insertTestBuild(db, { name: 'Shared Frame', visibility: 'public' });
 
-    authState.userId = 'user_other';
+    auth.signIn('user_other');
     const app = createTestApp();
     expect((await request(app).post(`/api/builds/${buildId}/favorite`)).status).toBe(200);
     const favBefore = await request(app).get('/api/builds/favorites');

@@ -1,5 +1,10 @@
-import { SqliteDatabase } from '@dark-avian-labs/server-kit';
-import express from 'express';
+import type { SqliteDatabase } from '@dark-avian-labs/server-kit';
+import {
+  memorySqliteApp,
+  stubClerkTestEnv,
+  withTestAuth,
+  type MemorySqliteApp,
+} from '@dark-avian-labs/server-kit/testing';
 import request from 'supertest';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
@@ -7,17 +12,8 @@ import { createSchema as createEpic7Schema } from '../games/epic7/db/schema.ts';
 import { epic7Queries as q } from '../games/epic7/index.ts';
 import { describeWithSqlite } from '../testing/describeWithSqlite.ts';
 
-const authState = vi.hoisted(() => ({
-  userId: null as string | null,
-}));
-
 const dbState = vi.hoisted(() => ({
   db: null as SqliteDatabase | null,
-}));
-
-vi.mock('@clerk/express', () => ({
-  getAuth: () => ({ userId: authState.userId }),
-  clerkMiddleware: () => (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
 
 vi.mock('../epic7DbState.ts', () => ({
@@ -38,21 +34,16 @@ vi.mock('../games/epic7/index.ts', async (importOriginal) => {
 
 import { epic7ApiRouter } from './epic7Api.ts';
 
-function createTestApp() {
-  const app = express();
-  app.use(express.json());
-  app.use('/api/epic7', epic7ApiRouter);
-  return app;
-}
+const auth = withTestAuth();
+
+let harness: MemorySqliteApp;
 
 describeWithSqlite('Epic7 account and hero isolation', () => {
   beforeEach(() => {
-    vi.stubEnv('CLERK_PUBLISHABLE_KEY', 'pk_test_epic7');
-    vi.stubEnv('CLERK_SECRET_KEY', 'sk_test_epic7');
-    authState.userId = null;
-    dbState.db?.close();
-    dbState.db = new SqliteDatabase(':memory:');
-    createEpic7Schema(dbState.db);
+    stubClerkTestEnv();
+    auth.signOut();
+    harness = memorySqliteApp({ auth, routes: { '/api/epic7': epic7ApiRouter }, schema: createEpic7Schema });
+    dbState.db = harness.db;
     const accA = q.createGameAccount(dbState.db, 'user_a', 'Account A', true);
     const accB = q.createGameAccount(dbState.db, 'user_b', 'Account B', true);
 
@@ -67,18 +58,18 @@ describeWithSqlite('Epic7 account and hero isolation', () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
-    dbState.db?.close();
+    harness.close();
     dbState.db = null;
   });
 
   it('scopes hero reads and account switching strictly to the authenticated user', async () => {
-    const app = createTestApp();
+    const { app } = harness;
 
-    authState.userId = 'user_a';
+    auth.signIn('user_a');
     const heroesA = await request(app).get('/api/epic7/heroes').expect(200);
     expect(heroesA.body.heroes.map((h: { name: string }) => h.name)).toEqual(['Arbiter Vildred']);
 
-    authState.userId = 'user_b';
+    auth.signIn('user_b');
     const heroesB = await request(app).get('/api/epic7/heroes').expect(200);
     expect(heroesB.body.heroes.map((h: { name: string }) => h.name)).toEqual(['Ras']);
 

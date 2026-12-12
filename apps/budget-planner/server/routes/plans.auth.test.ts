@@ -2,15 +2,12 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 import { SqliteDatabase } from '@dark-avian-labs/server-kit';
+import { stubClerkTestEnv, withTestAuth } from '@dark-avian-labs/server-kit/testing';
 import express from 'express';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createAppSchema } from '../db/appSchema.ts';
 import type { AppUser } from '../services/users.ts';
-
-const authState = vi.hoisted(() => ({
-  user: null as AppUser | null,
-}));
 
 const dbState = vi.hoisted(() => ({
   db: null as SqliteDatabase | null,
@@ -23,20 +20,15 @@ vi.mock('../db/connection.ts', () => ({
   },
 }));
 
-vi.mock('../middleware/auth.ts', async () => {
-  const actual = await vi.importActual<typeof import('../middleware/auth.ts')>('../middleware/auth.ts');
-  return {
-    ...actual,
-    requireAuth(req: express.Request, res: express.Response, next: express.NextFunction): void {
-      if (!authState.user) {
-        res.status(401).json({ error: 'Unauthorized' });
-        return;
-      }
-      req.appUser = authState.user;
-      next();
-    },
-  };
-});
+// The real requireAuth runs: it reads the Clerk session and matches users by clerk id and email.
+// CLERK_CONFIGURED is read once at import, so the fake keys are set before plans.ts loads.
+const auth = withTestAuth();
+stubClerkTestEnv();
+
+function signInAs(user: AppUser | null): void {
+  if (user) auth.signIn(user.clerk_user_id, { email: user.email });
+  else auth.signOut();
+}
 
 const { invitesRouter, plansRouter } = await import('./plans.ts');
 const { createPlanForOwner } = await import('../services/users.ts');
@@ -77,6 +69,7 @@ function monthlyEntry(categoryId: string, name = 'Rent') {
 
 async function withServer(run: (base: string) => Promise<void>): Promise<void> {
   const app = express();
+  app.use(auth.middleware);
   app.use(express.json());
   app.use('/api/plans', plansRouter);
   app.use('/api/invites', invitesRouter);
@@ -129,11 +122,11 @@ describe('plan authorization and invites', () => {
     otherPlanId = createPlanForOwner(owner, 'Other');
     addMember(planId, editor.id, 'editor');
     addMember(planId, viewer.id, 'viewer');
-    authState.user = owner;
+    signInAs(owner);
   });
 
   afterEach(() => {
-    authState.user = null;
+    signInAs(null);
     dbState.db?.close();
     dbState.db = null;
   });
@@ -148,7 +141,7 @@ describe('plan authorization and invites', () => {
 
   it('blocks viewers from mutating and outsiders from reading', async () => {
     await withServer(async (base) => {
-      authState.user = viewer;
+      signInAs(viewer);
       const categoryId = firstCategoryId(planId);
       const mutate = await http(base, 'POST', `/api/plans/${planId}/entries`, monthlyEntry(categoryId));
       expect(mutate.status).toBe(403);
@@ -159,7 +152,7 @@ describe('plan authorization and invites', () => {
       const read = await http(base, 'GET', `/api/plans/${planId}`);
       expect(read.status).toBe(200);
 
-      authState.user = outsider;
+      signInAs(outsider);
       const denied = await http(base, 'GET', `/api/plans/${planId}`);
       expect(denied.status).toBe(403);
     });
@@ -167,7 +160,7 @@ describe('plan authorization and invites', () => {
 
   it('lets editors write entries but not invite, and rejects cross-plan ids', async () => {
     await withServer(async (base) => {
-      authState.user = editor;
+      signInAs(editor);
       const categoryId = firstCategoryId(planId);
       const created = await http(base, 'POST', `/api/plans/${planId}/entries`, monthlyEntry(categoryId));
       expect(created.status).toBe(201);
@@ -200,15 +193,15 @@ describe('plan authorization and invites', () => {
 
   it('refuses to let the owner leave, and returns structured field errors', async () => {
     await withServer(async (base) => {
-      authState.user = owner;
+      signInAs(owner);
       const leave = await http(base, 'POST', `/api/plans/${planId}/leave`);
       expect(leave.status).toBe(400);
 
-      authState.user = editor;
+      signInAs(editor);
       const editorLeave = await http(base, 'POST', `/api/plans/${planId}/leave`);
       expect(editorLeave.status).toBe(204);
 
-      authState.user = owner;
+      signInAs(owner);
       const invalid = await http(base, 'POST', `/api/plans/${planId}/entries`, {
         name: '',
         amount_cents: 1000,
@@ -224,7 +217,7 @@ describe('plan authorization and invites', () => {
 
   it('resends a pending invite and enforces accept-email matching', async () => {
     await withServer(async (base) => {
-      authState.user = owner;
+      signInAs(owner);
       const first = await http(base, 'POST', `/api/plans/${planId}/invites`, {
         email: 'guest@example.com',
         role: 'viewer',
@@ -255,7 +248,7 @@ describe('plan authorization and invites', () => {
       ).n;
       expect(pendingCount).toBe(1);
 
-      authState.user = outsider;
+      signInAs(outsider);
       const previewMismatch = await http(base, 'GET', `/api/invites/${resentInvite.token}`);
       expect(previewMismatch.status).toBe(403);
       expect(previewMismatch.data).toEqual(expect.objectContaining({ code: 'invite_email_mismatch' }));
@@ -265,7 +258,7 @@ describe('plan authorization and invites', () => {
       expect(mismatch.data).toEqual(expect.objectContaining({ code: 'invite_email_mismatch' }));
 
       const guest = insertUser('u-guest', 'clerk-guest', 'guest@example.com');
-      authState.user = guest;
+      signInAs(guest);
       const previewOk = await http(base, 'GET', `/api/invites/${resentInvite.token}`);
       expect(previewOk.status).toBe(200);
       expect(previewOk.data).toEqual(expect.objectContaining({ planName: 'Home', role: 'editor' }));
@@ -305,7 +298,7 @@ describe('plan authorization and invites', () => {
   it('covers category CRUD/reorder, entry PATCH/DELETE, pendingInvites privacy, and plan deletion', async () => {
     await withServer(async (base) => {
       // Viewer sees empty pendingInvites even when owner has created one
-      authState.user = owner;
+      signInAs(owner);
       const invRes = await http(base, 'POST', `/api/plans/${planId}/invites`, {
         email: 'secret@example.com',
         role: 'viewer',
@@ -313,7 +306,7 @@ describe('plan authorization and invites', () => {
       expect(invRes.status).toBe(201);
       const inviteId = (invRes.data as { invite: { id: string } }).invite.id;
 
-      authState.user = viewer;
+      signInAs(viewer);
       const viewerPlan = await http(base, 'GET', `/api/plans/${planId}`);
       expect((viewerPlan.data as { pendingInvites: unknown[] }).pendingInvites).toEqual([]);
 
@@ -322,7 +315,7 @@ describe('plan authorization and invites', () => {
       expect(viewerCat.status).toBe(403);
 
       // Editor can create, rename, and delete a category, and PATCH/DELETE entries
-      authState.user = editor;
+      signInAs(editor);
       const createdCat = await http(base, 'POST', `/api/plans/${planId}/categories`, { name: 'Utilities' });
       expect(createdCat.status).toBe(201);
       const catId = (createdCat.data as { category: { id: string } }).category.id;
@@ -357,7 +350,7 @@ describe('plan authorization and invites', () => {
       const editorDeletePlan = await http(base, 'DELETE', `/api/plans/${planId}`);
       expect(editorDeletePlan.status).toBe(403);
 
-      authState.user = owner;
+      signInAs(owner);
       expect((await http(base, 'DELETE', `/api/plans/${planId}/invites/${inviteId}`)).status).toBe(204);
       expect((await http(base, 'DELETE', `/api/plans/${planId}/members/${viewer.id}`)).status).toBe(204);
       expect((await http(base, 'DELETE', `/api/plans/${planId}`)).status).toBe(204);

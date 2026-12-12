@@ -1,15 +1,15 @@
-import { SqliteDatabase } from '@dark-avian-labs/server-kit';
-import express from 'express';
+import type { SqliteDatabase } from '@dark-avian-labs/server-kit';
+import {
+  memorySqliteApp,
+  stubClerkTestEnv,
+  withTestAuth,
+  type MemorySqliteApp,
+} from '@dark-avian-labs/server-kit/testing';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const dbState = vi.hoisted(() => ({
   db: null as SqliteDatabase | null,
-}));
-
-vi.mock('@clerk/express', () => ({
-  getAuth: () => ({ userId: 'u1' }),
-  clerkMiddleware: () => (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
 
 vi.mock('../db/appDb.ts', async (importOriginal) => {
@@ -25,23 +25,21 @@ import * as q from '../db/queries.ts';
 import { heroesRouter } from './heroes.ts';
 import { importRouter } from './import.ts';
 
-function createTestApp() {
-  const app = express();
-  app.use(express.json());
-  app.use('/api/heroes', heroesRouter);
-  app.use('/api/import', importRouter);
-  return app;
-}
+const auth = withTestAuth({ userId: 'u1' });
+
+let harness: MemorySqliteApp;
 
 describe('Outfitter hero stats & import routes', () => {
   let accountId: number;
 
   beforeEach(() => {
-    vi.stubEnv('CLERK_PUBLISHABLE_KEY', 'pk_test_outfitter');
-    vi.stubEnv('CLERK_SECRET_KEY', 'sk_test_outfitter');
-    dbState.db?.close();
-    dbState.db = new SqliteDatabase(':memory:');
-    createAppSchema(dbState.db);
+    stubClerkTestEnv();
+    harness = memorySqliteApp({
+      auth,
+      routes: { '/api/heroes': heroesRouter, '/api/import': importRouter },
+      schema: createAppSchema,
+    });
+    dbState.db = harness.db;
     accountId = Number(
       dbState.db
         .prepare(`INSERT INTO game_accounts (clerk_user_id, account_name, is_active) VALUES ('u1', 'main', 1)`)
@@ -57,12 +55,12 @@ describe('Outfitter hero stats & import routes', () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
-    dbState.db?.close();
+    harness.close();
     dbState.db = null;
   });
 
   it('PATCH /api/heroes/:slug/stats rejects null/empty coercions to 0 and saves valid numbers', async () => {
-    const app = createTestApp();
+    const { app } = harness;
 
     // null or empty string must NOT coerce to 0 via Number(null) === 0
     const nullRes = await request(app)
@@ -83,7 +81,7 @@ describe('Outfitter hero stats & import routes', () => {
   });
 
   it('POST /api/import/preview and POST /api/import respect delete_missing guard when gear_plus_16_only is true', async () => {
-    const app = createTestApp();
+    const { app } = harness;
     // Seed one imported piece (with game_uid) and one manual piece (no game_uid)
     q.insertGear(dbState.db!, accountId, {
       slot: 'weapon',

@@ -3,14 +3,10 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { SqliteDatabase } from '@dark-avian-labs/server-kit';
+import { stubClerkTestEnv, withTestAuth } from '@dark-avian-labs/server-kit/testing';
 import express from 'express';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-const authState = vi.hoisted(() => ({
-  userId: null as string | null,
-  sessionClaims: undefined as Record<string, unknown> | undefined,
-}));
 
 const dbMocks = vi.hoisted(() => ({
   warframeOk: true,
@@ -18,11 +14,6 @@ const dbMocks = vi.hoisted(() => ({
   worOk: true,
   catalogDbPath: '',
   worCatalogDbPath: '',
-}));
-
-vi.mock('@clerk/express', () => ({
-  getAuth: () => ({ userId: authState.userId, sessionClaims: authState.sessionClaims }),
-  clerkMiddleware: () => (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
 
 vi.mock('../config.ts', async (importOriginal) => {
@@ -88,8 +79,11 @@ import { healthzHandler, readyzHandler } from '../probes.ts';
 import { testRateLimiter } from '../testing/testExpress.ts';
 import { authRouter } from './auth.ts';
 
+const auth = withTestAuth();
+
 function createProbeApp() {
   const app = express();
+  app.use(auth.middleware);
   app.use(testRateLimiter);
   app.use(express.json());
   app.get('/healthz', healthzHandler);
@@ -108,8 +102,7 @@ describe('Codex auth and probe routes', () => {
   const tmpRoot = path.join(os.tmpdir(), `codex-auth-routes-${process.pid}`);
 
   beforeEach(() => {
-    authState.userId = null;
-    authState.sessionClaims = undefined;
+    auth.signOut();
     dbMocks.warframeOk = true;
     dbMocks.epic7Ok = true;
     dbMocks.worOk = true;
@@ -155,14 +148,12 @@ describe('Codex auth and probe routes', () => {
   });
 
   it('GET /api/auth/me returns 401 signed out and user/admin payload when signed in', async () => {
-    vi.stubEnv('CLERK_PUBLISHABLE_KEY', 'pk_test_codex');
-    vi.stubEnv('CLERK_SECRET_KEY', 'sk_test_codex');
+    stubClerkTestEnv();
     const app = createProbeApp();
 
     expect((await request(app).get('/api/auth/me')).status).toBe(401);
 
-    authState.userId = 'user_admin';
-    authState.sessionClaims = { metadata: { apps: { codex: 'admin' } } };
+    auth.asAdmin('codex', 'user_admin');
     const signedIn = await request(app).get('/api/auth/me').expect(200);
     expect(signedIn.body).toMatchObject({
       authenticated: true,

@@ -1,18 +1,7 @@
-import type { NextFunction, Request, Response } from 'express';
 import express from 'express';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const auth = vi.hoisted(() => ({
-  userId: 'user_1' as string | null,
-  sessionClaims: undefined as Record<string, unknown> | undefined,
-}));
-
-vi.mock('@clerk/express', () => ({
-  getAuth: () => ({ userId: auth.userId, sessionClaims: auth.sessionClaims }),
-  clerkMiddleware: () => (_req: Request, _res: Response, next: NextFunction) => next(),
-}));
-
-import { withServer } from '../testing/index.ts';
+import { appRoleClaims, stubClerkTestEnv, withServer, withTestAuth, type TestIdentity } from '../testing/index.ts';
 import {
   getClerkAuthState,
   isClerkConfigured,
@@ -21,11 +10,41 @@ import {
   requireAuthApi,
 } from './middleware.ts';
 
-describe('isClerkConfigured', () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
+const auth = withTestAuth();
 
+function app(locals: { appId?: string } = { appId: 'armory' }) {
+  const server = express();
+  Object.assign(server.locals, locals);
+  server.use(auth.middleware);
+  server.use(rejectCrossSiteWrites);
+  server.get('/read', requireAuthApi, (_req, res) => {
+    res.json({ ok: true });
+  });
+  server.get('/admin', requireAdmin, (_req, res) => {
+    res.json({ admin: true });
+  });
+  server.get('/state', (req, res) => {
+    res.json(getClerkAuthState(req));
+  });
+  server.post('/write', requireAuthApi, (_req, res) => {
+    res.json({ ok: true });
+  });
+  server.post('/write-unguarded', (_req, res) => {
+    res.json({ ok: true });
+  });
+  return server;
+}
+
+beforeEach(() => {
+  stubClerkTestEnv();
+  auth.signOut();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe('isClerkConfigured', () => {
   it('returns false when both keys are empty', () => {
     vi.stubEnv('CLERK_PUBLISHABLE_KEY', '');
     vi.stubEnv('CLERK_SECRET_KEY', '');
@@ -51,55 +70,113 @@ describe('isClerkConfigured', () => {
   });
 });
 
-describe('auth and write middleware', () => {
-  afterEach(() => {
-    auth.userId = 'user_1';
-    auth.sessionClaims = undefined;
-    vi.unstubAllEnvs();
+describe('getClerkAuthState', () => {
+  type Case = {
+    name: string;
+    identity: TestIdentity | null;
+    appId?: string;
+    envAppId?: string;
+    clerkConfigured?: boolean;
+    expected: { authenticated: boolean; userId: string | null; isAdmin: boolean };
+  };
+
+  const signedOut = { authenticated: false, userId: null, isAdmin: false };
+  const user = { authenticated: true, userId: 'user_1', isAdmin: false };
+  const admin = { authenticated: true, userId: 'user_1', isAdmin: true };
+
+  const cases: Case[] = [
+    { name: 'signed out', identity: null, expected: signedOut },
+    {
+      name: 'Clerk unconfigured ignores a session',
+      identity: { userId: 'user_1', sessionClaims: appRoleClaims('armory', 'admin') },
+      clerkConfigured: false,
+      expected: signedOut,
+    },
+    { name: 'signed in without app metadata', identity: { userId: 'user_1' }, expected: user },
+    {
+      name: 'user role for this app',
+      identity: { userId: 'user_1', sessionClaims: appRoleClaims('armory', 'user') },
+      expected: user,
+    },
+    {
+      name: 'admin of another app',
+      identity: { userId: 'user_1', sessionClaims: appRoleClaims('codex', 'admin') },
+      expected: user,
+    },
+    {
+      name: 'admin of this app',
+      identity: { userId: 'user_1', sessionClaims: appRoleClaims('armory', 'admin') },
+      expected: admin,
+    },
+    {
+      name: 'admin app key matches case-insensitively',
+      identity: { userId: 'user_1', sessionClaims: appRoleClaims('Armory', 'admin') },
+      expected: admin,
+    },
+    {
+      name: 'admin role read from public_metadata',
+      identity: { userId: 'user_1', sessionClaims: { public_metadata: { apps: { armory: 'admin' } } } },
+      expected: admin,
+    },
+    {
+      name: 'admin role read from publicMetadata',
+      identity: { userId: 'user_1', sessionClaims: { publicMetadata: { apps: { armory: 'admin' } } } },
+      expected: admin,
+    },
+    {
+      name: 'non-string roles are ignored',
+      identity: { userId: 'user_1', sessionClaims: { metadata: { apps: { armory: true } } } },
+      expected: user,
+    },
+    {
+      name: 'falls back to APP_ID when app.locals.appId is unset',
+      identity: { userId: 'user_1', sessionClaims: appRoleClaims('codex', 'admin') },
+      appId: '',
+      envAppId: 'codex',
+      expected: admin,
+    },
+    {
+      name: 'no app id means no admin',
+      identity: { userId: 'user_1', sessionClaims: appRoleClaims('armory', 'admin') },
+      appId: '',
+      envAppId: '',
+      expected: user,
+    },
+  ];
+
+  it.each(cases)('$name', async ({ identity, appId = 'armory', envAppId, clerkConfigured = true, expected }) => {
+    if (!clerkConfigured) {
+      vi.stubEnv('CLERK_PUBLISHABLE_KEY', '');
+      vi.stubEnv('CLERK_SECRET_KEY', '');
+    }
+    if (envAppId !== undefined) vi.stubEnv('APP_ID', envAppId);
+    if (identity) auth.signIn(identity.userId, identity.sessionClaims);
+    await withServer(app(appId ? { appId } : {}), async (baseUrl) => {
+      await expect((await fetch(baseUrl + '/state')).json()).resolves.toEqual(expected);
+    });
   });
+});
 
-  function app() {
-    vi.stubEnv('CLERK_PUBLISHABLE_KEY', 'pk_test_abc');
-    vi.stubEnv('CLERK_SECRET_KEY', 'sk_test_abc');
-    const server = express();
-    server.locals.appId = 'armory';
-    server.use(rejectCrossSiteWrites);
-    server.get('/read', requireAuthApi, (_req, res) => {
-      res.json({ ok: true });
-    });
-    server.get('/admin', requireAdmin, (_req, res) => {
-      res.json({ admin: true });
-    });
-    server.get('/state', (req, res) => {
-      res.json(getClerkAuthState(req));
-    });
-    server.post('/write', requireAuthApi, (_req, res) => {
-      res.json({ ok: true });
-    });
-    server.post('/write-unguarded', (_req, res) => {
-      res.json({ ok: true });
-    });
-    return server;
-  }
-
+describe('auth and write middleware', () => {
   it('rejects cookie-only writes and cross-site writes, and allows bearer writes and signed-in reads', async () => {
+    auth.signIn('user_1');
     await withServer(app(), async (baseUrl) => {
-      expect((await fetch(`${baseUrl}/write-unguarded`, { method: 'POST' })).status).toBe(401);
-      expect((await fetch(`${baseUrl}/read`)).status).toBe(200);
+      expect((await fetch(baseUrl + '/write-unguarded', { method: 'POST' })).status).toBe(401);
+      expect((await fetch(baseUrl + '/read')).status).toBe(200);
 
-      const cookiePost = await fetch(`${baseUrl}/write`, { method: 'POST' });
+      const cookiePost = await fetch(baseUrl + '/write', { method: 'POST' });
       expect(cookiePost.status).toBe(401);
       await expect(cookiePost.json()).resolves.toEqual({
         error: 'Bearer token required for write requests',
       });
 
-      const bearerPost = await fetch(`${baseUrl}/write`, {
+      const bearerPost = await fetch(baseUrl + '/write', {
         method: 'POST',
         headers: { Authorization: 'Bearer test-token' },
       });
       expect(bearerPost.status).toBe(200);
 
-      const crossSite = await fetch(`${baseUrl}/write`, {
+      const crossSite = await fetch(baseUrl + '/write', {
         method: 'POST',
         headers: { 'Sec-Fetch-Site': 'cross-site', Authorization: 'Bearer test-token' },
       });
@@ -110,21 +187,20 @@ describe('auth and write middleware', () => {
 
   it('enforces requireAuthApi 401 and requireAdmin 401/403/200 using app.locals.appId', async () => {
     await withServer(app(), async (baseUrl) => {
-      auth.userId = null;
-      expect((await fetch(`${baseUrl}/read`)).status).toBe(401);
-      expect((await fetch(`${baseUrl}/admin`)).status).toBe(401);
+      expect((await fetch(baseUrl + '/read')).status).toBe(401);
+      expect((await fetch(baseUrl + '/admin')).status).toBe(401);
 
-      auth.userId = 'user_1';
-      auth.sessionClaims = { metadata: { apps: { codex: 'admin' } } };
-      expect((await fetch(`${baseUrl}/admin`)).status).toBe(403);
+      auth.asUser('user_1', 'armory');
+      expect((await fetch(baseUrl + '/read')).status).toBe(200);
+      const forbidden = await fetch(baseUrl + '/admin');
+      expect(forbidden.status).toBe(403);
+      await expect(forbidden.json()).resolves.toEqual({ error: 'Admin access required' });
 
-      auth.sessionClaims = { metadata: { apps: { armory: 'admin' } } };
-      expect((await fetch(`${baseUrl}/admin`)).status).toBe(200);
-      await expect((await fetch(`${baseUrl}/state`)).json()).resolves.toEqual({
-        authenticated: true,
-        userId: 'user_1',
-        isAdmin: true,
-      });
+      auth.asAdmin('codex', 'user_1');
+      expect((await fetch(baseUrl + '/admin')).status).toBe(403);
+
+      auth.asAdmin('armory', 'user_1');
+      expect((await fetch(baseUrl + '/admin')).status).toBe(200);
     });
   });
 });
