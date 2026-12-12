@@ -34,20 +34,14 @@ void initCodex({ syncSnapshots: !autoScrapeOnBoot }).then(async () => {
 void (async () => {
   if (NODE_ENV === 'test' || !autoScrapeOnBoot) return;
   try {
-    const [runsMod, startupMod, jobMod] = await Promise.all([
+    const [runsMod, startupMod] = await Promise.all([
       import('./import/warframe/importRuns.ts'),
       import('./import/warframe/startupPipeline.ts'),
-      import('./import/warframe/adminImportJob.ts'),
     ]);
     runsMod.recoverImportLeaseOnStartup();
     if (startupMod.catalogNeedsImport()) {
       log('info', 'Warframe catalog empty — running import bootstrap');
-      const result = jobMod.startAdminImportJob('system:startup');
-      if (!result.started) {
-        log('warn', 'Warframe startup import could not start', {
-          reason: result.reason ?? 'unknown',
-        });
-      }
+      await startupMod.runStartupPipeline();
     }
   } catch (error) {
     log('error', 'Warframe startup catalog bootstrap failed', {

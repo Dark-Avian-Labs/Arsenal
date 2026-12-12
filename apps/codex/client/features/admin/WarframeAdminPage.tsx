@@ -15,7 +15,6 @@ import type {
 import { useLayoutSlots } from '../../components/Layout/useLayoutSlots';
 import { useTableScrollStyle } from '../../hooks/useTableScrollStyle';
 import { TAB_ORDER as WORKSHEET_ORDER, WORKSHEET_LABELS } from '../warframe/warframeConstants.js';
-import { WarframeImportAdminTool } from './WarframeImportAdminTool';
 import { WarframeSyncAdminTool } from './WarframeSyncAdminTool';
 
 const NAME_PREVIEW_LIMIT = 10;
@@ -494,9 +493,9 @@ export function WarframeAdminPage() {
       />
       <h1 className="text-2xl font-semibold">Warframe Admin</h1>
       <p className="text-muted text-sm">
-        Import the catalog first, then preview and sync worksheet rows for each user.
+        The catalog refreshes nightly from the catalog-sync workflow. Preview and sync worksheet
+        rows for each user.
       </p>
-      <WarframeImportAdminTool />
       <WarframeSyncAdminTool
         onSyncComplete={async (result) => {
           setSummary(result.summary ?? null);

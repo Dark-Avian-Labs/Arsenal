@@ -78,9 +78,3 @@ export const PIPELINE_STEP_KEYS: PipelineStepKey[] = PIPELINE_STEPS.map((step) =
 export function isPipelineStepKey(value: unknown): value is PipelineStepKey {
   return typeof value === 'string' && PIPELINE_STEP_KEYS.includes(value as PipelineStepKey);
 }
-
-export function parseForceSteps(value: unknown): PipelineStepKey[] | undefined {
-  if (!Array.isArray(value)) return undefined;
-  const steps = value.filter(isPipelineStepKey);
-  return steps.length > 0 ? steps : undefined;
-}

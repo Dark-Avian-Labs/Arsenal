@@ -97,10 +97,6 @@ export const REQUIRED_EXPORTS = [
 export const TRUST_PROXY = serverEnv.TRUST_PROXY;
 export const SECURE_COOKIES = serverEnv.SECURE_COOKIES;
 export const LEGAL_PAGE_URL = serverEnv.LEGAL_PAGE_URL;
-export const CLERK_WEBHOOK_SIGNING_SECRET = process.env.CLERK_WEBHOOK_SIGNING_SECRET?.trim() || '';
-if (NODE_ENV === 'production' && !CLERK_WEBHOOK_SIGNING_SECRET) {
-  throw new Error('[FATAL] CLERK_WEBHOOK_SIGNING_SECRET must be set in production.');
-}
 export { GAME_ID } from './gameId.ts';
 
 export function ensureDataDirs(): void {

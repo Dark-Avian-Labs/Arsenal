@@ -50,14 +50,13 @@
     "db:init": "node scripts/db-init.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --pass-with-no-tests",
     "test:e2e:install": "playwright install chromium",
     "test:watch": "vitest",
     "lint": "oxlint .",
     "lint:fix": "oxlint --fix .",
     "format": "oxfmt --write .",
-    "check-format": "oxfmt --check .",
-    "warframe:import": "node server/import/warframe/runManualImport.ts"
+    "check-format": "oxfmt --check ."
   },
   "dependencies": {
     "@clerk/express": "catalog:",

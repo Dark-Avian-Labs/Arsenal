@@ -164,12 +164,7 @@ async function main(): Promise<void> {
     port: PORT,
     shutdownTimeoutMs: SHUTDOWN_TIMEOUT_MS,
     sentinelAgent,
-    beforeClose: async () => {
-      await Promise.all([
-        codexInitMod.beforeCloseCodex(SHUTDOWN_TIMEOUT_MS),
-        armoryInitMod.beforeCloseArmory(SHUTDOWN_TIMEOUT_MS),
-      ]);
-    },
+    beforeClose: () => codexInitMod.beforeCloseCodex(SHUTDOWN_TIMEOUT_MS),
     onClose: () => {
       try {
         codexInitMod.closeCodex();

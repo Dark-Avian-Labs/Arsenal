@@ -46,7 +46,7 @@ pnpm --filter armory run build
 pnpm --filter armory start
 ```
 
-`pnpm --filter armory dev` starts the API. `pnpm --filter armory dev:client` starts Vite. `pnpm --filter armory run catalog:sync` copies Codex's Warframe catalog into Armory. `CODEX_WARFRAME_CATALOG_DB_PATH` has to point at a real Codex database. The client bundle reads `VITE_` values at build time, from `.env.config` and `apps/arsenal/.env.config.<env>`.
+`pnpm --filter armory dev` starts the API. `pnpm --filter armory dev:client` starts Vite. Boot copies Codex's Warframe catalog into Armory whenever the snapshot file changed. `CODEX_WARFRAME_CATALOG_DB_PATH` has to point at a real Codex database. The client bundle reads `VITE_` values at build time, from `.env.config` and `apps/arsenal/.env.config.<env>`.
 
 ## License
 
