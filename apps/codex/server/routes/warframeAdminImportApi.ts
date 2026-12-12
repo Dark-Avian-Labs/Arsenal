@@ -1,11 +1,9 @@
-import { validateBody } from '@dark-avian-labs/server-kit';
+import { getClerkUserId, requireAdmin, validateBody } from '@dark-avian-labs/server-kit';
 import { Router, type Response } from 'express';
 import { z } from 'zod';
 
 import { parseForceSteps } from '../../shared/warframeImport/pipelineSteps.ts';
-import { getClerkUserId } from '../auth/clerkUser.ts';
 import { NODE_ENV } from '../config.ts';
-import { requireCodexAdmin } from '../core.ts';
 import { getCatalogDb } from '../import/warframe/db/connection.ts';
 
 export const warframeAdminImportRouter = Router();
@@ -51,7 +49,7 @@ function err(res: Response, message: string, status = 400): void {
   res.status(status).json({ error: message });
 }
 
-warframeAdminImportRouter.get('/import/status', requireCodexAdmin, async (_req, res) => {
+warframeAdminImportRouter.get('/import/status', requireAdmin, async (_req, res) => {
   if (isCiCatalogMode()) {
     json(res, idleSnapshot());
     return;
@@ -60,7 +58,7 @@ warframeAdminImportRouter.get('/import/status', requireCodexAdmin, async (_req, 
   json(res, getAdminImportSnapshot());
 });
 
-warframeAdminImportRouter.get('/import/stream', requireCodexAdmin, async (req, res) => {
+warframeAdminImportRouter.get('/import/stream', requireAdmin, async (req, res) => {
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('Connection', 'keep-alive');
@@ -130,7 +128,7 @@ warframeAdminImportRouter.get('/import/stream', requireCodexAdmin, async (req, r
   });
 });
 
-warframeAdminImportRouter.post('/import/start', requireCodexAdmin, async (req, res) => {
+warframeAdminImportRouter.post('/import/start', requireAdmin, async (req, res) => {
   if (isCiCatalogMode()) {
     err(
       res,
@@ -164,7 +162,7 @@ warframeAdminImportRouter.post('/import/start', requireCodexAdmin, async (req, r
   json(res, { started: true, snapshot: result.snapshot }, 202);
 });
 
-warframeAdminImportRouter.post('/import/reset', requireCodexAdmin, async (_req, res) => {
+warframeAdminImportRouter.post('/import/reset', requireAdmin, async (_req, res) => {
   if (isCiCatalogMode()) {
     json(res, { ok: true, snapshot: idleSnapshot() });
     return;
@@ -178,7 +176,7 @@ warframeAdminImportRouter.post('/import/reset', requireCodexAdmin, async (_req, 
   json(res, { ok: true, snapshot: result.snapshot });
 });
 
-warframeAdminImportRouter.get('/catalog/status', requireCodexAdmin, (_req, res) => {
+warframeAdminImportRouter.get('/catalog/status', requireAdmin, (_req, res) => {
   const needs = warframeCatalogNeedsImportLightweight();
   json(res, {
     needs_import: needs,

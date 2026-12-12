@@ -100,7 +100,7 @@ const WEAPON_SLOTS_WITH_EXILUS = [
 ];
 
 function createTestApp() {
-  return testRouteApp({ auth, routes: { '/api': apiRouter } });
+  return testRouteApp({ auth, locals: { appId: 'armory' }, routes: { '/api': apiRouter } });
 }
 
 function artifactSlotsFor(uniqueName: string, res: request.Response): string[] | null {
