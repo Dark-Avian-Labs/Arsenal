@@ -55,25 +55,6 @@ export const deleteAccountSchema = z.object({
   account_id: positiveInt,
 });
 
-export const adminImportRunSchema = z.object({
-  forceImport: z.boolean().optional(),
-  forceImages: z.boolean().optional(),
-  forceSteps: z
-    .array(
-      z.enum([
-        'schema',
-        'fastidiousCatalog',
-        'prospectorCatalog',
-        'fandomImages',
-        'fandomHeroStats',
-        'manualOverrides',
-        'seedValidation',
-        'sync_accounts',
-      ]),
-    )
-    .optional(),
-});
-
 export const adminOverridesSchema = z.object({
   heroes: z.record(z.string(), z.unknown()).optional(),
   artifacts: z.record(z.string(), z.unknown()).optional(),

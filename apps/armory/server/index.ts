@@ -2,7 +2,7 @@ import { createAppSentinelAgent, log, startServer } from '@dark-avian-labs/serve
 
 import { createApp } from './app.ts';
 import { APP_ID, APP_NAME, HOST, NODE_ENV, PORT, SHUTDOWN_TIMEOUT_MS } from './config.ts';
-import { beforeCloseArmory, closeArmory, initArmory } from './init.ts';
+import { closeArmory, initArmory } from './init.ts';
 
 initArmory();
 
@@ -23,7 +23,6 @@ const server = startServer({
   port: PORT,
   shutdownTimeoutMs: SHUTDOWN_TIMEOUT_MS,
   sentinelAgent,
-  beforeClose: () => beforeCloseArmory(SHUTDOWN_TIMEOUT_MS),
   onClose: () => {
     try {
       closeArmory();

@@ -23,7 +23,6 @@ One Dark Avian Labs account opens all of them. The left rail jumps between the s
 | [Outfitter](#outfitter)         | Watcher of Realms gear stash and loadout search                    | [outfitter.darkavianlabs.com](https://outfitter.darkavianlabs.com) |
 | [BudgetPlanner](#budgetplanner) | Household ledger for bills, income, and credits                    | [budget.darkavianlabs.com](https://budget.darkavianlabs.com)       |
 | [Sentinel](#sentinel)           | Charts for the Node apps running under PM2                         | [sentinel.darkavianlabs.com](https://sentinel.darkavianlabs.com)   |
-| [AppBase](#appbase)             | The empty house a new app copies                                   | not hosted                                                         |
 
 Codex is the catalog. Armory reads its Warframe list. Outfitter reads its Watcher of Realms list. Epic Seven stays inside Codex.
 
@@ -97,12 +96,6 @@ The dashboard for the Node apps Dark Avian Labs runs under PM2. CPU, memory, HTT
 
 The dashboard is limited to admin accounts. Ping and error digests stay in pm2-discord. The charts stay empty until something posts a sample. A fresh install shows that empty state on purpose. Sentinel only sees processes that can reach its ingest URL, so it belongs on the host that runs the fleet, or somewhere those agents can post to.
 
-## AppBase
-
-The empty house a new Dark Avian Labs web app starts from. Glass panels, an Express API, a Vite client, Clerk sign-in, and the same buttons you see on Codex and Armory. The product features stay out on purpose, so the next app copies a finished shell instead of a half-built Codex.
-
-The shell is `@dark-avian-labs/ui`. The HTTP stack is `@dark-avian-labs/server-kit`. Change them once. The package name in this repo is `dal-template`, under `apps/_template`. Nobody is meant to use an AppBase deployment as a product.
-
 ## Layout
 
 ```
@@ -112,7 +105,6 @@ apps/budget-planner
 apps/codex
 apps/outfitter
 apps/sentinel           standalone host monitor
-apps/_template          AppBase
 packages/server-kit     HTTP stack & node:sqlite adapter shared by the apps
 packages/ui             the shell (Ink + Acrylic themes)
 packages/config         shared TypeScript config
@@ -130,7 +122,7 @@ pnpm install
 pnpm --filter <app> dev
 ```
 
-`<app>` is `codex`, `armory`, `outfitter`, `budget-planner`, `sentinel`, or `dal-template`. `dev` starts the API. `dev:client` starts Vite. Env files are described in `scripts/ci/check-env-files.mjs`: plaintext `.env.config*` files are committed, secrets live in the encrypted `.env.development` and `.env.production` of arsenal and sentinel. Clerk keys can stay empty for local dev on most apps. Production refuses to boot without them.
+`<app>` is `codex`, `armory`, `outfitter`, `budget-planner`, or `sentinel`. `dev` starts the API. `dev:client` starts Vite. Env files are described in `scripts/ci/check-env-files.mjs`: plaintext `.env.config*` files are committed, secrets live in the encrypted `.env.development` and `.env.production` of arsenal and sentinel. Clerk keys can stay empty for local dev on most apps. Production refuses to boot without them.
 
 A hosted process needs `NODE_ENV=production` and `.env.production` (arsenal, sentinel). The client bundle reads the `VITE_` values from the `.env.config*` files at build time, with no key.
 
@@ -138,7 +130,7 @@ A few apps want an extra step:
 
 **Codex.** `pnpm --filter codex run db:init` loads the schemas. An empty Warframe catalog starts an import on first boot, which needs outbound network and takes a while. Watcher of Realms comes up from a fixture in the repo. `pnpm --filter codex run wor:import` replaces it with a full pull. Epic Seven starts empty. Heroes and artifacts are added from the admin pages.
 
-**Armory.** `pnpm --filter armory run catalog:sync` copies Codex's Warframe catalog in. `CODEX_WARFRAME_CATALOG_DB_PATH` has to point at a real Codex database.
+**Armory.** Boot copies Codex's Warframe catalog in whenever the snapshot file changed. `CODEX_WARFRAME_CATALOG_DB_PATH` has to point at a real Codex database.
 
 **Outfitter.** Without the Codex catalog file, the hero list stays empty no matter how the app is built.
 

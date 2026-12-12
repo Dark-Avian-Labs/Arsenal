@@ -75,9 +75,7 @@ export function Layout() {
     ? APP_PATHS.warframeAdmin
     : isEpic7Route
       ? APP_PATHS.epic7Admin
-      : isWorRoute
-        ? APP_PATHS.worAdmin
-        : APP_PATHS.admin;
+      : APP_PATHS.admin;
   const brandTitle = isWarframeRoute
     ? 'Warframe'
     : isEpic7Route

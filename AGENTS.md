@@ -18,9 +18,9 @@ Review these trees. One unit is one route file, plus the middleware it uses. Rea
 - `apps/codex/server/routes`
 - `apps/sentinel/server/routes`, `apps/sentinel/server/metrics/ingestRoute.ts`, `apps/sentinel/server/metrics/ingestSchema.ts`, `apps/sentinel/server/actions/routes.ts`
 
-`child_process` in `apps/sentinel/server/pm2/bridge.ts`, `apps/armory/server/import/adminCatalogSyncJob.ts`, and `apps/codex/server/import/warframe/warframeRankExceptions.ts` is in scope while those files still import it.
+`child_process` in `apps/sentinel/server/pm2/bridge.ts` and `apps/codex/server/import/warframe/warframeRankExceptions.ts` is in scope while those files still import it.
 
-Skip `apps/_template`, tests, `dist`, `node_modules`, `WoR Extractor`, and `_Resources`. Do not open `.env`, `.env.keys`, or `data/`.
+Skip tests, `dist`, `node_modules`, `WoR Extractor`, and `_Resources`. Do not open `.env`, `.env.keys`, or `data/`.
 
 `requireAuthApi` proves a Clerk user id, not ownership. Budget Planner membership is in `apps/budget-planner/AGENTS.md`. Sentinel's ingest ban is in `apps/sentinel/AGENTS.md`. Armory's per-user builds and loadouts are in `apps/armory/AGENTS.md`.
 

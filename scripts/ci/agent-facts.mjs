@@ -68,9 +68,6 @@ for (const name of ['arsenal', 'sentinel']) {
 if (/^\s*port:\s*['"]?3000['"]?\s*$/m.test(deploy)) {
   fail('deploy.yml port 3000 belongs to crowdsec-web-ui on the production host');
 }
-if (deploy.includes('_template') || deploy.includes('dal-template')) {
-  fail('apps/_template is not deployed');
-}
 
 const reusable = read('.forgejo/workflows/_deploy-app.yml');
 const call = reusable.slice(reusable.indexOf('workflow_call:'), reusable.indexOf('\njobs:'));
@@ -78,7 +75,6 @@ if (call.includes('secrets:')) fail('_deploy-app.yml must not declare secrets un
 
 const devPorts = {
   'apps/arsenal/server/config.ts': 3000,
-  'apps/_template/server/config.ts': 3000,
   'apps/codex/server/config.ts': 3001,
   'apps/armory/server/config.ts': 3002,
   'apps/budget-planner/server/config.ts': 3003,
@@ -88,8 +84,7 @@ const devPorts = {
 for (const [file, port] of Object.entries(devPorts)) {
   if (!read(file).includes(`port: ${port}`)) fail(`${file} should listen on ${port}`);
 }
-const deployed = Object.entries(devPorts).filter(([file]) => !file.includes('_template'));
-if (new Set(deployed.map(([, port]) => port)).size !== deployed.length) {
+if (new Set(Object.values(devPorts)).size !== Object.keys(devPorts).length) {
   fail('deployed apps share a dev port');
 }
 if (!read('apps/arsenal/ecosystem.config.cjs').includes("PORT: '3006'")) {
@@ -97,7 +92,7 @@ if (!read('apps/arsenal/ecosystem.config.cjs').includes("PORT: '3006'")) {
 }
 
 const e2ePorts = {
-  'apps/_template/playwright.config.ts': ['3100', '4100'],
+  'apps/arsenal/playwright.config.ts': ['3106'],
   'apps/codex/playwright.config.ts': ['3101', '4101'],
   'apps/armory/playwright.config.ts': ['3102', '4102'],
   'apps/budget-planner/playwright.config.ts': ['3103', '4103'],
@@ -110,13 +105,23 @@ for (const [file, ports] of Object.entries(e2ePorts)) {
     if (!text.includes(`'${port}'`)) fail(`${file} is missing e2e port ${port}`);
   }
 }
+for (const app of ['armory', 'budget-planner', 'codex', 'outfitter']) {
+  for (const file of ['ecosystem.config.cjs', 'e2e/smoke.spec.ts']) {
+    let present = true;
+    try {
+      statSync(path.join(root, 'apps', app, file));
+    } catch {
+      present = false;
+    }
+    if (present) fail(`apps/${app}/${file} is back; Arsenal hosts ${app} (apps/arsenal)`);
+  }
+}
 if (read('apps/sentinel/playwright.config.ts').includes('signedInPort')) {
   fail('sentinel has no signed-in Playwright project');
 }
 
 const childProcessAllowed = new Set([
   'apps/sentinel/server/pm2/bridge.ts',
-  'apps/armory/server/import/adminCatalogSyncJob.ts',
   'apps/codex/server/import/warframe/warframeRankExceptions.ts',
 ]);
 const childProcessFound = new Set();
@@ -142,9 +147,6 @@ const happyDom = walk(root, (file) => {
 }).map(rel);
 if (happyDom.length === 0 || happyDom.some((file) => !file.startsWith('apps/armory/'))) {
   fail(`happy-dom escaped Armory: ${happyDom.join(', ') || 'none found'}`);
-}
-if (read('apps/_template/vitest.config.ts').includes('happy-dom')) {
-  fail('the template Vitest config must stay on Node');
 }
 
 if (
