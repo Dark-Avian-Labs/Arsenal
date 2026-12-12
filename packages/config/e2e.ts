@@ -45,9 +45,7 @@ export function readSignedInClerk(): { email: string; publishable: string; secre
     const parsed = loaded.parsed ?? {};
     const publishable = firstNonEmpty(
       parsed.VITE_CLERK_PUBLISHABLE_KEY,
-      parsed.CLERK_PUBLISHABLE_KEY,
       process.env.VITE_CLERK_PUBLISHABLE_KEY,
-      process.env.CLERK_PUBLISHABLE_KEY,
     );
     const secret = firstNonEmpty(parsed.CLERK_SECRET_KEY, process.env.CLERK_SECRET_KEY);
     if (!isSignedInClerkConfigured(email, publishable, secret)) {
@@ -56,7 +54,6 @@ export function readSignedInClerk(): { email: string; publishable: string; secre
       );
     }
 
-    process.env.CLERK_PUBLISHABLE_KEY = publishable;
     process.env.CLERK_SECRET_KEY = secret;
     process.env.VITE_CLERK_PUBLISHABLE_KEY = publishable;
     return { email, publishable, secret };

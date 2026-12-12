@@ -68,7 +68,7 @@ describeWithSqlite('warframe API routes', () => {
   let fixture: ReturnType<typeof seedMinimalWarframeFixture>;
 
   beforeEach(() => {
-    vi.stubEnv('CLERK_PUBLISHABLE_KEY', 'pk_test_abc');
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_test_abc');
     vi.stubEnv('CLERK_SECRET_KEY', 'sk_test_abc');
     authState.userId = null;
     authState.sessionClaims = undefined;

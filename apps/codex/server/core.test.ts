@@ -37,7 +37,7 @@ describe('getCodexAppId', () => {
 
 describe('Codex auth middleware', () => {
   beforeEach(() => {
-    vi.stubEnv('CLERK_PUBLISHABLE_KEY', 'pk_test_abc');
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_test_abc');
     vi.stubEnv('CLERK_SECRET_KEY', 'sk_test_abc');
     authState.userId = null;
     authState.sessionClaims = undefined;
@@ -64,7 +64,7 @@ describe('Codex auth middleware', () => {
     authState.sessionClaims = { metadata: { apps: { codex: 'admin' } } };
     expect(getClerkAuthState({} as Request).isCodexAdmin).toBe(true);
 
-    vi.stubEnv('CLERK_PUBLISHABLE_KEY', '');
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', '');
     vi.stubEnv('CLERK_SECRET_KEY', '');
     expect(getClerkAuthState({} as Request)).toEqual({
       authenticated: false,

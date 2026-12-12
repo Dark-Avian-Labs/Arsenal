@@ -19,7 +19,7 @@ import { getClerkAuthState, requireArmoryAdmin } from './middleware.ts';
 
 describe('Armory auth middleware', () => {
   beforeEach(() => {
-    vi.stubEnv('CLERK_PUBLISHABLE_KEY', 'pk_test_armoryunit');
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_test_armoryunit');
     vi.stubEnv('CLERK_SECRET_KEY', 'sk_test_armoryunit');
     authState.userId = null;
     authState.sessionClaims = undefined;
@@ -53,7 +53,7 @@ describe('Armory auth middleware', () => {
       isArmoryAdmin: false,
     });
 
-    vi.stubEnv('CLERK_PUBLISHABLE_KEY', '');
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', '');
     vi.stubEnv('CLERK_SECRET_KEY', '');
     authState.userId = 'user_1';
     expect(getClerkAuthState({} as Request)).toEqual({

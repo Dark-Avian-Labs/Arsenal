@@ -6,7 +6,6 @@ import { defaultExclude, defineConfig } from 'vitest/config';
 const testEnv = {
   NODE_ENV: 'test',
   APP_PUBLIC_BASE_URL: 'http://127.0.0.1:3002',
-  CLERK_PUBLISHABLE_KEY: '',
   CLERK_SECRET_KEY: '',
   VITE_CLERK_PUBLISHABLE_KEY: '',
 } as const;
