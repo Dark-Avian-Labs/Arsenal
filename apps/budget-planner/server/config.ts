@@ -40,12 +40,11 @@ export const APP_NAME = serverEnv.APP_NAME;
 export const APP_ID = serverEnv.APP_ID;
 export const TRUST_PROXY = serverEnv.TRUST_PROXY;
 export const SECURE_COOKIES = serverEnv.SECURE_COOKIES;
-const clerkPublishable =
-  process.env.CLERK_PUBLISHABLE_KEY?.trim() || process.env.VITE_CLERK_PUBLISHABLE_KEY?.trim() || '';
+const clerkPublishable = process.env.VITE_CLERK_PUBLISHABLE_KEY?.trim() || '';
 const clerkSecret = process.env.CLERK_SECRET_KEY?.trim() || '';
 
 if (NODE_ENV === 'production') {
-  assertNotEncrypted('CLERK_PUBLISHABLE_KEY', clerkPublishable);
+  assertNotEncrypted('VITE_CLERK_PUBLISHABLE_KEY', clerkPublishable);
   assertNotEncrypted('CLERK_SECRET_KEY', clerkSecret);
 }
 

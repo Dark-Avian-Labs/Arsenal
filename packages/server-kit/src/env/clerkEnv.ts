@@ -8,21 +8,20 @@ export function isEncryptedEnvValue(value: string | undefined): boolean {
   return trimEnv(value).startsWith(ENCRYPTED_PREFIX);
 }
 
+/**
+ * Validates the Clerk env. The publishable key lives only in VITE_CLERK_PUBLISHABLE_KEY (shared by
+ * the client bundle and the server); it is deliberately not copied into CLERK_PUBLISHABLE_KEY.
+ * The server middleware passes it to Clerk explicitly.
+ */
 export function normalizeClerkEnv(options?: { requireKeys?: boolean }): void {
   const requireKeys = options?.requireKeys ?? process.env.NODE_ENV === 'production';
-  const publishable =
-    trimEnv(process.env.CLERK_PUBLISHABLE_KEY) || trimEnv(process.env.VITE_CLERK_PUBLISHABLE_KEY);
+  const publishable = trimEnv(process.env.VITE_CLERK_PUBLISHABLE_KEY);
   const secret = trimEnv(process.env.CLERK_SECRET_KEY);
-
-  if (publishable && !trimEnv(process.env.CLERK_PUBLISHABLE_KEY)) {
-    process.env.CLERK_PUBLISHABLE_KEY = publishable;
-  }
 
   if (requireKeys) {
     for (const [name, value] of [
-      ['CLERK_PUBLISHABLE_KEY', publishable],
+      ['VITE_CLERK_PUBLISHABLE_KEY', publishable],
       ['CLERK_SECRET_KEY', secret],
-      ['VITE_CLERK_PUBLISHABLE_KEY', trimEnv(process.env.VITE_CLERK_PUBLISHABLE_KEY)],
     ] as const) {
       if (isEncryptedEnvValue(value)) {
         throw new Error(
@@ -32,9 +31,7 @@ export function normalizeClerkEnv(options?: { requireKeys?: boolean }): void {
     }
 
     if (!publishable || !secret) {
-      throw new Error(
-        '[FATAL] CLERK_PUBLISHABLE_KEY (or VITE_CLERK_PUBLISHABLE_KEY) and CLERK_SECRET_KEY must be set.',
-      );
+      throw new Error('[FATAL] VITE_CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY must be set.');
     }
   }
 }

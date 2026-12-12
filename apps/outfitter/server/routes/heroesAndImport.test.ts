@@ -37,7 +37,7 @@ describe('Outfitter hero stats & import routes', () => {
   let accountId: number;
 
   beforeEach(() => {
-    vi.stubEnv('CLERK_PUBLISHABLE_KEY', 'pk_test_outfitter');
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_test_outfitter');
     vi.stubEnv('CLERK_SECRET_KEY', 'sk_test_outfitter');
     dbState.db?.close();
     dbState.db = new SqliteDatabase(':memory:');

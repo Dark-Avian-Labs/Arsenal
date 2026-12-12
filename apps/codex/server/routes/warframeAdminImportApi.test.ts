@@ -23,7 +23,7 @@ function createApp() {
 
 describe('warframeAdminImportRouter CI catalog mode', () => {
   beforeEach(() => {
-    vi.stubEnv('CLERK_PUBLISHABLE_KEY', 'pk_test_codex');
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_test_codex');
     vi.stubEnv('CLERK_SECRET_KEY', 'sk_test_codex');
     vi.stubEnv('CODEX_CATALOG_MODE', 'ci');
     authState.userId = 'user_admin';

@@ -45,3 +45,9 @@ A single app is `pnpm --filter <app> dev`. That starts the API and Vite. Codex l
 Playwright sign-in uses `@clerk/testing/playwright`. Call `clerkSetup()`, open a page that loads Clerk, then `clerk.signIn({ page, emailAddress })`. The address is `E2E_CLERK_USER_EMAIL` or `E2E_CLERK_USER_B_EMAIL` from `apps/arsenal/.env.development`. There is no password.
 
 Launch Chromium with `--host-resolver-rules=MAP *.localhost 127.0.0.1`. Cookies are host-only, so sign in again on each subdomain. Use a separate browser context for User A and User B. Do not log tokens, cookies, or ids.
+
+Only `VITE_CLERK_PUBLISHABLE_KEY` carries the Clerk publishable key, for the client bundle and the server alike. There is no `CLERK_PUBLISHABLE_KEY`: `server-kit` passes `publishableKey` and `secretKey` to Clerk explicitly, so do not add the unprefixed name to env files, scripts, or tests.
+
+API writes from Playwright (`page.request`, `fetch` inside `page.evaluate`) need `Authorization: Bearer ${await window.Clerk.session.getToken()}`. The session cookie alone is rejected by `rejectCrossSiteWrites` with 401. Read the token inside the page and do not log it.
+
+`dotenvx` is at `apps/arsenal/node_modules/.bin/dotenvx`; it is not on `PATH`. Outside `pnpm --filter arsenal dev`, load both `apps/arsenal/.env.config.development` and `apps/arsenal/.env.development` (the first holds the public config, the second the encrypted Clerk and test-user values), with `DOTENV_PRIVATE_KEY_DEVELOPMENT` set.

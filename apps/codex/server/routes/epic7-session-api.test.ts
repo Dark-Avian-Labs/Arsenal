@@ -47,7 +47,7 @@ function createTestApp() {
 
 describeWithSqlite('Epic7 account and hero isolation', () => {
   beforeEach(() => {
-    vi.stubEnv('CLERK_PUBLISHABLE_KEY', 'pk_test_epic7');
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_test_epic7');
     vi.stubEnv('CLERK_SECRET_KEY', 'sk_test_epic7');
     authState.userId = null;
     dbState.db?.close();

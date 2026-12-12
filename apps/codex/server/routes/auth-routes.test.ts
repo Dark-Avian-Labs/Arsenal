@@ -155,7 +155,7 @@ describe('Codex auth and probe routes', () => {
   });
 
   it('GET /api/auth/me returns 401 signed out and user/admin payload when signed in', async () => {
-    vi.stubEnv('CLERK_PUBLISHABLE_KEY', 'pk_test_codex');
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_test_codex');
     vi.stubEnv('CLERK_SECRET_KEY', 'sk_test_codex');
     const app = createProbeApp();
 

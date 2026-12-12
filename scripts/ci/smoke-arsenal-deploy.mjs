@@ -128,7 +128,7 @@ async function main() {
         SECURE_COOKIES: 'false',
         ARSENAL_DATA_DIR: dataDir,
         BASE_DOMAIN: 'darkavianlabs.com',
-        CLERK_PUBLISHABLE_KEY: '',
+        VITE_CLERK_PUBLISHABLE_KEY: '',
         CLERK_SECRET_KEY: '',
         CLERK_WEBHOOK_SIGNING_SECRET: '',
         SENTINEL_INGEST_TOKEN: '',
