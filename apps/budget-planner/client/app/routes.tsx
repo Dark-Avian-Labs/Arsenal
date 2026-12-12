@@ -1,3 +1,4 @@
+import { ProtectedRoute } from '@dark-avian-labs/ui';
 import { lazy } from 'react';
 import { createBrowserRouter, createRoutesFromElements, Route } from 'react-router';
 
@@ -25,6 +26,10 @@ const LegalPage = lazy(() =>
   import('../features/legal/LegalPage').then((mod) => ({ default: mod.LegalPage })),
 );
 
+const AdminPage = lazy(() =>
+  import('../features/admin/AdminPage').then((mod) => ({ default: mod.AdminPage })),
+);
+
 export const router = createBrowserRouter(
   createRoutesFromElements(
     <Route element={<App />}>
@@ -33,6 +38,14 @@ export const router = createBrowserRouter(
         <Route path={APP_PATHS.plan} element={<PlanPage />} />
         <Route path={APP_PATHS.invite} element={<InvitePage />} />
         <Route path={APP_PATHS.legal} element={<LegalPage />} />
+        <Route
+          path={APP_PATHS.admin}
+          element={
+            <ProtectedRoute requireAdmin>
+              <AdminPage />
+            </ProtectedRoute>
+          }
+        />
         <Route path={`${APP_PATHS.signIn}/*`} element={<SignInPage />} />
         <Route path={`${APP_PATHS.signUp}/*`} element={<SignUpPage />} />
         <Route path="*" element={<NotFoundPage />} />

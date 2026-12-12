@@ -9,6 +9,7 @@ import {
   buildClerkProfileAppearance,
   isSentinelAdmin,
   useRovingMenu,
+  useAuth as useAppAuth,
   useTheme,
 } from '@dark-avian-labs/ui';
 import feathers from '@dark-avian-labs/ui/feathers.svg';
@@ -74,6 +75,7 @@ function ClerkSessionMenu({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const clerk = useClerk();
   const { isSignedIn } = useAuth();
+  const { auth } = useAppAuth();
   const { mode } = useTheme();
 
   if (!isSignedIn) {
@@ -116,6 +118,17 @@ function ClerkSessionMenu({ onClose }: { onClose: () => void }) {
       <LanguageSelector syncRemote />
       <UiStyleSelector />
       <LegalMenuItem />
+      {auth.status === 'authenticated' && auth.isAdmin ? (
+        <Link
+          to={APP_PATHS.admin}
+          className="user-menu-item"
+          role="menuitem"
+          tabIndex={-1}
+          onClick={onClose}
+        >
+          {t('app.admin')}
+        </Link>
+      ) : null}
       <button
         type="button"
         className="user-menu-item text-left"

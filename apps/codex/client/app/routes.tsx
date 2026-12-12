@@ -1,5 +1,5 @@
 import { lazy, type ComponentType } from 'react';
-import { createBrowserRouter, createRoutesFromElements, Navigate, Route } from 'react-router';
+import { createBrowserRouter, createRoutesFromElements, Route } from 'react-router';
 
 import { App } from '../App';
 import { Layout } from '../components/Layout/Layout';
@@ -22,6 +22,7 @@ const Epic7Page = lazyNamed(() => import('../features/epic7/Epic7Page'), 'Epic7P
 const WorPage = lazyNamed(() => import('../features/wor/WorPage'), 'WorPage');
 const LegalPage = lazyNamed(() => import('../features/legal/LegalPage'), 'LegalPage');
 const AdminPage = lazyNamed(() => import('../features/admin/AdminPage'), 'AdminPage');
+const AdminLogsPage = lazyNamed(() => import('../features/admin/AdminLogsPage'), 'AdminLogsPage');
 const WarframeAdminPage = lazyNamed(
   () => import('../features/admin/WarframeAdminPage'),
   'WarframeAdminPage',
@@ -90,7 +91,14 @@ export const router = createBrowserRouter(
             </RequireAuth>
           }
         />
-        <Route path={APP_PATHS.admin} element={<Navigate to={APP_PATHS.epic7Admin} replace />} />
+        <Route
+          path={APP_PATHS.admin}
+          element={
+            <RequireAuth>
+              <AdminLogsPage />
+            </RequireAuth>
+          }
+        />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Route>,

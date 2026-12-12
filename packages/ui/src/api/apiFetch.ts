@@ -41,6 +41,8 @@ function withTimeout(init: RequestInit | undefined): AbortSignal | undefined {
   // Writes may stream or run long (optimizer, admin syncs); only reads get the default timeout.
   const method = (init?.method ?? 'GET').toUpperCase();
   if (method !== 'GET' && method !== 'HEAD') return signal;
+  // Server-sent event streams stay open by design.
+  if (new Headers(init?.headers).get('Accept')?.includes('text/event-stream')) return signal;
   if (typeof AbortSignal.timeout !== 'function') return signal;
   const timeout = AbortSignal.timeout(API_TIMEOUT_MS);
   if (!signal) return timeout;
