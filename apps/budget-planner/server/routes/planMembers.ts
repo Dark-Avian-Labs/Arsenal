@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 
 import { Router, type Request, type Response } from 'express';
 
+import { budgetAdminLog } from '../adminLog.ts';
 import type { MemberRole } from '../db/appSchema.ts';
 import { getAppDb } from '../db/connection.ts';
 import { requireAuth, requirePlanAccess } from '../middleware/auth.ts';
@@ -31,6 +32,13 @@ planMembersRouter.post(
       db.prepare(`DELETE FROM plan_members WHERE plan_id = ? AND user_id = ?`).run(planId, user.id);
     });
     tx();
+    budgetAdminLog.record({
+      category: 'admin_change',
+      action: 'plan.member.leave',
+      actorUserId: user.clerk_user_id,
+      target: `plan:${planId}`,
+      summary: `Member left plan as ${role ?? 'member'}`,
+    });
     res.status(204).end();
   },
 );
@@ -57,6 +65,13 @@ planMembersRouter.delete(
       db.prepare(`DELETE FROM plan_members WHERE plan_id = ? AND user_id = ?`).run(planId, userId);
     });
     tx();
+    budgetAdminLog.record({
+      category: 'admin_change',
+      action: 'plan.member.remove',
+      actorUserId: req.appUser?.clerk_user_id ?? null,
+      target: `plan:${planId}`,
+      summary: `Owner removed a ${membership.role} from the plan`,
+    });
     res.status(204).end();
   },
 );
@@ -74,6 +89,13 @@ planMembersRouter.delete(
       res.status(404).json({ error: 'Invite not found', code: 'not_found' });
       return;
     }
+    budgetAdminLog.record({
+      category: 'admin_change',
+      action: 'plan.invite.revoke',
+      actorUserId: req.appUser?.clerk_user_id ?? null,
+      target: `plan:${planId}`,
+      summary: 'Owner revoked a pending invite',
+    });
     res.status(204).end();
   },
 );
@@ -138,6 +160,15 @@ planMembersRouter.post(
     const plan = db.prepare(`SELECT name FROM plans WHERE id = ?`).get(planId) as {
       name: string;
     };
+
+    budgetAdminLog.record({
+      category: 'admin_change',
+      action: created ? 'plan.invite.create' : 'plan.invite.renew',
+      actorUserId: user.clerk_user_id,
+      target: `plan:${planId}`,
+      summary: `Owner ${created ? 'invited' : 're-sent an invite to'} a new ${role}`,
+      details: { role },
+    });
 
     res.status(created ? 201 : 200).json({
       invite: {
@@ -327,6 +358,14 @@ invitesRouter.post('/:token/accept', requireAuth, (req: Request, res: Response) 
     }
     throw err;
   }
+  budgetAdminLog.record({
+    category: 'admin_change',
+    action: 'plan.invite.accept',
+    actorUserId: user.clerk_user_id,
+    target: `plan:${invite.plan_id}`,
+    summary: `Invite accepted as ${invite.role}`,
+    details: { role: invite.role },
+  });
 
   res.json({
     planId: invite.plan_id,

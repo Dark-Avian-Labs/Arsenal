@@ -1,4 +1,4 @@
-import { log } from '@dark-avian-labs/server-kit';
+import { hashActor, log, maskActorHash } from '@dark-avian-labs/server-kit';
 import { SqliteDatabase } from '@dark-avian-labs/server-kit';
 
 import { WARFRAME_CATALOG_DB_PATH } from '../config.ts';
@@ -880,8 +880,9 @@ function armoryHasMarketLinksTable(armoryDb: SqliteDatabase): boolean {
 
 function loadArmoryMarketLinkMap(armoryDb: SqliteDatabase): Map<string, MarketHrefPair> {
   if (!armoryHasMarketLinksTable(armoryDb)) {
-    console.warn(
-      '[Warframe sync] Armory DB has no warframe_market_links table; skipping market link sync.',
+    log(
+      'warn',
+      'warframe sync: Armory DB has no warframe_market_links table; skipping market links',
     );
     return new Map();
   }
@@ -1006,10 +1007,13 @@ function refreshUserRowMarketHrefsFromCatalog(
     return { ok: true, rowsProcessed, rowsWithHref };
   } catch (e) {
     const err = e instanceof Error ? e : new Error(String(e));
-    console.warn(
-      `[Warframe sync] catalog market href refresh failed: clerkUserId=${clerkUserId}, worksheetId=${worksheetId}, worksheet=${worksheet}`,
-      err.stack ?? err.message,
-    );
+    log('warn', 'warframe sync: catalog market href refresh failed', {
+      user: maskActorHash(hashActor(clerkUserId)),
+      worksheetId,
+      worksheet,
+      error: err.message,
+      stack: err.stack,
+    });
     return { ok: false, error: err.message };
   }
 }

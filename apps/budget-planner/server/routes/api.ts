@@ -1,5 +1,7 @@
+import { requireAdmin } from '@dark-avian-labs/server-kit';
 import { Router, type Request, type Response } from 'express';
 
+import { budgetAdminLog } from '../adminLog.ts';
 import { APP_NAME } from '../config.ts';
 import { requireAuth } from '../middleware/auth.ts';
 import { invitesRouter, meRouter, plansRouter } from './plans.ts';
@@ -20,6 +22,7 @@ apiRouter.get(
   },
 );
 
+apiRouter.use('/admin/logs', requireAdmin, budgetAdminLog.router());
 apiRouter.use('/me', meRouter);
 apiRouter.use('/plans', plansRouter);
 apiRouter.use('/invites', invitesRouter);

@@ -1,3 +1,4 @@
+import { log } from '@dark-avian-labs/server-kit';
 import { catalogArmoryKeyForArchonBuff } from '@dark-avian-labs/warframe-catalog/server';
 import * as cheerio from 'cheerio';
 import type { Element } from 'domhandler';
@@ -30,8 +31,8 @@ const SLOT_SECONDARY = 0;
 const SLOT_PRIMARY = 1;
 
 const logger = {
-  warn: (...args: unknown[]): void => {
-    console.warn(...args);
+  warn: (message: unknown, ...rest: unknown[]): void => {
+    log('warn', String(message), rest.length > 0 ? { details: rest.map(String) } : undefined);
   },
 };
 
@@ -309,9 +310,10 @@ async function resolveAbilityUrls(
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       onProgress?.(`  Error resolving Helminth abilities: ${message}`);
-      console.error('[wikiScraper] resolveAbilityUrls Helminth scrape failed', {
+      log('error', 'wikiScraper: Helminth ability scrape failed', {
         url: HELMINTH_WIKI_URL,
-        error: err instanceof Error ? { message: err.message, stack: err.stack } : err,
+        error: err instanceof Error ? err.message : String(err),
+        stack: err instanceof Error ? err.stack : undefined,
       });
     }
   }
@@ -1151,9 +1153,11 @@ export function mergeWikiData(
       for (const sb of data.shards.buffs) {
         const shardTypeId = typeIdMap.get(sb.shard_type_id);
         if (shardTypeId === undefined) {
-          console.warn(
-            `[wikiScraper] Missing shard type mapping for buff: shard_type_id=${sb.shard_type_id}, description=${sb.description}, sort_order=${sb.sort_order}`,
-          );
+          log('warn', 'wikiScraper: missing shard type mapping for buff', {
+            shardTypeId: sb.shard_type_id,
+            description: sb.description,
+            sortOrder: sb.sort_order,
+          });
           continue;
         }
 

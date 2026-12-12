@@ -1,4 +1,4 @@
-import { SqliteDatabase, type SqliteRunResult } from '@dark-avian-labs/server-kit';
+import { log, SqliteDatabase, type SqliteRunResult } from '@dark-avian-labs/server-kit';
 
 import { resolveAdvancedRowRelevance } from '../advancedRules.ts';
 import {
@@ -913,7 +913,9 @@ export function editRow(
     transaction();
     return true;
   } catch (err) {
-    console.error('[warframe db] editRow transaction failed', err);
+    log('error', 'warframe db: editRow transaction failed', {
+      error: err instanceof Error ? err.message : String(err),
+    });
     return false;
   }
 }
@@ -939,7 +941,9 @@ export function deleteRow(
     transaction();
     return true;
   } catch (err) {
-    console.error('[warframe db] deleteRow transaction failed', err);
+    log('error', 'warframe db: deleteRow transaction failed', {
+      error: err instanceof Error ? err.message : String(err),
+    });
     return false;
   }
 }

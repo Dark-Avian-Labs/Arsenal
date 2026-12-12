@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 
+import { log } from '@dark-avian-labs/server-kit';
+
 import { getCatalogDb } from '../db/connection.ts';
 import { fetchOverframeBytes } from '../http/fetchOverframe.ts';
 import { FETCH_BYTE_LIMITS, FETCH_TIMEOUT_MS, isAbortError } from '../http/fetchWithTimeout.ts';
@@ -213,10 +215,12 @@ async function fetchOverframeStance(seed: ExaltedStanceSeed): Promise<OverframeS
       if (!scraped) return null;
       return extractOverframeStanceData(scraped.nextData);
     } catch (error) {
-      console.warn(
-        `[exaltedStanceMods] fetch attempt ${attempt}/${maxAttempts} failed for ${seed.id}/${seed.slug}:`,
-        error,
-      );
+      log('warn', 'exaltedStanceMods: fetch attempt failed', {
+        attempt,
+        maxAttempts,
+        seed: `${seed.id}/${seed.slug}`,
+        error: error instanceof Error ? error.message : String(error),
+      });
       if (attempt < maxAttempts) {
         const backoffMs = attempt * 400;
         await new Promise((resolve) => setTimeout(resolve, backoffMs));
@@ -342,10 +346,10 @@ export async function syncExaltedStanceModsFromOverframe(
       try {
         imagePath = await ensureOverframeTextureInDataImages(scraped.texturePath);
       } catch (error) {
-        console.warn(
-          `[exaltedStanceMods] failed to cache image for ${seed.id}/${seed.slug}:`,
-          error,
-        );
+        log('warn', 'exaltedStanceMods: failed to cache image', {
+          seed: `${seed.id}/${seed.slug}`,
+          error: error instanceof Error ? error.message : String(error),
+        });
       }
     }
 

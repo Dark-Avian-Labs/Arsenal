@@ -1,6 +1,6 @@
 import path from 'path';
 
-import { SqliteDatabase } from '@dark-avian-labs/server-kit';
+import { log, SqliteDatabase } from '@dark-avian-labs/server-kit';
 import { migrateArtifactSlotsFromOverframe } from '@dark-avian-labs/warframe-catalog/server';
 
 function resolveDbPath(): string {
@@ -18,16 +18,7 @@ function main(): void {
   const summary = migrateArtifactSlotsFromOverframe(db, { dryRun });
   db.close();
 
-  const prefix = dryRun ? '[dry-run] ' : '';
-  console.log(`${prefix}Artifact slot migration (${dbPath})`);
-  console.log(
-    `${prefix}Warframes converted: ${summary.warframesConverted}, Jade: ${summary.warframesJadeUpdated}, ` +
-      `Necramechs: ${summary.warframesNecramechUpdated}, skipped: ${summary.warframesSkipped}`,
-  );
-  console.log(
-    `${prefix}Weapons converted: ${summary.weaponsConverted}, companions: ${summary.companionsConverted}, ` +
-      `weapons skipped: ${summary.weaponsSkipped}`,
-  );
+  log('info', 'Artifact slot migration', { ...summary, dbPath });
 }
 
 main();
