@@ -1,4 +1,4 @@
-import { requireAdmin } from '@dark-avian-labs/server-kit';
+import { getClerkAuthState, requireAdmin } from '@dark-avian-labs/server-kit';
 import { Router, type Request, type Response } from 'express';
 
 import { budgetAdminLog } from '../adminLog.ts';
@@ -18,7 +18,10 @@ apiRouter.get(
     void requireAuth(req, res, next);
   },
   (req, res) => {
-    res.json({ userId: req.appUser?.clerk_user_id ?? null });
+    res.json({
+      userId: req.appUser?.clerk_user_id ?? null,
+      isAdmin: getClerkAuthState(req).isAdmin,
+    });
   },
 );
 

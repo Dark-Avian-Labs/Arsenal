@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 
 import { APP_PATHS } from '../../app/paths';
 
-export type SentinelTab = 'fleet' | 'forgejo' | 'app';
+export type SentinelTab = 'fleet' | 'forgejo' | 'logs' | 'app';
 
 type SentinelTabsProps = {
   active: SentinelTab;
@@ -32,6 +32,7 @@ export function SentinelTabs({ active, appLabel, trailing }: SentinelTabsProps) 
       <div className="flex min-w-0 flex-wrap gap-1" role="tablist" aria-label="Sentinel">
         <TabLink to={APP_PATHS.home} label="Fleet" active={active === 'fleet'} />
         <TabLink to={APP_PATHS.forgejo} label="Forgejo" active={active === 'forgejo'} />
+        <TabLink to={APP_PATHS.logs} label="Logs" active={active === 'logs'} />
         {active === 'app' ? (
           <button
             type="button"
