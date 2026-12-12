@@ -1,5 +1,5 @@
 import { SqliteDatabase } from '@dark-avian-labs/server-kit';
-import express from 'express';
+import { stubClerkTestEnv, testRouteApp, withTestAuth } from '@dark-avian-labs/server-kit/testing';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { createSchema as createWorSchema } from '../games/wor/db/schema.ts';
@@ -7,17 +7,8 @@ import { worQueries as q } from '../games/wor/index.ts';
 import { describeWithSqlite } from '../testing/describeWithSqlite.ts';
 import { createSessionAgent } from '../testing/testExpress.ts';
 
-const authState = vi.hoisted(() => ({
-  userId: null as string | null,
-}));
-
 const dbState = vi.hoisted(() => ({
   db: null as SqliteDatabase | null,
-}));
-
-vi.mock('@clerk/express', () => ({
-  getAuth: () => ({ userId: authState.userId }),
-  clerkMiddleware: () => (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
 
 vi.mock('../worDbState.ts', () => ({
@@ -38,11 +29,18 @@ vi.mock('../games/wor/index.ts', async (importOriginal) => {
 
 import { worApiRouter } from './worApi.ts';
 
+const auth = withTestAuth();
+
+beforeEach(() => {
+  stubClerkTestEnv();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 function createTestApp() {
-  const app = express();
-  app.use(express.json());
-  app.use('/api/wor', worApiRouter);
-  return app;
+  return testRouteApp({ auth, routes: { '/api/wor': worApiRouter } });
 }
 
 function seedCatalog(db: SqliteDatabase): void {
@@ -71,7 +69,7 @@ function seedCatalog(db: SqliteDatabase): void {
 
 describeWithSqlite('WoR roster API', () => {
   beforeEach(() => {
-    authState.userId = null;
+    auth.signOut();
     dbState.db?.close();
     dbState.db = new SqliteDatabase(':memory:');
     createWorSchema(dbState.db);
@@ -110,7 +108,7 @@ describeWithSqlite('WoR roster API', () => {
   });
 
   it('returns an empty collection when the user has no game account', async () => {
-    authState.userId = 'user_empty';
+    auth.signIn('user_empty');
     const agent = createSessionAgent(createTestApp());
     const heroes = await agent.get('/api/wor/heroes');
     expect(heroes.status).toBe(200);
@@ -135,7 +133,7 @@ describeWithSqlite('WoR roster API', () => {
   });
 
   it('returns owned rows only by default, without portrait fields', async () => {
-    authState.userId = 'user_a';
+    auth.signIn('user_a');
     const res = await createSessionAgent(createTestApp()).get('/api/wor/roster');
     expect(res.status).toBe(200);
     expect(res.body.account).toEqual({ id: 1, name: 'Main' });
@@ -166,7 +164,7 @@ describeWithSqlite('WoR roster API', () => {
   });
 
   it('returns unowned rows when owned=all', async () => {
-    authState.userId = 'user_a';
+    auth.signIn('user_a');
     const res = await createSessionAgent(createTestApp()).get('/api/wor/roster?owned=all');
     expect(res.status).toBe(200);
     expect(res.body.heroes.map((hero: { slug: string }) => hero.slug)).toEqual(['aja', 'lian']);
@@ -180,7 +178,7 @@ describeWithSqlite('WoR roster API', () => {
   });
 
   it('limits collections with include=', async () => {
-    authState.userId = 'user_a';
+    auth.signIn('user_a');
     const res = await createSessionAgent(createTestApp()).get('/api/wor/roster?include=heroes');
     expect(res.status).toBe(200);
     expect(res.body.heroes).toHaveLength(1);
@@ -190,14 +188,14 @@ describeWithSqlite('WoR roster API', () => {
   });
 
   it('applies hero class filters', async () => {
-    authState.userId = 'user_a';
+    auth.signIn('user_a');
     const res = await createSessionAgent(createTestApp()).get('/api/wor/roster?owned=all&class=mage');
     expect(res.status).toBe(200);
     expect(res.body.heroes.map((hero: { slug: string }) => hero.slug)).toEqual(['aja']);
   });
 
   it('does not expose another user account', async () => {
-    authState.userId = 'user_b';
+    auth.signIn('user_b');
     const res = await createSessionAgent(createTestApp()).get('/api/wor/roster?owned=all');
     expect(res.status).toBe(200);
     expect(res.body.account).toEqual({ id: 2, name: 'Other' });

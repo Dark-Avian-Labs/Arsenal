@@ -1,33 +1,20 @@
-import express from 'express';
+import { stubClerkTestEnv, testRouteApp, withTestAuth } from '@dark-avian-labs/server-kit/testing';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const authState = vi.hoisted(() => ({
-  userId: null as string | null,
-  sessionClaims: undefined as Record<string, unknown> | undefined,
-}));
-
-vi.mock('@clerk/express', () => ({
-  getAuth: () => ({ userId: authState.userId, sessionClaims: authState.sessionClaims }),
-  clerkMiddleware: () => (_req: unknown, _res: unknown, next: () => void) => next(),
-}));
-
 import { warframeAdminImportRouter } from './warframeAdminImportApi.ts';
 
+const auth = withTestAuth();
+
 function createApp() {
-  const app = express();
-  app.use(express.json());
-  app.use('/api/warframe/admin', warframeAdminImportRouter);
-  return app;
+  return testRouteApp({ auth, routes: { '/api/warframe/admin': warframeAdminImportRouter } });
 }
 
 describe('warframeAdminImportRouter CI catalog mode', () => {
   beforeEach(() => {
-    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_test_codex');
-    vi.stubEnv('CLERK_SECRET_KEY', 'sk_test_codex');
+    stubClerkTestEnv();
     vi.stubEnv('CODEX_CATALOG_MODE', 'ci');
-    authState.userId = 'user_admin';
-    authState.sessionClaims = { metadata: { apps: { codex: 'admin' } } };
+    auth.asAdmin('codex', 'user_admin');
   });
 
   afterEach(() => {
@@ -35,7 +22,7 @@ describe('warframeAdminImportRouter CI catalog mode', () => {
   });
 
   it('rejects non-admin callers with 403', async () => {
-    authState.sessionClaims = { metadata: { apps: { codex: 'user' } } };
+    auth.asUser('user_admin', 'codex');
     const res = await request(createApp()).get('/api/warframe/admin/import/status');
     expect(res.status).toBe(403);
   });

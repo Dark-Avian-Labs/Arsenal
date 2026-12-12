@@ -1,35 +1,14 @@
 import type { SqliteDatabase } from '@dark-avian-labs/server-kit';
-import express from 'express';
+import { stubClerkTestEnv, testRouteApp, withTestAuth } from '@dark-avian-labs/server-kit/testing';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createMemoryUserDb, insertTestBuild, insertTestLoadout, linkLoadoutBuild } from '../testing/memoryUserDb.ts';
 import { MAX_LOADOUTS_PER_USER, MAX_NAME_LENGTH } from './apiShared.ts';
 
-const authState = vi.hoisted(() => ({
-  userId: null as string | null,
-  isArmoryAdmin: false,
-}));
-
 const dbState = vi.hoisted(() => ({
   db: null as SqliteDatabase | null,
 }));
-
-vi.mock('../auth/clerkUser.ts', () => ({
-  getClerkUserId: () => authState.userId,
-}));
-
-vi.mock('../auth/middleware.ts', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../auth/middleware.ts')>();
-  return {
-    ...actual,
-    getClerkAuthState: () => ({
-      authenticated: Boolean(authState.userId),
-      userId: authState.userId,
-      isArmoryAdmin: authState.isArmoryAdmin,
-    }),
-  };
-});
 
 vi.mock('../db/connection.ts', () => ({
   getUserDb: () => {
@@ -40,17 +19,23 @@ vi.mock('../db/connection.ts', () => ({
 
 import { apiRouter } from './api.ts';
 
+const auth = withTestAuth();
+
+beforeEach(() => {
+  stubClerkTestEnv();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 function createTestApp() {
-  const app = express();
-  app.use(express.json());
-  app.use('/api', apiRouter);
-  return app;
+  return testRouteApp({ auth, routes: { '/api': apiRouter } });
 }
 
 describe('loadouts API routes', () => {
   beforeEach(() => {
-    authState.userId = null;
-    authState.isArmoryAdmin = false;
+    auth.signOut();
     dbState.db?.close();
     dbState.db = createMemoryUserDb();
   });
@@ -61,7 +46,7 @@ describe('loadouts API routes', () => {
   });
 
   it('rejects loadout create with an empty name', async () => {
-    authState.userId = 'user_owner';
+    auth.signIn('user_owner');
     const res = await request(createTestApp()).post('/api/loadouts').send({ name: '   ' });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('Invalid name');
@@ -69,7 +54,7 @@ describe('loadouts API routes', () => {
 
   it('rejects loadout updates whose name exceeds MAX_NAME_LENGTH', async () => {
     insertTestLoadout(dbState.db!);
-    authState.userId = 'user_owner';
+    auth.signIn('user_owner');
     const res = await request(createTestApp())
       .put('/api/loadouts/1')
       .send({ name: 'x'.repeat(MAX_NAME_LENGTH + 1) });
@@ -79,7 +64,7 @@ describe('loadouts API routes', () => {
 
   it('rejects loadout updates with no writable fields', async () => {
     insertTestLoadout(dbState.db!);
-    authState.userId = 'user_owner';
+    auth.signIn('user_owner');
     const res = await request(createTestApp()).put('/api/loadouts/1').send({});
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('Provide at least name, visibility, or description');
@@ -91,7 +76,7 @@ describe('loadouts API routes', () => {
         insertTestLoadout(dbState.db!, { name: `Loadout ${i}` });
       }
     })();
-    authState.userId = 'user_owner';
+    auth.signIn('user_owner');
     const res = await request(createTestApp()).post('/api/loadouts').send({ name: 'Overflow' });
     expect(res.status).toBe(403);
     expect(res.body.error).toBe(`Loadout limit reached (max ${MAX_LOADOUTS_PER_USER} per user)`);
@@ -99,7 +84,7 @@ describe('loadouts API routes', () => {
 
   it('hides private loadouts from non-owners with 404', async () => {
     insertTestLoadout(dbState.db!, { visibility: 'private' });
-    authState.userId = 'user_other';
+    auth.signIn('user_other');
     const res = await request(createTestApp()).get('/api/loadouts/1');
     expect(res.status).toBe(404);
     expect(res.body.error).toBe('Loadout not found');
@@ -109,7 +94,7 @@ describe('loadouts API routes', () => {
     const loadoutId = insertTestLoadout(dbState.db!);
     const buildId = insertTestBuild(dbState.db!, { visibility: 'private' });
     linkLoadoutBuild(dbState.db!, loadoutId, buildId);
-    authState.userId = 'user_owner';
+    auth.signIn('user_owner');
     const res = await request(createTestApp()).put('/api/loadouts/1').send({ visibility: 'public' });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe(
@@ -128,7 +113,7 @@ describe('loadouts API routes', () => {
     });
     linkLoadoutBuild(dbState.db!, loadoutId, publicId, 'warframe');
     linkLoadoutBuild(dbState.db!, loadoutId, unlistedId, 'primary');
-    authState.userId = 'user_owner';
+    auth.signIn('user_owner');
     const res = await request(createTestApp()).put('/api/loadouts/1').send({ visibility: 'public' });
     expect(res.status).toBe(200);
     expect(res.body.visibility).toBe('public');
@@ -157,7 +142,7 @@ describe('loadouts API routes', () => {
     linkLoadoutBuild(dbState.db!, loadoutId, unlistedId, 'primary');
     linkLoadoutBuild(dbState.db!, loadoutId, privateId, 'melee');
 
-    authState.userId = 'user_other';
+    auth.signIn('user_other');
     const denied = await request(createTestApp()).get('/api/loadouts/1');
     expect(denied.status).toBe(404);
 
@@ -175,7 +160,7 @@ describe('loadouts API routes', () => {
     const ownBuild = insertTestBuild(db, { visibility: 'private', clerkUserId: 'user_owner' });
     const otherBuild = insertTestBuild(db, { visibility: 'public', clerkUserId: 'user_other' });
 
-    authState.userId = 'user_owner';
+    auth.signIn('user_owner');
     const app = createTestApp();
 
     // Reject linking a build owned by someone else.
@@ -197,10 +182,10 @@ describe('loadouts API routes', () => {
     ).toBe('public');
 
     // Non-owner cannot delete; owner can copy as private and delete.
-    authState.userId = 'user_other';
+    auth.signIn('user_other');
     expect((await request(app).delete(`/api/loadouts/${loadoutId}`)).status).toBe(404);
 
-    authState.userId = 'user_owner';
+    auth.signIn('user_owner');
     const copied = await request(app).post(`/api/loadouts/${loadoutId}/copy`);
     expect(copied.status).toBe(200);
     expect(copied.body.id).not.toBe(loadoutId);
@@ -212,7 +197,7 @@ describe('loadouts API routes', () => {
     const db = dbState.db!;
     const privateId = insertTestLoadout(db, { visibility: 'private' });
     const publicId = insertTestLoadout(db, { name: 'Public', visibility: 'public' });
-    authState.userId = 'user_other';
+    auth.signIn('user_other');
     const app = createTestApp();
 
     const hidden = await request(app).post(`/api/loadouts/${privateId}/copy`);
@@ -234,7 +219,7 @@ describe('loadouts API routes', () => {
       clerkUserId: 'user_other',
     });
     linkLoadoutBuild(db, loadoutId, otherBuild);
-    authState.userId = 'user_owner';
+    auth.signIn('user_owner');
 
     const res = await request(createTestApp()).post(`/api/loadouts/${loadoutId}/copy`);
     expect(res.status).toBe(400);
@@ -257,7 +242,7 @@ describe('loadouts API routes', () => {
     });
     const privateBuild = insertTestBuild(db, { visibility: 'private' });
     const publicBuild = insertTestBuild(db, { name: 'Public', visibility: 'public' });
-    authState.userId = 'user_owner';
+    auth.signIn('user_owner');
     const app = createTestApp();
 
     const blocked = await request(app)

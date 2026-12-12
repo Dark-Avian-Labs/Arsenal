@@ -1,49 +1,13 @@
 import { SqliteDatabase } from '@dark-avian-labs/server-kit';
-import express from 'express';
+import { stubClerkTestEnv, testRouteApp, withTestAuth } from '@dark-avian-labs/server-kit/testing';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { __catalogResponseCacheTest } from '../cache/catalogResponseCache.ts';
 
-const authState = vi.hoisted(() => ({
-  userId: null as string | null,
-  isArmoryAdmin: false,
-}));
-
 const dbState = vi.hoisted(() => ({
   db: null as SqliteDatabase | null,
 }));
-
-vi.mock('../auth/clerkUser.ts', () => ({
-  getClerkUserId: () => authState.userId,
-}));
-
-vi.mock('../auth/middleware.ts', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../auth/middleware.ts')>();
-  return {
-    ...actual,
-    getClerkAuthState: () => ({
-      authenticated: Boolean(authState.userId),
-      userId: authState.userId,
-      isArmoryAdmin: authState.isArmoryAdmin,
-    }),
-    requireArmoryAdmin: (
-      _req: import('express').Request,
-      res: import('express').Response,
-      next: import('express').NextFunction,
-    ) => {
-      if (!authState.userId) {
-        res.status(401).json({ error: 'Unauthorized' });
-        return;
-      }
-      if (!authState.isArmoryAdmin) {
-        res.status(403).json({ error: 'Game admin access required' });
-        return;
-      }
-      next();
-    },
-  };
-});
 
 vi.mock('../db/connection.ts', () => ({
   getCatalogDb: () => {
@@ -57,6 +21,16 @@ vi.mock('../db/connection.ts', () => ({
 }));
 
 import { apiRouter } from './api.ts';
+
+const auth = withTestAuth();
+
+beforeEach(() => {
+  stubClerkTestEnv();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 const TEST_WF = '/Lotus/Powersuits/Test/TestSuit';
 const UPDATED_SLOTS = [
@@ -126,10 +100,7 @@ const WEAPON_SLOTS_WITH_EXILUS = [
 ];
 
 function createTestApp() {
-  const app = express();
-  app.use(express.json());
-  app.use('/api', apiRouter);
-  return app;
+  return testRouteApp({ auth, routes: { '/api': apiRouter } });
 }
 
 function artifactSlotsFor(uniqueName: string, res: request.Response): string[] | null {
@@ -142,8 +113,7 @@ function artifactSlotsFor(uniqueName: string, res: request.Response): string[] |
 
 describe('PATCH /admin/catalog/artifact-slots', () => {
   beforeEach(() => {
-    authState.userId = 'user_admin';
-    authState.isArmoryAdmin = true;
+    auth.asAdmin('armory', 'user_admin');
     __catalogResponseCacheTest.bust();
     dbState.db?.close();
     dbState.db = new SqliteDatabase(':memory:');
@@ -223,8 +193,7 @@ describe('PATCH /admin/catalog/artifact-slots', () => {
 
 describe('GET /search user results', () => {
   beforeEach(() => {
-    authState.userId = null;
-    authState.isArmoryAdmin = false;
+    auth.signOut();
     dbState.db?.close();
     dbState.db = new SqliteDatabase(':memory:');
     dbState.db.exec(`
@@ -276,13 +245,12 @@ describe('GET /search user results', () => {
     ]);
     expect(anon.body.users).toEqual([]);
 
-    authState.userId = 'user_reader';
+    auth.signIn('user_reader');
     const signedIn = await request(app).get('/api/search?q=br');
     expect(signedIn.status).toBe(200);
     expect(signedIn.body.users).toEqual([{ username: 'bravo', clerk_user_id: 'user_bravo', deleted: false }]);
 
-    authState.userId = null;
-    authState.isArmoryAdmin = true;
+    auth.asAdmin('armory', 'user_admin');
     const admin = await request(app).get('/api/search?q=br');
     expect(admin.body.users).toEqual([{ username: 'bravo', clerk_user_id: 'user_bravo', deleted: false }]);
   });

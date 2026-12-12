@@ -4,6 +4,24 @@ import type { Express } from 'express';
 
 export { clerkFrontendApiOrigin, isSignedInClerkConfigured } from './signedInClerk.ts';
 export { mockResponse } from './mockResponse.ts';
+export {
+  appRoleClaims,
+  stubClerkTestEnv,
+  TEST_CLERK_PUBLISHABLE_KEY,
+  TEST_CLERK_SECRET_KEY,
+  withTestAuth,
+  type TestAuth,
+  type TestIdentity,
+  type TestSessionClaims,
+} from './testAuth.ts';
+export {
+  memorySqliteApp,
+  testRouteApp,
+  type MemorySqliteApp,
+  type MemorySqliteAppOptions,
+  type TestRouteAppOptions,
+  type TestRoutes,
+} from './memorySqliteApp.ts';
 
 export async function withServer<T>(app: Express, fn: (baseUrl: string) => Promise<T>): Promise<T> {
   const server = http.createServer(app);
