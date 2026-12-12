@@ -23,14 +23,17 @@ export interface ManifestEntry {
   hash: string;
 }
 
-export async function downloadAndParseManifest(): Promise<ManifestEntry[]> {
-  log('info', 'Downloading manifest', { url: MANIFEST_URL });
+export async function downloadAndParseManifest(
+  options: { url?: string; saveAs?: string } = {},
+): Promise<ManifestEntry[]> {
+  const url = options.url ?? MANIFEST_URL;
+  log('info', 'Downloading manifest', { url });
 
   let response: Response;
   let compressedBuffer: Buffer;
   try {
     const result = await fetchBounded(
-      MANIFEST_URL,
+      url,
       {},
       FETCH_TIMEOUT_MS.manifest,
       FETCH_BYTE_LIMITS.manifest,
@@ -51,7 +54,7 @@ export async function downloadAndParseManifest(): Promise<ManifestEntry[]> {
 
   const text = await decompressLzma(compressedBuffer);
 
-  const manifestPath = path.join(EXPORTS_DIR, 'manifest.txt');
+  const manifestPath = path.join(EXPORTS_DIR, options.saveAs ?? 'manifest.txt');
   fs.writeFileSync(manifestPath, text, 'utf-8');
   log('info', 'Manifest saved', { path: manifestPath });
 

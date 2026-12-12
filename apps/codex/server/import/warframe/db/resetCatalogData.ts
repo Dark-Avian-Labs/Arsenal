@@ -18,6 +18,7 @@ const CATALOG_TABLE_DELETE_ORDER = [
   'archon_shard_buffs',
   'archon_shard_types',
   'warframe_market_links',
+  'localized_strings',
 ] as const;
 
 const ALLOWED_TABLE_NAMES = new Set<string>([...USER_TABLE_NAMES, ...CATALOG_TABLE_DELETE_ORDER]);

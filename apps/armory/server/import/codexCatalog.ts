@@ -24,6 +24,7 @@ const CODEX_CATALOG_TABLES = [
   'archon_shard_buffs',
   'warframe_market_links',
   'codex_modular_weapons',
+  'localized_strings',
 ] as const;
 
 const SKIP_TABLES = new Set(['import_runs', 'import_lease', 'armory_users']);

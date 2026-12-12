@@ -4,6 +4,8 @@ import { MAX_ARTIFACT_SLOTS_STORAGE_LENGTH } from '@dark-avian-labs/warframe-cat
 import {
   ARCANE_PUBLIC_LIST_SQL,
   bindArcanePublicListParams,
+  hasLocalizedStringsTable,
+  localizedColumnsSql,
 } from '@dark-avian-labs/warframe-catalog/server';
 import {
   classifyArcaneCompatTags,
@@ -24,6 +26,7 @@ import {
   WEAPON_JUNK_PREFIXES,
   MOD_API_FROM,
   MOD_API_SELECT_LIST,
+  modApiLocalizedSql,
   type ModListQuery,
   getAllowedArcaneTags,
   loadDedupedMods,
@@ -42,7 +45,11 @@ catalogRouter.get('/warframes', (req: Request, res: Response) => {
   try {
     sendCachedCatalogJson(req, res, 'warframes', () => {
       const db = getCatalogDb();
-      const rows = db.prepare('SELECT * FROM warframes ORDER BY name').all();
+      const rows = db
+        .prepare(
+          `SELECT warframes.*${localizedColumnsSql(db, 'warframes', { passive: true })} FROM warframes ORDER BY name`,
+        )
+        .all();
       return { items: rows };
     });
   } catch (err) {
@@ -58,10 +65,16 @@ catalogRouter.get('/weapons', (req: Request, res: Response) => {
       let rows;
       if (type) {
         rows = db
-          .prepare('SELECT * FROM weapons WHERE product_category = ? ORDER BY name')
+          .prepare(
+            `SELECT weapons.*${localizedColumnsSql(db, 'weapons')} FROM weapons WHERE product_category = ? ORDER BY name`,
+          )
           .all(type);
       } else {
-        rows = db.prepare('SELECT * FROM weapons ORDER BY name').all();
+        rows = db
+          .prepare(
+            `SELECT weapons.*${localizedColumnsSql(db, 'weapons')} FROM weapons ORDER BY name`,
+          )
+          .all();
       }
 
       const filtered = (rows as Array<{ unique_name: string }>).filter(
@@ -122,7 +135,11 @@ catalogRouter.get('/companions', (req: Request, res: Response) => {
   try {
     sendCachedCatalogJson(req, res, 'companions', () => {
       const db = getCatalogDb();
-      const rows = db.prepare('SELECT * FROM companions ORDER BY name').all();
+      const rows = db
+        .prepare(
+          `SELECT companions.*${localizedColumnsSql(db, 'companions')} FROM companions ORDER BY name`,
+        )
+        .all();
       return { items: rows };
     });
   } catch (err) {
@@ -133,9 +150,8 @@ catalogRouter.get('/companions', (req: Request, res: Response) => {
 catalogRouter.get('/search', (req: Request, res: Response) => {
   try {
     const db = getCatalogDb();
-    const term = String(req.query.q ?? '')
-      .trim()
-      .toLowerCase();
+    const rawTerm = String(req.query.q ?? '').trim();
+    const term = rawTerm.toLowerCase();
     const limitRaw = Number(req.query.limit ?? 20);
     const limit = Number.isFinite(limitRaw) ? Math.min(Math.max(Math.trunc(limitRaw), 1), 50) : 20;
     if (term.length < 2) {
@@ -145,49 +161,62 @@ catalogRouter.get('/search', (req: Request, res: Response) => {
 
     const escapedTerm = term.replace(/[\\%_]/g, '\\$&');
     const like = `%${escapedTerm}%`;
+    // Display-only German names also match (EN stays canonical). SQLite lower()
+    // is ASCII-only, so the user's own casing is tried too for umlauts.
+    const rawLike = `%${rawTerm.replace(/[\\%_]/g, '\\$&')}%`;
+    const searchDe = hasLocalizedStringsTable(db);
+    const deMatchSql = (table: string): string =>
+      searchDe
+        ? ` OR EXISTS (SELECT 1 FROM localized_strings ls WHERE ls.unique_name = ${table}.unique_name AND ls.locale = 'de' AND (lower(ls.name) LIKE ? ESCAPE '\\' OR ls.name LIKE ? ESCAPE '\\'))`
+        : '';
+    const deParams = searchDe ? [like, rawLike] : [];
     const warframes = db
       .prepare(
-        `SELECT name, unique_name, image_path, product_category
+        `SELECT name, unique_name, image_path, product_category${localizedColumnsSql(db, 'warframes', { descriptionAlias: null })}
          FROM warframes
-         WHERE lower(name) LIKE ? ESCAPE '\\'
+         WHERE lower(name) LIKE ? ESCAPE '\\'${deMatchSql('warframes')}
          LIMIT ?`,
       )
-      .all(like, limit) as Array<{
+      .all(like, ...deParams, limit) as Array<{
       name: string;
       unique_name: string;
       image_path: string | null;
       product_category: string | null;
+      name_de?: string | null;
     }>;
     const weapons = db
       .prepare(
-        `SELECT name, unique_name, image_path, product_category
+        `SELECT name, unique_name, image_path, product_category${localizedColumnsSql(db, 'weapons', { descriptionAlias: null })}
          FROM weapons
-         WHERE lower(name) LIKE ? ESCAPE '\\'
+         WHERE lower(name) LIKE ? ESCAPE '\\'${deMatchSql('weapons')}
          LIMIT ?`,
       )
-      .all(like, limit) as Array<{
+      .all(like, ...deParams, limit) as Array<{
       name: string;
       unique_name: string;
       image_path: string | null;
       product_category: string | null;
+      name_de?: string | null;
     }>;
     const companions = db
       .prepare(
-        `SELECT name, unique_name, image_path
+        `SELECT name, unique_name, image_path${localizedColumnsSql(db, 'companions', { descriptionAlias: null })}
          FROM companions
-         WHERE lower(name) LIKE ? ESCAPE '\\'
+         WHERE lower(name) LIKE ? ESCAPE '\\'${deMatchSql('companions')}
          LIMIT ?`,
       )
-      .all(like, limit) as Array<{
+      .all(like, ...deParams, limit) as Array<{
       name: string;
       unique_name: string;
       image_path: string | null;
+      name_de?: string | null;
     }>;
 
     const equipment = [
       ...warframes.map((item) => ({
         category: item.product_category || 'Warframes',
         name: item.name,
+        name_de: item.name_de ?? null,
         unique_name: item.unique_name,
         image_path: item.image_path ?? undefined,
         equipment_type:
@@ -200,6 +229,7 @@ catalogRouter.get('/search', (req: Request, res: Response) => {
       ...weapons.map((item) => ({
         category: item.product_category || 'Weapons',
         name: item.name,
+        name_de: item.name_de ?? null,
         unique_name: item.unique_name,
         image_path: item.image_path ?? undefined,
         equipment_type: WEAPON_CATEGORY_TO_TYPE[item.product_category ?? ''] ?? 'primary',
@@ -207,6 +237,7 @@ catalogRouter.get('/search', (req: Request, res: Response) => {
       ...companions.map((item) => ({
         category: 'Companions',
         name: item.name,
+        name_de: item.name_de ?? null,
         unique_name: item.unique_name,
         image_path: item.image_path ?? undefined,
         equipment_type: 'companion',
@@ -256,7 +287,9 @@ catalogRouter.get('/mods', async (req: Request, res: Response) => {
     const needle = search?.trim().toLowerCase();
     const matched = needle
       ? allItems.filter(
-          (item) => typeof item.name === 'string' && item.name.toLowerCase().includes(needle),
+          (item) =>
+            (typeof item.name === 'string' && item.name.toLowerCase().includes(needle)) ||
+            (typeof item.name_de === 'string' && item.name_de.toLowerCase().includes(needle)),
         )
       : allItems;
 
@@ -277,7 +310,9 @@ catalogRouter.get('/mods/:uniqueName', (req: Request, res: Response) => {
     const db = getCatalogDb();
     const uniqueName = String(req.params.uniqueName);
     const raw = db
-      .prepare(`SELECT ${MOD_API_SELECT_LIST} ${MOD_API_FROM} WHERE m.unique_name = ?`)
+      .prepare(
+        `SELECT ${MOD_API_SELECT_LIST}${modApiLocalizedSql(db)} ${MOD_API_FROM} WHERE m.unique_name = ?`,
+      )
       .get(uniqueName) as Record<string, unknown> | undefined;
     const mod = raw ? normalizeModApiRow(raw) : undefined;
     if (!mod) {
@@ -302,7 +337,9 @@ catalogRouter.get('/arcanes', (req: Request, res: Response) => {
     sendCachedCatalogJson(req, res, `arcanes:${equipmentType ?? ''}`, () => {
       const db = getCatalogDb();
       const rows = db
-        .prepare(`SELECT * FROM arcanes WHERE ${ARCANE_PUBLIC_LIST_SQL} ORDER BY name`)
+        .prepare(
+          `SELECT arcanes.*${localizedColumnsSql(db, 'arcanes', { descriptionAlias: 'level_stats_de' })} FROM arcanes WHERE ${ARCANE_PUBLIC_LIST_SQL} ORDER BY name`,
+        )
         .all(...bindArcanePublicListParams()) as Array<Record<string, unknown>>;
 
       const normalized: Array<Record<string, unknown> & { compat_tags: ArcaneCompatTag[] }> =
@@ -350,9 +387,15 @@ catalogRouter.get('/abilities', (req: Request, res: Response) => {
       const filter = buildAbilitiesListQuery(warframe, abilityNames);
       const rows = filter
         ? db
-            .prepare(`SELECT * FROM abilities WHERE ${filter.whereSql} ORDER BY name`)
+            .prepare(
+              `SELECT abilities.*${localizedColumnsSql(db, 'abilities')} FROM abilities WHERE ${filter.whereSql} ORDER BY name`,
+            )
             .all(...filter.params)
-        : db.prepare('SELECT * FROM abilities ORDER BY name').all();
+        : db
+            .prepare(
+              `SELECT abilities.*${localizedColumnsSql(db, 'abilities')} FROM abilities ORDER BY name`,
+            )
+            .all();
       return { items: rows };
     });
   } catch (err) {
@@ -365,7 +408,9 @@ catalogRouter.get('/helminth-abilities', (req: Request, res: Response) => {
     sendCachedCatalogJson(req, res, 'helminth-abilities', () => {
       const db = getCatalogDb();
       const rows = db
-        .prepare('SELECT * FROM abilities WHERE is_helminth_extractable = 1 ORDER BY name')
+        .prepare(
+          `SELECT abilities.*${localizedColumnsSql(db, 'abilities')} FROM abilities WHERE is_helminth_extractable = 1 ORDER BY name`,
+        )
         .all() as Array<Record<string, unknown> & { unique_name: string; name?: string }>;
       return { items: dedupeHelminthAbilityRows(rows) };
     });

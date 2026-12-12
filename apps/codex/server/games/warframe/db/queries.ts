@@ -30,6 +30,8 @@ interface Column {
 interface DataRow {
   id: number;
   name: string;
+  /** Display-only German name; null means show the English name. */
+  name_de: string | null;
   orphaned?: boolean;
   values: Record<number, string>;
   market_href?: string | null;
@@ -493,6 +495,11 @@ export function getWorksheetUserIds(db: SqliteDatabase): string[] {
   ).map((row) => row.clerk_user_id);
 }
 
+function catalogRowsHaveNameDe(db: SqliteDatabase): boolean {
+  const cols = db.prepare('PRAGMA table_info(catalog_rows)').all() as { name: string }[];
+  return cols.some((c) => c.name === 'item_name_de');
+}
+
 export function getWorksheetData(
   db: SqliteDatabase,
   worksheetId: number,
@@ -504,9 +511,13 @@ export function getWorksheetData(
   if (!worksheet) return null;
 
   const columns = getWorksheetColumns(db, worksheetId, clerkUserId);
+  const nameDeSelect = catalogRowsHaveNameDe(db)
+    ? ', (SELECT cr.item_name_de FROM catalog_rows cr' +
+      ' WHERE cr.worksheet_name = w.name AND cr.item_name = r.item_name LIMIT 1) AS name_de'
+    : '';
   const rows = db
     .prepare(
-      `SELECT r.id, r.item_name as name, r.display_order, r.market_href, r.market_href_prime, r.orphaned
+      `SELECT r.id, r.item_name as name, r.display_order, r.market_href, r.market_href_prime, r.orphaned${nameDeSelect}
        FROM rows r
        JOIN worksheets w ON r.worksheet_id = w.id
        WHERE w.id = ? AND w.clerk_user_id = ?
@@ -519,6 +530,7 @@ export function getWorksheetData(
     market_href: string | null;
     market_href_prime: string | null;
     orphaned: number;
+    name_de?: string | null;
   }[];
 
   const cellRows = db
@@ -544,6 +556,7 @@ export function getWorksheetData(
   const dataRows: DataRow[] = rows.map((r) => ({
     id: r.id,
     name: r.name,
+    name_de: r.name_de ?? null,
     orphaned: r.orphaned === 1,
     market_href: r.market_href,
     market_href_prime: r.market_href_prime,

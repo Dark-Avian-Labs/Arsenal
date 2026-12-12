@@ -4,5 +4,6 @@ export * from './catalogKeys.ts';
 export * from './catalogMigrations.ts';
 export * from './catalogSchema.ts';
 export * from './codexModularWeapons.ts';
+export * from './localizedStrings.ts';
 export * from './migrateArtifactSlotsFromOverframe.ts';
 export * from './queries.ts';
