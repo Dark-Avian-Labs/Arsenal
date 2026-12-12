@@ -9,7 +9,6 @@ const testEnvDefaults = {
   WOR_CATALOG_DB_PATH: path.join(os.tmpdir(), 'codex-vitest-wor-catalog.db'),
   COOKIE_DOMAIN: 'localhost',
   BASE_DOMAIN: 'example.com',
-  CLERK_PUBLISHABLE_KEY: '',
   CLERK_SECRET_KEY: '',
   VITE_CLERK_PUBLISHABLE_KEY: '',
 } as const;

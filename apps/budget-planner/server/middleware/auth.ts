@@ -66,7 +66,7 @@ async function resolveEmail(
 export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
   if (!CLERK_CONFIGURED) {
     res.status(503).json({
-      error: 'Clerk is not configured. Set CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY.',
+      error: 'Clerk is not configured. Set VITE_CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY.',
     });
     return;
   }

@@ -7,19 +7,28 @@ describe('clerkEnv', () => {
     vi.unstubAllEnvs();
   });
 
-  it('maps VITE_CLERK_PUBLISHABLE_KEY to CLERK_PUBLISHABLE_KEY for Clerk Express', () => {
+  it('accepts VITE_CLERK_PUBLISHABLE_KEY alone and does not copy it to CLERK_PUBLISHABLE_KEY', () => {
     vi.stubEnv('CLERK_PUBLISHABLE_KEY', '');
     vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_live_example');
     vi.stubEnv('CLERK_SECRET_KEY', 'sk_live_example');
     vi.stubEnv('NODE_ENV', 'production');
 
-    normalizeClerkEnv();
+    expect(() => normalizeClerkEnv()).not.toThrow();
 
-    expect(process.env.CLERK_PUBLISHABLE_KEY).toBe('pk_live_example');
+    expect(process.env.CLERK_PUBLISHABLE_KEY).toBe('');
+  });
+
+  it('ignores a legacy CLERK_PUBLISHABLE_KEY when the VITE_ key is missing', () => {
+    vi.stubEnv('CLERK_PUBLISHABLE_KEY', 'pk_live_example');
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', '');
+    vi.stubEnv('CLERK_SECRET_KEY', 'sk_live_example');
+    vi.stubEnv('NODE_ENV', 'production');
+
+    expect(() => normalizeClerkEnv()).toThrow(/VITE_CLERK_PUBLISHABLE_KEY/);
   });
 
   it('throws when Clerk values are still encrypted', () => {
-    vi.stubEnv('CLERK_PUBLISHABLE_KEY', 'encrypted:abc');
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'encrypted:abc');
     vi.stubEnv('CLERK_SECRET_KEY', 'sk_live_example');
     vi.stubEnv('NODE_ENV', 'production');
 
@@ -27,7 +36,6 @@ describe('clerkEnv', () => {
   });
 
   it('throws in production when required keys are missing, unless requireKeys is false', () => {
-    vi.stubEnv('CLERK_PUBLISHABLE_KEY', '');
     vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', '');
     vi.stubEnv('CLERK_SECRET_KEY', '');
     vi.stubEnv('NODE_ENV', 'production');

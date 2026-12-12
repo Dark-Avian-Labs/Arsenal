@@ -17,7 +17,7 @@ describe('createApp', () => {
   });
 
   function makeApp(overrides: Partial<CreateAppOptions> = {}) {
-    vi.stubEnv('CLERK_PUBLISHABLE_KEY', '');
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', '');
     vi.stubEnv('CLERK_SECRET_KEY', '');
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'server-kit-app-'));
     return createApp({

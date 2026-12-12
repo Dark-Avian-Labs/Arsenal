@@ -17,7 +17,7 @@ function hasClerkKeyPrefix(value: string, kind: 'pk' | 'sk'): boolean {
 }
 
 export function isClerkConfigured(): boolean {
-  const publishable = process.env.CLERK_PUBLISHABLE_KEY?.trim() ?? '';
+  const publishable = process.env.VITE_CLERK_PUBLISHABLE_KEY?.trim() ?? '';
   const secret = process.env.CLERK_SECRET_KEY?.trim() ?? '';
   if (!publishable && !secret) return false;
   if (
@@ -37,7 +37,12 @@ export function clerkMiddleware(): RequestHandler {
   if (!isClerkConfigured()) {
     return (_req, _res, next) => next();
   }
-  return clerkExpressMiddleware({ authorizedParties: getClerkAuthorizedParties() });
+  // @clerk/express would otherwise read CLERK_PUBLISHABLE_KEY itself; the app only sets the VITE_ one.
+  return clerkExpressMiddleware({
+    publishableKey: process.env.VITE_CLERK_PUBLISHABLE_KEY?.trim(),
+    secretKey: process.env.CLERK_SECRET_KEY?.trim(),
+    authorizedParties: getClerkAuthorizedParties(),
+  });
 }
 
 export type ClerkAuthState = {

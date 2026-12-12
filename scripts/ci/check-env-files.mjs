@@ -48,7 +48,7 @@ const PRIVATE_NAMES = new Set([
   'E2E_CLERK_USER_B_ID',
 ]);
 PRIVATE_NAMES.add('WIKI_USER_AGENT'); // carries a contact address: encrypted, not secret
-const PUBLIC_KEY_NAMES = new Set(['CLERK_PUBLISHABLE_KEY', 'VITE_CLERK_PUBLISHABLE_KEY']);
+const PUBLIC_KEY_NAMES = new Set(['VITE_CLERK_PUBLISHABLE_KEY']);
 const SECRET_NAME_RE = /(SECRET|TOKEN|PRIVATE|PASSWORD|WEBHOOK|CREDENTIAL|SIGNING|_KEY$|^KEY$)/i;
 const SECRET_VALUE_RE =
   /^(sk_|rk_|whsec_|ghp_|gho_|github_pat_|glpat-|xox[bap]-)|-----BEGIN [A-Z ]*PRIVATE KEY|:\/\/[^/\s:@]+:[^/\s@]+@/;

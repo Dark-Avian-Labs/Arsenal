@@ -55,7 +55,6 @@ describe('loadEnv', () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'load-env-skip-'));
     vi.stubEnv('ARSENAL_SKIP_LOAD_ENV', '1');
     vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('CLERK_PUBLISHABLE_KEY', '');
     vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', '');
     vi.stubEnv('CLERK_SECRET_KEY', '');
 

@@ -18,7 +18,6 @@ export const TEST_CLERK_SECRET_KEY = 'sk_test_arsenalunit';
 
 /** Makes 'isClerkConfigured()' true with fake test keys. Undo with 'vi.unstubAllEnvs()'. */
 export function stubClerkTestEnv(): void {
-  vi.stubEnv('CLERK_PUBLISHABLE_KEY', TEST_CLERK_PUBLISHABLE_KEY);
   vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', TEST_CLERK_PUBLISHABLE_KEY);
   vi.stubEnv('CLERK_SECRET_KEY', TEST_CLERK_SECRET_KEY);
 }

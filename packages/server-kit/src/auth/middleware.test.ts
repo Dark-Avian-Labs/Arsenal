@@ -46,25 +46,25 @@ afterEach(() => {
 
 describe('isClerkConfigured', () => {
   it('returns false when both keys are empty', () => {
-    vi.stubEnv('CLERK_PUBLISHABLE_KEY', '');
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', '');
     vi.stubEnv('CLERK_SECRET_KEY', '');
     expect(isClerkConfigured()).toBe(false);
   });
 
   it('rejects bare prefixes, placeholders, and half-configured keys', () => {
-    vi.stubEnv('CLERK_PUBLISHABLE_KEY', 'pk_test_');
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_test_');
     vi.stubEnv('CLERK_SECRET_KEY', 'sk_test_abc');
     expect(() => isClerkConfigured()).toThrow(/FATAL/);
 
-    vi.stubEnv('CLERK_PUBLISHABLE_KEY', 'pk_live_abc');
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_live_abc');
     vi.stubEnv('CLERK_SECRET_KEY', 'sk_live_');
     expect(() => isClerkConfigured()).toThrow(/FATAL/);
 
-    vi.stubEnv('CLERK_PUBLISHABLE_KEY', 'pk_test_placeholder');
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_test_placeholder');
     vi.stubEnv('CLERK_SECRET_KEY', 'sk_test_abc');
     expect(() => isClerkConfigured()).toThrow(/FATAL/);
 
-    vi.stubEnv('CLERK_PUBLISHABLE_KEY', 'pk_test_abc');
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_test_abc');
     vi.stubEnv('CLERK_SECRET_KEY', '');
     expect(() => isClerkConfigured()).toThrow(/FATAL/);
   });
@@ -146,7 +146,7 @@ describe('getClerkAuthState', () => {
 
   it.each(cases)('$name', async ({ identity, appId = 'armory', envAppId, clerkConfigured = true, expected }) => {
     if (!clerkConfigured) {
-      vi.stubEnv('CLERK_PUBLISHABLE_KEY', '');
+      vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', '');
       vi.stubEnv('CLERK_SECRET_KEY', '');
     }
     if (envAppId !== undefined) vi.stubEnv('APP_ID', envAppId);
