@@ -1,0 +1,234 @@
+{
+  "common": {
+    "add": "+ Hinzufügen",
+    "none": "Keine",
+    "all": "Alle",
+    "any": "Beliebig",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "save": "Speichern",
+    "saveCopy": "Trotzdem als Kopie speichern",
+    "delete": "Löschen",
+    "loading": "Lädt…",
+    "empty": "Leer",
+    "outOfRange": "Außerhalb des Bereichs: {{labels}}",
+    "irreversible": "Das lässt sich nicht rückgängig machen."
+  },
+  "app": {
+    "signInSubtitle": "Nutze dein Dark-Avian-Labs-Konto."
+  },
+  "tabs": {
+    "label": "Outfitter-Tabs",
+    "gear": "Gear",
+    "artifacts": "Artefakte",
+    "reroll": "Reroll",
+    "equipment": "Ausrüstung",
+    "outfit": "Outfit"
+  },
+  "page": {
+    "import": "Import",
+    "noAccounts": "Lege ein Konto an, um Gear zu speichern.",
+    "errors": {
+      "loadAccounts": "Konten konnten nicht geladen werden",
+      "loadHeroes": "Helden konnten nicht geladen werden. Bitte versuche es erneut.",
+      "loadGear": "Gear konnte nicht geladen werden. Bitte versuche es erneut.",
+      "loadArtifacts": "Artefakte konnten nicht geladen werden. Bitte versuche es erneut.",
+      "loadFailed": "Laden fehlgeschlagen",
+      "saveGear": "Gear konnte nicht gespeichert werden",
+      "deleteGear": "Gear konnte nicht gelöscht werden",
+      "saveArtifact": "Artefakt konnte nicht gespeichert werden",
+      "deleteArtifact": "Artefakt konnte nicht gelöscht werden"
+    }
+  },
+  "account": {
+    "accounts": "Konten",
+    "none": "Noch keine Konten.",
+    "add": "Konto hinzufügen",
+    "new": "Neues Konto",
+    "name": "Name",
+    "create": "Erstellen",
+    "switchFailed": "Konto konnte nicht gewechselt werden",
+    "createFailed": "Konto konnte nicht erstellt werden"
+  },
+  "admin": {
+    "title": "Admin",
+    "description": "Kopiere Watcher-of-Realms-Helden, -Artefakte und -Porträts aus der Codex-Datenbank.",
+    "catalog": "Katalog",
+    "heroes": "Helden",
+    "artifacts": "Artefakte",
+    "missingStats": "Fehlende Wiki-Werte",
+    "lastSync_one": "Letzter Abgleich: {{count}} Porträt kopiert.",
+    "lastSync_other": "Letzter Abgleich: {{count}} Porträts kopiert.",
+    "syncing": "Wird abgeglichen…",
+    "sync": "Katalog aus Codex abgleichen",
+    "loadFailed": "Katalogstatus konnte nicht geladen werden",
+    "importFailed": "Katalogimport fehlgeschlagen"
+  },
+  "filters": {
+    "type": "Typ",
+    "set": "Set",
+    "main": "Hauptwert",
+    "sub": "Nebenwert",
+    "rating": "Wertung",
+    "rule": "Regel",
+    "class": "Klasse",
+    "rarity": "Seltenheit",
+    "faction": "Fraktion",
+    "allSets": "Alle Sets",
+    "anyMain": "Beliebiger Hauptwert",
+    "anySub": "Beliebiger Nebenwert",
+    "allRules": "Alle Regeln",
+    "noRule": "Keine Regel",
+    "rarityLabel": "Seltenheit: {{rarity}}",
+    "state": {
+      "include": "einschließen",
+      "exclude": "ausschließen"
+    }
+  },
+  "wearer": {
+    "exclusive": "Exklusiv",
+    "equipped": "Ausgerüstet",
+    "equippedBy": "Getragen von",
+    "equippedOn": "Ausgerüstet bei"
+  },
+  "stars_one": "{{count}} Stern",
+  "stars_other": "{{count}} Sterne",
+  "artifacts": {
+    "empty": "Noch keine Artefakte. Füge eins hinzu oder drücke im Dialog Strg+V für einen Screenshot."
+  },
+  "reroll": {
+    "addGearFirst": "Füge zuerst im Gear-Tab Gear hinzu.",
+    "nothing": "Nichts im Inventar würde durch Recast, Refine oder Transmute auf SS oder SSS springen, und kein Teil steckt in einem T1-Set, das sich aufzusteigen lohnt.",
+    "stats": "Werte",
+    "now": "Jetzt",
+    "after": "Danach",
+    "action": "Aktion",
+    "needsBullion": "Braucht zusätzlich Eternal Bullion",
+    "drops": "Verliert {{rule}}",
+    "rerollStat": "{{stat}} neu würfeln",
+    "rerollAll": "Alle Substats neu würfeln",
+    "hints": {
+      "recasting_hammer": "Würfelt alle vier Substats neu. Nur normales Mythic.",
+      "advanced_recasting_hammer": "Würfelt alle vier Substats neu. Nur Ancient und Variant.",
+      "refining_crystal": "Würfelt einen Substat neu. Diese Zeile bleibt danach gesperrt.",
+      "advanced_refining_crystal": "Würfelt einen Substat neu. Nur Ancient und Variant. Diese Zeile bleibt danach gesperrt.",
+      "transmutation_gem": "Ändert die Art eines Substats und behält den Füllstand. Nur Ancient und Variant. Diese Zeile bleibt danach gesperrt.",
+      "kukulkans_spirit": "Calamity → Warlord. Life Force → Immortal Warrior. Ancient und Variant brauchen zusätzlich Eternal Bullion.",
+      "primitive_spirit": "Night Terror → Ageless Wrath. Asclepius → Invigoration. Ancient und Variant brauchen zusätzlich Eternal Bullion.",
+      "enchantress_spirit": "The Insight → Infernal Roar. The Wisdom → Soulbound Arcana. Ancient und Variant brauchen zusätzlich Eternal Bullion."
+    }
+  },
+  "import": {
+    "title": "Extractor-Datei importieren",
+    "intro": "Synchronisieren ordnet Teile zuerst per Spiel-ID und dann anhand der Werte zu. Wiederherstellen löscht zuerst das jeweilige Inventar.",
+    "gear": "Gear",
+    "artifacts": "Artefakte",
+    "gearMode": "Gear-Importmodus",
+    "artifactMode": "Artefakt-Importmodus",
+    "modes": {
+      "sync": "Synchronisieren",
+      "restore": "Wiederherstellen",
+      "skip": "Überspringen"
+    },
+    "plus16": "Nur Gear auf +16",
+    "countLine": "{{add}} neu, {{update}} aktualisiert, {{unchanged}} unverändert, {{rejected}} nicht lesbar",
+    "gearLine": "Gear: {{counts}}",
+    "artifactsLine": "Artefakte: {{counts}}",
+    "rejectedGear": "Gear {{uid}}: {{reason}}",
+    "rejectedArtifact": "Artefakt {{uid}}: {{reason}}",
+    "heroIds": "Helden-IDs: {{ids}}",
+    "onlyInOutfitter": "Nur im Outfitter ({{count}})",
+    "deleteThese": "Diese löschen",
+    "wipeGear": "Alle {{count}} gespeicherten Gear-Teile löschen",
+    "wipeArtifacts": "Alle {{count}} gespeicherten Artefakte löschen",
+    "wipeBoth": "Alle {{gear}} gespeicherten Gear-Teile und alle {{artifacts}} gespeicherten Artefakte löschen",
+    "notJson": "Diese Datei ist kein JSON.",
+    "unreadable": "Diese Datei konnte nicht gelesen werden.",
+    "unreachable": "Der Server ist nicht erreichbar.",
+    "failed": "Import fehlgeschlagen.",
+    "preview": "Vorschau"
+  },
+  "gearForm": {
+    "addTitle": "Gear hinzufügen",
+    "editTitle": "Gear bearbeiten",
+    "hint": "Drücke Strg+V mit einem Gear-Screenshot, um Typ, Set, Präfix und Werte auszufüllen.",
+    "prefix": "Präfix",
+    "heroExclusive": "Held-exklusiv",
+    "factionExclusive": "Fraktions-exklusiv",
+    "mainStat": "Hauptwert",
+    "value": "Wert",
+    "bonus": "Bonus",
+    "reorderSubstat": "Substat {{n}} verschieben",
+    "substat": "Substat {{n}}",
+    "duplicate": "Ein Teil mit gleichem Typ, Set und gleichen Werten existiert bereits. Speichere trotzdem, um eine Kopie zu behalten.",
+    "equipped": "Getragen von",
+    "deleteTitle": "Dieses Teil löschen?"
+  },
+  "artifactForm": {
+    "addTitle": "Artefakt hinzufügen",
+    "editTitle": "Artefakt bearbeiten",
+    "hint": "Drücke Strg+V mit einem Artefakt-Screenshot, um Name, Level und Werte auszufüllen.",
+    "artifact": "Artefakt",
+    "level": "Level",
+    "promotion": "Promotion",
+    "promotionOption": "P{{promotion}} (max. {{max}})",
+    "bonus": "{{stat}}-Bonus",
+    "secondary": "Sekundär",
+    "secondaryValue": "Sekundärwert",
+    "duplicate": "Ein Artefakt mit gleichem Namen und gleichen Werten existiert bereits. Speichere trotzdem, um eine Kopie zu behalten.",
+    "deleteTitle": "Dieses Artefakt löschen?"
+  },
+  "ocr": {
+    "reading": "Screenshot wird gelesen…",
+    "noStats": "Keine Werte gefunden. Versuche einen engeren Ausschnitt mit Haupt- und Substats.",
+    "filledStats_one": "{{count}} Wert aus dem Screenshot übernommen.",
+    "filledStats_other": "{{count}} Werte aus dem Screenshot übernommen.",
+    "filledArtifact": "Werte aus dem Screenshot übernommen.",
+    "failed": "Dieser Screenshot konnte nicht gelesen werden.",
+    "errors": {
+      "missing": "Füge einen Gear-Screenshot ein.",
+      "format": "Füge einen PNG- oder JPEG-Screenshot ein.",
+      "tooLarge": "Der Screenshot ist zu groß (max. 5 MB)."
+    },
+    "englishOnly": "Nur Englisch",
+    "englishOnlyHint": "Die Screenshot-Erkennung (OCR) liest nur englische Spiel-Screenshots."
+  },
+  "equipment": {
+    "loadFailed": "Dieses Loadout konnte nicht geladen werden.",
+    "empty": "Noch keine gespeicherten Loadouts. Berechne eins im Outfit-Tab.",
+    "noStats": "Noch keine Werte.",
+    "artifact": "Artefakt"
+  },
+  "outfit": {
+    "hero": "Held",
+    "selectHero": "Held auswählen",
+    "leftSet": "Linkes Set",
+    "rightSet": "Rechtes Set",
+    "forceSets": "Nur gewählte Sets",
+    "includeEquipped": "Gear dieses Helden einbeziehen",
+    "includeOthers": "Gear anderer Helden einbeziehen",
+    "role": "Rolle",
+    "roles": {
+      "damage": "Schaden",
+      "tank": "Tank",
+      "support": "Support"
+    },
+    "weights": "Gewichtung",
+    "weightsHint": "0 ignoriert den Wert. 10 ist am stärksten. Gleiche Zahlen bewerten einen Zuwachs von 10 % gleich.",
+    "addStat": "Wert hinzufügen",
+    "minimums": "Mindestwerte",
+    "minimumsHint": "Endwerte. Builds unter einem Mindestwert werden verworfen.",
+    "minimumAria": "{{stat}} Minimum",
+    "addLimit": "Mindestwert hinzufügen",
+    "calculate": "Berechnen",
+    "result": "Ergebnis {{n}}",
+    "calculating": "Berechnung läuft",
+    "searching": "Loadouts werden durchsucht… {{percent}} %",
+    "preparing": "Inventar wird vorbereitet…",
+    "noMatch": "Kein Loadout passt. Lockere die Mindestwerte, schalte „Nur gewählte Sets“ aus oder füge mehr Gear hinzu.",
+    "calcFailed": "Berechnung fehlgeschlagen",
+    "saveFailed": "Loadout konnte nicht gespeichert werden. Ein Teil ist eventuell schon ausgerüstet.",
+    "saved": "In Ausrüstung gespeichert.",
+    "statsFailed": "Heldenwerte konnten nicht gespeichert werden."
+  }
+}

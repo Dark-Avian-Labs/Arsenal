@@ -1,6 +1,7 @@
 import { apiFetch, Button, Modal, SelectDropdown } from '@dark-avian-labs/ui';
 import type { ImportMode, ImportPlan } from '@shared/worImport';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 type Props = {
   open: boolean;
@@ -8,17 +9,13 @@ type Props = {
   onImported: () => Promise<void>;
 };
 
-const MODES: { value: ImportMode; label: string }[] = [
-  { value: 'sync', label: 'Sync' },
-  { value: 'restore', label: 'Restore' },
-  { value: 'skip', label: 'Skip' },
-];
-
-function countLine(add: number, update: number, unchanged: number, rejected: number): string {
-  return `${add} new, ${update} updated, ${unchanged} unchanged, ${rejected} unreadable`;
-}
+const MODE_VALUES: ImportMode[] = ['sync', 'restore', 'skip'];
 
 export function ImportModal({ open, onClose, onImported }: Props) {
+  const { t } = useTranslation();
+  const modes = MODE_VALUES.map((value) => ({ value, label: t(`import.modes.${value}`) }));
+  const countLine = (add: number, update: number, unchanged: number, rejected: number): string =>
+    t('import.countLine', { add, update, unchanged, rejected });
   const [file, setFile] = useState<unknown>(null);
   const [fileName, setFileName] = useState('');
   const [gearMode, setGearMode] = useState<ImportMode>('sync');
@@ -44,7 +41,7 @@ export function ImportModal({ open, onClose, onImported }: Props) {
       setFile(JSON.parse(await picked.text()) as unknown);
     } catch {
       setFile(null);
-      setError('That file is not JSON.');
+      setError(t('import.notJson'));
     }
   }
 
@@ -72,12 +69,12 @@ export function ImportModal({ open, onClose, onImported }: Props) {
         | null;
       if (!response.ok || !body || body.error) {
         setPlan(null);
-        setError(body?.error ?? 'Could not read that file.');
+        setError(body?.error ?? t('import.unreadable'));
         return;
       }
       setPlan(body);
     } catch {
-      setError('Could not reach the server.');
+      setError(t('import.unreachable'));
     } finally {
       setBusy(false);
     }
@@ -94,13 +91,13 @@ export function ImportModal({ open, onClose, onImported }: Props) {
       });
       const body = (await response.json().catch(() => null)) as { error?: string } | null;
       if (!response.ok) {
-        setError(body?.error ?? 'Import failed.');
+        setError(body?.error ?? t('import.failed'));
         return;
       }
       await onImported();
       onClose();
     } catch {
-      setError('Could not reach the server.');
+      setError(t('import.unreachable'));
     } finally {
       setBusy(false);
     }
@@ -115,10 +112,8 @@ export function ImportModal({ open, onClose, onImported }: Props) {
 
   return (
     <Modal open={open} onClose={onClose} className="glass-modal-surface max-w-2xl">
-      <h2>Import extractor file</h2>
-      <p className="text-muted mt-1 text-sm">
-        Sync matches pieces by game id, then by stats. Restore wipes that inventory first.
-      </p>
+      <h2>{t('import.title')}</h2>
+      <p className="text-muted mt-1 text-sm">{t('import.intro')}</p>
       <label className="form-group mt-4 block">
         <span>gear.json</span>
         <input
@@ -134,13 +129,13 @@ export function ImportModal({ open, onClose, onImported }: Props) {
       {fileName ? <p className="text-muted mt-1 text-sm">{fileName}</p> : null}
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <div className="form-group block">
-          <span>Gear</span>
+          <span>{t('import.gear')}</span>
           <SelectDropdown
             className="mt-1 w-full"
             value={gearMode}
-            buttonAriaLabel="Gear import mode"
+            buttonAriaLabel={t('import.gearMode')}
             preserveOrder
-            options={MODES}
+            options={modes}
             onChange={(value) => {
               setGearMode(value as ImportMode);
               resetPlan();
@@ -148,13 +143,13 @@ export function ImportModal({ open, onClose, onImported }: Props) {
           />
         </div>
         <div className="form-group block">
-          <span>Artifacts</span>
+          <span>{t('import.artifacts')}</span>
           <SelectDropdown
             className="mt-1 w-full"
             value={artifactMode}
-            buttonAriaLabel="Artifact import mode"
+            buttonAriaLabel={t('import.artifactMode')}
             preserveOrder
-            options={MODES}
+            options={modes}
             onChange={(value) => {
               setArtifactMode(value as ImportMode);
               resetPlan();
@@ -171,7 +166,7 @@ export function ImportModal({ open, onClose, onImported }: Props) {
             resetPlan();
           }}
         />
-        Gear at +16 only
+        {t('import.plus16')}
       </label>
       {error ? <p className="text-danger mt-3 text-sm">{error}</p> : null}
       {plan ? (
@@ -180,28 +175,30 @@ export function ImportModal({ open, onClose, onImported }: Props) {
             <p key={warning}>{warning}</p>
           ))}
           <p>
-            Gear:{' '}
-            {countLine(
-              plan.gear.add.length,
-              plan.gear.update.length,
-              plan.gear.unchanged,
-              plan.gear.rejected.length,
-            )}
+            {t('import.gearLine', {
+              counts: countLine(
+                plan.gear.add.length,
+                plan.gear.update.length,
+                plan.gear.unchanged,
+                plan.gear.rejected.length,
+              ),
+            })}
           </p>
           <p>
-            Artifacts:{' '}
-            {countLine(
-              plan.artifacts.add.length,
-              plan.artifacts.update.length,
-              plan.artifacts.unchanged,
-              plan.artifacts.rejected.length,
-            )}
+            {t('import.artifactsLine', {
+              counts: countLine(
+                plan.artifacts.add.length,
+                plan.artifacts.update.length,
+                plan.artifacts.unchanged,
+                plan.artifacts.rejected.length,
+              ),
+            })}
           </p>
           {plan.gear.rejected.length ? (
             <ul className="text-muted max-h-32 overflow-auto">
               {plan.gear.rejected.slice(0, 20).map((row) => (
                 <li key={`g-${row.uid}`}>
-                  Gear {row.uid}: {row.reason}
+                  {t('import.rejectedGear', { uid: row.uid, reason: row.reason })}
                 </li>
               ))}
             </ul>
@@ -210,17 +207,19 @@ export function ImportModal({ open, onClose, onImported }: Props) {
             <ul className="text-muted max-h-32 overflow-auto">
               {plan.artifacts.rejected.slice(0, 20).map((row) => (
                 <li key={`a-${row.uid}`}>
-                  Artifact {row.uid}: {row.reason}
+                  {t('import.rejectedArtifact', { uid: row.uid, reason: row.reason })}
                 </li>
               ))}
             </ul>
           ) : null}
           {plan.unknown_hero_ids.length ? (
-            <p className="text-muted">Hero ids: {plan.unknown_hero_ids.join(', ')}</p>
+            <p className="text-muted">
+              {t('import.heroIds', { ids: plan.unknown_hero_ids.join(', ') })}
+            </p>
           ) : null}
           {showDeletes && missing.length ? (
             <div>
-              <p>Only in Outfitter ({missing.length})</p>
+              <p>{t('import.onlyInOutfitter', { count: missing.length })}</p>
               <ul className="text-muted max-h-32 overflow-auto">
                 {missing.slice(0, 30).map((row) => (
                   <li key={row.id}>{row.label}</li>
@@ -232,7 +231,7 @@ export function ImportModal({ open, onClose, onImported }: Props) {
                   checked={deleteMissing}
                   onChange={(event) => setDeleteMissing(event.target.checked)}
                 />
-                Delete these
+                {t('import.deleteThese')}
               </label>
             </div>
           ) : null}
@@ -243,28 +242,31 @@ export function ImportModal({ open, onClose, onImported }: Props) {
                 checked={confirmedWipe}
                 onChange={(event) => setConfirmedWipe(event.target.checked)}
               />
-              {gearMode === 'restore' ? `Delete all ${plan.gear.wipe_count} stored gear` : null}
-              {gearMode === 'restore' && artifactMode === 'restore' ? ' and ' : null}
-              {artifactMode === 'restore'
-                ? `delete all ${plan.artifacts.wipe_count} stored artifacts`
-                : null}
+              {gearMode === 'restore' && artifactMode === 'restore'
+                ? t('import.wipeBoth', {
+                    gear: plan.gear.wipe_count,
+                    artifacts: plan.artifacts.wipe_count,
+                  })
+                : gearMode === 'restore'
+                  ? t('import.wipeGear', { count: plan.gear.wipe_count })
+                  : t('import.wipeArtifacts', { count: plan.artifacts.wipe_count })}
             </label>
           ) : null}
         </div>
       ) : null}
       <div className="modal-actions">
         <Button variant="cancel" onClick={onClose}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button variant="accent" disabled={!file || busy} onClick={() => void preview()}>
-          Preview
+          {t('import.preview')}
         </Button>
         <Button
           variant="accent"
           disabled={!plan || busy || (needsWipe && !confirmedWipe)}
           onClick={() => void apply()}
         >
-          Import
+          {t('page.import')}
         </Button>
       </div>
     </Modal>

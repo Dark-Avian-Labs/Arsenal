@@ -20,6 +20,7 @@ import { computeFinalStats, type FinalStats } from '@shared/formulas';
 import { loadoutStatBag } from '@shared/pieceStats';
 import { SET_BY_KEY } from '@shared/sets';
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { FilterIconButton } from '../../components/ui/FilterIconButton';
 import { FieldSelect } from './FieldSelect';
@@ -130,6 +131,7 @@ export function EquipmentTab({
   artifacts: ArtifactView[];
   onSaved: () => Promise<void>;
 }) {
+  const { t } = useTranslation();
   const [classFilter, setClassFilter] = useState<TriFilterMap>({});
   const [factionFilter, setFactionFilter] = useState<TriFilterMap>({});
   const [rarityFilter, setRarityFilter] = useState<TriFilterMap>({});
@@ -224,7 +226,7 @@ export function EquipmentTab({
       : null;
     if (loadoutSlugRef.current !== hero.slug) return;
     if (!body) {
-      setFormError('Could not load this loadout.');
+      setFormError(t('equipment.loadFailed'));
       return;
     }
     const artifact = body.artifact ?? null;
@@ -242,7 +244,7 @@ export function EquipmentTab({
     });
     if (!response.ok) {
       const body = (await response.json().catch(() => null)) as { error?: string } | null;
-      setFormError(body?.error ?? 'Could not save artifact');
+      setFormError(body?.error ?? t('page.errors.saveArtifact'));
       return;
     }
     setSelectedHero(null);
@@ -253,7 +255,7 @@ export function EquipmentTab({
     <>
       <div className="filter-bar">
         <div className="filter-group">
-          <span className="filter-label">Class:</span>
+          <span className="filter-label">{t('filters.class')}:</span>
           {HERO_CLASSES.map((heroClass) => (
             <FilterIconButton
               key={heroClass}
@@ -271,20 +273,20 @@ export function EquipmentTab({
           ))}
         </div>
         <div className="filter-group">
-          <span className="filter-label">Rarity:</span>
+          <span className="filter-label">{t('filters.rarity')}:</span>
           {FILTER_STAR_RATINGS.map((stars) => {
             const iconSrc = STAR_ICONS[`star${stars}`];
             return (
               <FilterIconButton
                 key={stars}
                 state={triFilterState(rarityFilter, String(stars))}
-                label={`${FILTER_STAR_RARITY_LABELS[stars]} rarity`}
+                label={t('filters.rarityLabel', { rarity: FILTER_STAR_RARITY_LABELS[stars] })}
                 onClick={() =>
                   setRarityFilter((previous) => cycleTriFilter(previous, String(stars)))
                 }
               >
                 {iconSrc ? (
-                  <img src={iconSrc} alt={`${stars} star`} width={24} height={24} />
+                  <img src={iconSrc} alt={t('stars', { count: stars })} width={24} height={24} />
                 ) : (
                   <span aria-hidden="true">{stars}★</span>
                 )}
@@ -293,7 +295,7 @@ export function EquipmentTab({
           })}
         </div>
         <div className="filter-group">
-          <span className="filter-label">Faction:</span>
+          <span className="filter-label">{t('filters.faction')}:</span>
           {FACTIONS.filter((faction) => faction !== 'unaffiliated').map((faction) => (
             <FilterIconButton
               key={faction}
@@ -364,9 +366,7 @@ export function EquipmentTab({
           );
         })}
         {filteredEquipmentHeroes.length === 0 ? (
-          <p className="text-muted text-sm">
-            No saved loadouts yet. Calculate one on the Outfit tab.
-          </p>
+          <p className="text-muted text-sm">{t('equipment.empty')}</p>
         ) : null}
       </div>
       <Modal
@@ -397,7 +397,7 @@ export function EquipmentTab({
                   {previewLoadoutStats ? (
                     <OutfitStatsList stats={previewLoadoutStats} hero={selectedHero} />
                   ) : (
-                    <p className="text-muted text-sm">No stats yet.</p>
+                    <p className="text-muted text-sm">{t('equipment.noStats')}</p>
                   )}
                 </div>
                 <div className="gear-piece-card glass-surface w-full text-left">
@@ -414,16 +414,16 @@ export function EquipmentTab({
                       <div
                         className="gear-tile gear-tile--empty"
                         style={{ width: 72, height: 72 }}
-                        title="Artifact"
+                        title={t('equipment.artifact')}
                       />
                     )}
                     <div className="gear-piece-card__meta min-w-0 flex-1">
-                      <div className="gear-piece-card__slot">Artifact</div>
+                      <div className="gear-piece-card__slot">{t('equipment.artifact')}</div>
                       <FieldSelect
                         className="mt-1 min-w-0"
                         value={selectedArtifactId}
                         options={[
-                          { value: '', label: 'None' },
+                          { value: '', label: t('common.none') },
                           ...artifactsByName.map((row) => ({
                             value: String(row.id),
                             label:
@@ -452,10 +452,10 @@ export function EquipmentTab({
             {formError ? <p className="text-danger mt-3 text-sm">{formError}</p> : null}
             <div className="modal-actions">
               <Button variant="cancel" onClick={() => setSelectedHero(null)}>
-                Close
+                {t('common.close')}
               </Button>
               <Button variant="accent" onClick={() => void saveHeroArtifact()}>
-                Save
+                {t('common.save')}
               </Button>
             </div>
           </>
