@@ -133,9 +133,9 @@ function RunDetails({ endpoint, run, now }: { endpoint: string; run: AdminLogRun
 
   return (
     <div className="mt-2 space-y-2 border-l border-[var(--color-glass-border)] pl-3">
-      {run.error ? <p className="text-sm text-[var(--color-danger)]">{run.error}</p> : null}
+      {run.error ? <p className="text-danger text-sm">{run.error}</p> : null}
       {hasDetails(run.summary) ? <Json value={run.summary} /> : null}
-      {error ? <p className="text-sm text-[var(--color-danger)]">{error}</p> : null}
+      {error ? <p className="text-danger text-sm">{error}</p> : null}
       {events === null && !error ? <p className="text-muted text-xs">Loading…</p> : null}
       {events?.length === 0 ? <p className="text-muted text-xs">No events.</p> : null}
       {events && events.length > 0 ? (

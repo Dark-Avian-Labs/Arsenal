@@ -173,7 +173,7 @@ export function ImportModal({ open, onClose, onImported }: Props) {
         />
         Gear at +16 only
       </label>
-      {error ? <p className="mt-3 text-sm text-[var(--color-danger)]">{error}</p> : null}
+      {error ? <p className="text-danger mt-3 text-sm">{error}</p> : null}
       {plan ? (
         <div className="mt-4 grid gap-2 text-sm">
           {plan.warnings.map((warning) => (

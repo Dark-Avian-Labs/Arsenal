@@ -295,11 +295,9 @@ export function ArtifactFormModal({
             />
           </label>
         </div>
-        {error ? <p className="mt-3 text-sm text-[var(--color-danger)]">{error}</p> : null}
+        {error ? <p className="text-danger mt-3 text-sm">{error}</p> : null}
         {illegalLabels.length > 0 ? (
-          <p className="mt-3 text-sm text-[var(--color-danger)]">
-            Out of range: {illegalLabels.join(', ')}
-          </p>
+          <p className="text-danger mt-3 text-sm">Out of range: {illegalLabels.join(', ')}</p>
         ) : null}
         {duplicateWarned && duplicate ? (
           <p

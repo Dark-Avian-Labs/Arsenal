@@ -265,9 +265,7 @@ export function OutfitTab({
                 ))}
               </div>
             ) : null}
-            {statsError ? (
-              <p className="mt-2 text-sm text-[var(--color-danger)]">{statsError}</p>
-            ) : null}
+            {statsError ? <p className="text-danger mt-2 text-sm">{statsError}</p> : null}
             <div className="mt-4 grid grid-cols-2 gap-3">
               <FieldSelect
                 className="min-w-0"
