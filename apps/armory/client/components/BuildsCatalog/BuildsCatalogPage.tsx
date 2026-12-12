@@ -52,7 +52,7 @@ export function BuildsCatalogPage() {
       try {
         const res = await apiFetch('/api/builds/catalog');
         if (!res.ok) {
-          throw new Error(`Failed to load catalog (${res.status})`);
+          throw new Error('Could not load the catalog. Please try again.');
         }
         const body = (await res.json()) as { entries?: CatalogEntry[] };
         if (!alive) return;
@@ -60,7 +60,9 @@ export function BuildsCatalogPage() {
         setCatalogError(null);
       } catch (e) {
         if (!alive) return;
-        setCatalogError(e instanceof Error ? e.message : 'Failed to load catalog');
+        setCatalogError(
+          e instanceof Error ? e.message : 'Could not load the catalog. Please try again.',
+        );
       } finally {
         if (alive) setCatalogLoading(false);
       }
@@ -165,7 +167,7 @@ export function BuildsCatalogPage() {
       >
         {catalogLoading ? (
           <div className="flex h-40 items-center justify-center">
-            <p className="text-muted text-sm">Loading catalog...</p>
+            <p className="text-muted text-sm">Loading catalog…</p>
           </div>
         ) : catalogError ? (
           <div className="flex h-40 items-center justify-center">
@@ -173,7 +175,7 @@ export function BuildsCatalogPage() {
           </div>
         ) : itemsLoading ? (
           <div className="flex h-40 items-center justify-center">
-            <p className="text-muted text-sm">Loading equipment...</p>
+            <p className="text-muted text-sm">Loading equipment…</p>
           </div>
         ) : itemsError ? (
           <div className="flex h-40 items-center justify-center">

@@ -32,9 +32,7 @@ export function App() {
     return (
       <AppShellProvider value={shell}>
         <div className="flex min-h-screen items-center justify-center p-6 text-center" role="alert">
-          <p className="text-muted text-sm">
-            Missing VITE_CLERK_PUBLISHABLE_KEY. Add it to your environment file to enable sign-in.
-          </p>
+          <p className="text-muted text-sm">Sign-in is not configured for this environment.</p>
         </div>
       </AppShellProvider>
     );

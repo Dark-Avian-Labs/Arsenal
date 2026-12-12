@@ -91,7 +91,7 @@ export function ArcanePickerPanel({
       <div className="text-muted mb-2 text-xs">{filtered.length} arcanes available</div>
 
       <div ref={scrollRef} className="custom-scroll max-h-[calc(100vh-420px)] overflow-y-auto">
-        {loading && <p className="text-muted text-sm">Loading arcanes...</p>}
+        {loading && <p className="text-muted text-sm">Loading arcanes…</p>}
         {!loading && filtered.length === 0 && (
           <p className="text-muted text-sm">No arcanes match the search.</p>
         )}

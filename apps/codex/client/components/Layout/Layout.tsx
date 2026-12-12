@@ -1,5 +1,6 @@
 import { useClerk, useUser } from '@clerk/react';
 import {
+  ChunkErrorBoundary,
   DalAppNav,
   MaterialSymbol,
   Menu,
@@ -29,7 +30,6 @@ import { APP_PATHS } from '../../app/paths';
 import epic7Favicon from '../../assets/games/epic7/favicon.svg';
 import warframeFavicon from '../../assets/games/warframe/favicon.svg';
 import { rememberLastGamePath } from '../../features/auth/authRedirect';
-import { ChunkErrorBoundary } from '../ui/ChunkErrorBoundary';
 import { LazySuspenseFallback } from '../ui/LazySuspenseFallback';
 export type LayoutOutletContext = {
   setHeaderCenter: (node: ReactNode | null) => void;
@@ -366,7 +366,7 @@ export function Layout() {
                             void clerk.signOut({ redirectUrl: APP_PATHS.home });
                           }}
                         >
-                          Logout
+                          Sign out
                         </button>
                       </>
                     )}

@@ -418,12 +418,10 @@ export function FilterPanel({
       </div>
 
       <div ref={scrollRef} className="custom-scroll max-h-[calc(100vh-420px)] overflow-y-auto">
-        {loading && <p className="text-muted text-sm">Loading mods...</p>}
+        {loading && <p className="text-muted text-sm">Loading mods…</p>}
         {!loading && displayMods.length === 0 && (
           <p className="text-muted text-sm">
-            {allMods.length === 0
-              ? 'No mods in database. Import and process data first.'
-              : 'No mods match the current filters.'}
+            {allMods.length === 0 ? 'No mods available yet.' : 'No mods match the current filters.'}
           </p>
         )}
         <div className="grid grid-cols-4">

@@ -60,7 +60,7 @@ export function HelminthPickerPanel({
 
       <div className="custom-scroll max-h-[calc(100vh-420px)] overflow-y-auto">
         {loading ? (
-          <p className="text-muted text-sm">Loading abilities...</p>
+          <p className="text-muted text-sm">Loading abilities…</p>
         ) : filtered.length === 0 ? (
           <p className="text-muted text-sm">No abilities match the search.</p>
         ) : (

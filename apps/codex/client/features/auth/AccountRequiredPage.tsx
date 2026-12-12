@@ -21,7 +21,7 @@ export function AccountRequiredPage({ returnTo }: AccountRequiredPageProps) {
         </h1>
         <p className="text-muted mb-6 text-sm leading-relaxed">
           A Dark Avian Labs account is required to save Warframe and Epic Seven progress. Codex
-          stores only your Clerk user id and game data — not your email or display name.
+          stores only your account ID and game data — not your email or display name.
         </p>
         <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
           <Link to={signUpPath} className="btn btn-accent w-full sm:w-auto">
