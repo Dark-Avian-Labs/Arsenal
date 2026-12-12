@@ -39,6 +39,7 @@ export function createApp(options: CreateAppOptions = {}): AppBundle {
     trustProxy: TRUST_PROXY,
     secureCookies: SECURE_COOKIES,
     legalPageUrl: LEGAL_PAGE_URL,
+    signInRedirects: true,
     jsonLimit: '1mb',
     metricsMiddleware: options.metricsMiddleware,
     readiness: async () => {
@@ -98,11 +99,6 @@ export function createApp(options: CreateAppOptions = {}): AppBundle {
         next();
       });
 
-      app.use('/api', (_req, res, next) => {
-        res.setHeader('Cache-Control', 'no-store');
-        next();
-      });
-
       app.use(
         '/wor-images',
         (req, res, next) => {
@@ -130,16 +126,6 @@ export function createApp(options: CreateAppOptions = {}): AppBundle {
           },
         }),
       );
-
-      app.get('/login', (_req, res) => {
-        res.redirect('/sign-in');
-      });
-      app.get('/auth/login', (_req, res) => {
-        res.redirect('/sign-in');
-      });
-      app.get('/auth/legal', (_req, res) => {
-        res.redirect(LEGAL_PAGE_URL);
-      });
     },
   });
 

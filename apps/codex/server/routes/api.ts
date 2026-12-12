@@ -1,6 +1,6 @@
+import { requireAuthApi } from '@dark-avian-labs/server-kit';
 import { Router } from 'express';
 
-import { requireAuthApi } from '../core.ts';
 import { epic7ApiRouter } from './epic7Api.ts';
 import { warframeApiRouter } from './warframeApi.ts';
 import { worAdminApiRouter } from './worAdminApi.ts';

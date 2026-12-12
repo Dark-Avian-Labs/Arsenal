@@ -1,9 +1,7 @@
-import { log } from '@dark-avian-labs/server-kit';
+import { log, requireAdmin, requireUserId } from '@dark-avian-labs/server-kit';
 import { validateBody } from '@dark-avian-labs/server-kit';
 import { Router, type Request, type Response } from 'express';
 
-import { requireClerkUserId } from '../auth/clerkUser.ts';
-import { requireCodexAdmin } from '../core.ts';
 import { ensureEpic7DbAvailable } from '../epic7DbState.ts';
 import {
   ARTIFACT_GAUGE_MAX,
@@ -96,7 +94,7 @@ epic7ApiRouter.get('/worksheets', (_req, res) => {
 
 epic7ApiRouter.get('/heroes', (req, res) => {
   runWithDb(res, async (db) => {
-    const clerkUserId = requireClerkUserId(req);
+    const clerkUserId = requireUserId(req);
     const accountId = resolveAccountId(db, clerkUserId);
     if (!accountId) {
       err(res, 'No game account selected. Please create one first.');
@@ -111,7 +109,7 @@ epic7ApiRouter.get('/heroes', (req, res) => {
 
 epic7ApiRouter.get('/artifacts', (req, res) => {
   runWithDb(res, async (db) => {
-    const clerkUserId = requireClerkUserId(req);
+    const clerkUserId = requireUserId(req);
     const accountId = resolveAccountId(db, clerkUserId);
     if (!accountId) {
       err(res, 'No game account selected. Please create one first.');
@@ -127,7 +125,7 @@ epic7ApiRouter.get('/artifacts', (req, res) => {
 });
 
 function requireAccountId(db: Epic7Database, req: Request, res: Response): number | null {
-  const clerkUserId = requireClerkUserId(req);
+  const clerkUserId = requireUserId(req);
   const accountId = resolveAccountId(db, clerkUserId);
   if (!accountId) {
     err(res, 'No game account selected. Please create one first.');
@@ -306,7 +304,7 @@ epic7ApiRouter.delete('/artifacts/:artifactId', (req, res) => {
 
 epic7ApiRouter.get('/accounts', (req, res) => {
   runWithDb(res, async (db) => {
-    const clerkUserId = requireClerkUserId(req);
+    const clerkUserId = requireUserId(req);
     const accounts = q.getUserAccountsForApi(db, clerkUserId);
     const currentId = resolveAccountId(db, clerkUserId);
     json(res, {
@@ -323,7 +321,7 @@ epic7ApiRouter.get('/accounts', (req, res) => {
 
 epic7ApiRouter.post('/accounts/switch', (req, res) => {
   runWithDb(res, async (db) => {
-    const clerkUserId = requireClerkUserId(req);
+    const clerkUserId = requireUserId(req);
     const data = validateBody(epic7SwitchAccountSchema, req.body, res);
     if (!data) return;
     const account = q.getGameAccountByIdAndUser(db, data.account_id, clerkUserId);
@@ -341,7 +339,7 @@ epic7ApiRouter.post('/accounts/switch', (req, res) => {
 
 epic7ApiRouter.post('/accounts', (req, res) => {
   runWithDb(res, async (db) => {
-    const clerkUserId = requireClerkUserId(req);
+    const clerkUserId = requireUserId(req);
     const data = validateBody(epic7AddAccountSchema, req.body, res);
     if (!data) return;
     const existing = q.getAccountByNameAndUser(db, clerkUserId, data.account_name);
@@ -373,7 +371,7 @@ epic7ApiRouter.post('/accounts', (req, res) => {
 
 epic7ApiRouter.patch('/accounts/:accountId', (req, res) => {
   runWithDb(res, async (db) => {
-    const clerkUserId = requireClerkUserId(req);
+    const clerkUserId = requireUserId(req);
     const data = validateBody(
       epic7UpdateAccountSchema,
       {
@@ -406,7 +404,7 @@ epic7ApiRouter.patch('/accounts/:accountId', (req, res) => {
 
 epic7ApiRouter.delete('/accounts/:accountId', (req, res) => {
   runWithDb(res, async (db) => {
-    const clerkUserId = requireClerkUserId(req);
+    const clerkUserId = requireUserId(req);
     const data = validateBody(
       epic7DeleteAccountSchema,
       { account_id: Number(req.params.accountId) },
@@ -427,7 +425,7 @@ epic7ApiRouter.delete('/accounts/:accountId', (req, res) => {
 
 epic7ApiRouter.get('/user', (req, res) => {
   runWithDb(res, (db) => {
-    const clerkUserId = requireClerkUserId(req);
+    const clerkUserId = requireUserId(req);
     const accountId = resolveAccountId(db, clerkUserId);
     const account = accountId ? q.getGameAccountByIdAndUser(db, accountId, clerkUserId) : undefined;
     json(res, {
@@ -438,7 +436,7 @@ epic7ApiRouter.get('/user', (req, res) => {
   });
 });
 
-epic7ApiRouter.get('/admin/base/heroes', requireCodexAdmin, (_req, res) => {
+epic7ApiRouter.get('/admin/base/heroes', requireAdmin, (_req, res) => {
   runWithDb(res, async (db) => {
     const heroes = db
       .prepare(
@@ -449,7 +447,7 @@ epic7ApiRouter.get('/admin/base/heroes', requireCodexAdmin, (_req, res) => {
   });
 });
 
-epic7ApiRouter.get('/admin/base/artifacts', requireCodexAdmin, (_req, res) => {
+epic7ApiRouter.get('/admin/base/artifacts', requireAdmin, (_req, res) => {
   runWithDb(res, async (db) => {
     const artifacts = db
       .prepare(
@@ -460,7 +458,7 @@ epic7ApiRouter.get('/admin/base/artifacts', requireCodexAdmin, (_req, res) => {
   });
 });
 
-epic7ApiRouter.post('/admin/base/heroes', requireCodexAdmin, (req, res) => {
+epic7ApiRouter.post('/admin/base/heroes', requireAdmin, (req, res) => {
   runWithDb(res, async (db) => {
     const data = validateBody(epic7AdminAddBaseHeroSchema, req.body, res);
     if (!data) return;
@@ -498,7 +496,7 @@ epic7ApiRouter.post('/admin/base/heroes', requireCodexAdmin, (req, res) => {
   });
 });
 
-epic7ApiRouter.post('/admin/base/artifacts', requireCodexAdmin, (req, res) => {
+epic7ApiRouter.post('/admin/base/artifacts', requireAdmin, (req, res) => {
   runWithDb(res, async (db) => {
     const data = validateBody(epic7AdminAddBaseArtifactSchema, req.body, res);
     if (!data) return;
@@ -535,7 +533,7 @@ epic7ApiRouter.post('/admin/base/artifacts', requireCodexAdmin, (req, res) => {
   });
 });
 
-epic7ApiRouter.delete('/admin/base/heroes/:heroId', requireCodexAdmin, (req, res) => {
+epic7ApiRouter.delete('/admin/base/heroes/:heroId', requireAdmin, (req, res) => {
   runWithDb(res, async (db) => {
     const data = validateBody(
       epic7AdminDeleteBaseHeroSchema,
@@ -552,7 +550,7 @@ epic7ApiRouter.delete('/admin/base/heroes/:heroId', requireCodexAdmin, (req, res
   });
 });
 
-epic7ApiRouter.delete('/admin/base/artifacts/:artifactId', requireCodexAdmin, (req, res) => {
+epic7ApiRouter.delete('/admin/base/artifacts/:artifactId', requireAdmin, (req, res) => {
   runWithDb(res, async (db) => {
     const data = validateBody(
       epic7AdminDeleteBaseArtifactSchema,

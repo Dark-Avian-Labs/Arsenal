@@ -1,15 +1,4 @@
-import { getClerkAuthState } from '@dark-avian-labs/server-kit';
 import type { NextFunction, Request, Response } from 'express';
-
-export function requireClerkUserId(req: Request): string {
-  const state = getClerkAuthState(req);
-  if (!state.userId) {
-    const error = new Error('Unauthorized');
-    (error as { status?: number }).status = 401;
-    throw error;
-  }
-  return state.userId;
-}
 
 export function json(res: Response, data: object, status = 200): void {
   res.status(status).json(data);

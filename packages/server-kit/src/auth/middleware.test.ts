@@ -4,10 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appRoleClaims, stubClerkTestEnv, withServer, withTestAuth, type TestIdentity } from '../testing/index.ts';
 import {
   getClerkAuthState,
+  getClerkUserId,
   isClerkConfigured,
   rejectCrossSiteWrites,
   requireAdmin,
   requireAuthApi,
+  requireUserId,
+  UnauthorizedRequestError,
 } from './middleware.ts';
 
 const auth = withTestAuth();
@@ -201,6 +204,52 @@ describe('auth and write middleware', () => {
 
       auth.asAdmin('armory', 'user_1');
       expect((await fetch(baseUrl + '/admin')).status).toBe(200);
+    });
+  });
+});
+
+describe('getClerkUserId and requireUserId', () => {
+  function userApp() {
+    const server = express();
+    server.use(auth.middleware);
+    server.get('/id', (req, res) => {
+      res.json({ userId: getClerkUserId(req) });
+    });
+    server.get('/required', (req, res) => {
+      res.json({ userId: requireUserId(req) });
+    });
+    server.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+      const status = (err as { status?: number }).status ?? 500;
+      res.status(status).json({ name: (err as Error).name, isUnauthorized: err instanceof UnauthorizedRequestError });
+    });
+    return server;
+  }
+
+  it('reads the session user and throws a 401 UnauthorizedRequestError when signed out', async () => {
+    await withServer(userApp(), async (baseUrl) => {
+      await expect((await fetch(`${baseUrl}/id`)).json()).resolves.toEqual({ userId: null });
+      const signedOut = await fetch(`${baseUrl}/required`);
+      expect(signedOut.status).toBe(401);
+      await expect(signedOut.json()).resolves.toEqual({
+        name: 'UnauthorizedRequestError',
+        isUnauthorized: true,
+      });
+
+      auth.asUser('user_9');
+      await expect((await fetch(`${baseUrl}/id`)).json()).resolves.toEqual({ userId: 'user_9' });
+      await expect((await fetch(`${baseUrl}/required`)).json()).resolves.toEqual({
+        userId: 'user_9',
+      });
+    });
+  });
+
+  it('returns null without touching Clerk when Clerk is not configured', async () => {
+    vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', '');
+    vi.stubEnv('CLERK_SECRET_KEY', '');
+    auth.asUser('user_9');
+    await withServer(userApp(), async (baseUrl) => {
+      await expect((await fetch(`${baseUrl}/id`)).json()).resolves.toEqual({ userId: null });
+      expect((await fetch(`${baseUrl}/required`)).status).toBe(401);
     });
   });
 });

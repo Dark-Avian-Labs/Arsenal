@@ -52,15 +52,7 @@ export function createApp(options: CreateAppOptions = {}): AppBundle {
       return true;
     },
     mount(app) {
-      app.use('/api', (_req, res, next) => {
-        res.setHeader('Cache-Control', 'no-store');
-        next();
-      });
-
       app.use('/hero-images', express.static(HERO_IMAGES_DIR, { maxAge: '1h' }));
-      app.get('/auth/legal', (_req, res) => {
-        res.redirect(LEGAL_PAGE_URL);
-      });
     },
   });
 
