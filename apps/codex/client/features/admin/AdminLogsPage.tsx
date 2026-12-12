@@ -20,10 +20,10 @@ export function AdminLogsPage() {
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <section className="glass-shell flex flex-wrap items-center gap-3 p-6">
         <h1 className="mr-auto text-2xl font-semibold">Admin</h1>
-        <Link to={APP_PATHS.epic7Admin} className="btn btn-secondary btn-sm">
+        <Link to={APP_PATHS.epic7Admin} className="btn btn-secondary">
           Epic Seven
         </Link>
-        <Link to={APP_PATHS.warframeAdmin} className="btn btn-secondary btn-sm">
+        <Link to={APP_PATHS.warframeAdmin} className="btn btn-secondary">
           Warframe
         </Link>
       </section>

@@ -234,7 +234,7 @@ export function ForgejoPage() {
         trailing={
           <>
             {updatedAt ? (
-              <span className="text-muted ml-4 text-xs">
+              <span className="text-muted mr-3 ml-4 text-xs">
                 Updated {new Date(updatedAt).toLocaleTimeString()}
               </span>
             ) : null}

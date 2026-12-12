@@ -224,7 +224,7 @@ function Segmented<T extends string>({
         <button
           key={option}
           type="button"
-          className={'btn btn-sm ' + (option === value ? 'btn-accent' : 'btn-secondary')}
+          className={'btn ' + (option === value ? 'btn-accent' : 'btn-secondary')}
           aria-pressed={option === value}
           onClick={() => onChange(option)}
         >
@@ -395,14 +395,19 @@ export function AdminLogPanel({
       <div className="flex flex-wrap items-center gap-3">
         {hideTitle ? null : <h2 className="text-lg font-semibold">{title}</h2>}
         {showRuns ? (
-          <div className="tabs" role="tablist" aria-label="Log type">
+          <div className="tabs mb-0 bg-transparent" role="tablist" aria-label="Log type">
             {(['events', 'runs'] as const).map((value) => (
               <button
                 key={value}
                 type="button"
                 role="tab"
                 aria-selected={activeTab === value}
-                className={'tab capitalize' + (activeTab === value ? ' active' : '')}
+                className={
+                  'tab capitalize' +
+                  (activeTab === value
+                    ? ' active bg-[var(--color-accent-weak)] text-[var(--color-accent)]'
+                    : '')
+                }
                 onClick={() => {
                   setCursor(null);
                   setTab(value);
@@ -413,10 +418,10 @@ export function AdminLogPanel({
             ))}
           </div>
         ) : null}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-3">
           {liveState === 'live' ? (
             <span
-              className="text-xs text-[var(--color-success)]"
+              className="text-sm text-[var(--color-success)]"
               role="status"
               title="Live updates"
             >
@@ -424,13 +429,13 @@ export function AdminLogPanel({
             </span>
           ) : null}
           {liveState === 'connecting' ? (
-            <span className="text-muted text-xs" role="status">
+            <span className="text-muted text-sm" role="status">
               Connecting…
             </span>
           ) : null}
           {liveState === 'reconnecting' ? (
             <span
-              className="text-xs text-[var(--color-warning)]"
+              className="text-sm text-[var(--color-warning)]"
               role="status"
               title="Live updates paused; trying to reconnect"
             >
@@ -439,7 +444,7 @@ export function AdminLogPanel({
           ) : null}
           {liveState === 'offline' ? (
             <span
-              className="text-muted text-xs"
+              className="text-muted text-sm"
               role="status"
               title="Live updates are unavailable. Use Refresh to reload."
             >
@@ -448,7 +453,7 @@ export function AdminLogPanel({
           ) : null}
           <button
             type="button"
-            className="btn btn-secondary btn-sm"
+            className="btn btn-secondary"
             disabled={loading}
             onClick={() => void load()}
           >
@@ -477,7 +482,7 @@ export function AdminLogPanel({
         )}
         <input
           type="search"
-          className="form-input min-w-0 flex-1 basis-48"
+          className="search-box min-w-0 flex-1 basis-48"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder={activeTab === 'events' ? 'Filter logs…' : 'Filter runs…'}
@@ -489,7 +494,7 @@ export function AdminLogPanel({
       {error ? (
         <div className="error-msg flex items-center justify-between gap-3" role="alert">
           <span>{error}</span>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => void load()}>
+          <button type="button" className="btn btn-secondary" onClick={() => void load()}>
             Retry
           </button>
         </div>
@@ -516,7 +521,7 @@ export function AdminLogPanel({
         <div className="flex justify-center">
           <button
             type="button"
-            className="btn btn-secondary btn-sm"
+            className="btn btn-secondary"
             disabled={loading}
             onClick={() => void load(cursor)}
           >
