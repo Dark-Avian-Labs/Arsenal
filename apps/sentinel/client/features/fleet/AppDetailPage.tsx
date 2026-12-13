@@ -6,6 +6,7 @@ import { useParams, useSearchParams } from 'react-router';
 import { describeError, responseError } from '../../i18n/apiErrors';
 import { formatDateTime, formatShortDateTime } from '../../i18n/format';
 import { SentinelTabs } from '../shell/SentinelTabs';
+import { AppDetailSkeleton } from '../shell/skeletons';
 import { MetricSparkline } from './MetricSparkline';
 
 const RANGES = ['1h', '6h', '24h', '7d', '30d', 'today'] as const;
@@ -239,7 +240,7 @@ export function AppDetailPage() {
           {errorText}
         </div>
       ) : null}
-      {!error && !data ? <p className="text-muted text-sm">{t('common.loading')}</p> : null}
+      {!error && !data ? <AppDetailSkeleton chrome={false} label={t('common.loading')} /> : null}
 
       {data ? (
         <>

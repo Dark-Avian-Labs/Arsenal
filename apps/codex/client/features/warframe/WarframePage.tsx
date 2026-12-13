@@ -10,6 +10,7 @@ import type {
 import { CollectionSubheader } from '../../components/Layout/CollectionSubheader';
 import { HeaderSearch } from '../../components/Layout/HeaderSearch';
 import { useLayoutSlots } from '../../components/Layout/useLayoutSlots';
+import { WarframeSkeleton } from '../../components/ui/skeletons';
 import { useAutoDismissMessage } from '../../hooks/useAutoDismissMessage';
 import {
   useWarframeWorksheetData,
@@ -646,11 +647,7 @@ export function WarframePage() {
   }
 
   if (loading && worksheets.length === 0) {
-    return (
-      <div className="loading" role="status" aria-live="polite">
-        {t('warframe.loading')}
-      </div>
-    );
+    return <WarframeSkeleton label={t('warframe.loading')} />;
   }
   if (loadError && worksheets.length === 0) {
     return (

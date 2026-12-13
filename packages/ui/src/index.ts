@@ -48,6 +48,7 @@ export {
   type ClerkLocalization,
 } from './clerk/index';
 export { Button } from './components/Button';
+export { Bone, Bones, PageSkeleton, SKELETON_DELAY_MS } from './components/PageSkeleton';
 export { ChunkErrorBoundary } from './components/ChunkErrorBoundary';
 export { ConfirmModal } from './components/ConfirmModal';
 export { ErrorBoundary } from './components/ErrorBoundary';

@@ -10,6 +10,7 @@ import { lazy } from 'react';
 import { createBrowserRouter, createRoutesFromElements, Route } from 'react-router';
 
 import { App } from '../App';
+import { SentinelRouteSkeleton } from '../features/shell/skeletons';
 import { APP_PATHS } from './paths';
 
 const HomePage = lazy(() =>
@@ -43,11 +44,11 @@ export const router = createBrowserRouter(
         </ErrorBoundary>
       }
     >
-      <Route element={<Layout />}>
+      <Route element={<Layout suspenseFallback={<SentinelRouteSkeleton />} />}>
         <Route
           path={APP_PATHS.home}
           element={
-            <ProtectedRoute requireAdmin>
+            <ProtectedRoute requireAdmin pending={<SentinelRouteSkeleton />}>
               <HomePage />
             </ProtectedRoute>
           }
@@ -55,7 +56,7 @@ export const router = createBrowserRouter(
         <Route
           path={APP_PATHS.appDetail}
           element={
-            <ProtectedRoute requireAdmin>
+            <ProtectedRoute requireAdmin pending={<SentinelRouteSkeleton />}>
               <AppDetailPage />
             </ProtectedRoute>
           }
@@ -63,7 +64,7 @@ export const router = createBrowserRouter(
         <Route
           path={APP_PATHS.forgejo}
           element={
-            <ProtectedRoute requireAdmin>
+            <ProtectedRoute requireAdmin pending={<SentinelRouteSkeleton />}>
               <ForgejoPage />
             </ProtectedRoute>
           }
@@ -73,7 +74,7 @@ export const router = createBrowserRouter(
         <Route
           path={APP_PATHS.logs}
           element={
-            <ProtectedRoute requireAdmin>
+            <ProtectedRoute requireAdmin pending={<SentinelRouteSkeleton />}>
               <LogsPage />
             </ProtectedRoute>
           }

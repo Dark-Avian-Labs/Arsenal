@@ -19,6 +19,7 @@ import { loadEquipmentLookup } from '../../utils/loadEquipmentLookup';
 import { hydrateSlotsWithModCatalog } from '../../utils/modCatalogHydration';
 import { parseStoredBuildFromApi } from '../../utils/parseStoredBuildFromApi';
 import { calculateWarframeStats } from '../../utils/warframeCalc';
+import { LoadoutSkeleton } from '../ui/skeletons';
 
 type LookupRecord = Record<string, Record<string, unknown>>;
 
@@ -180,9 +181,7 @@ export function LoadoutDetailPage() {
       </div>
 
       {loading ? (
-        <div className="glass-shell flex h-48 items-center justify-center">
-          <p className="text-muted text-sm">{t('loadouts.loading')}</p>
-        </div>
+        <LoadoutSkeleton chrome={false} label={t('loadouts.loading')} />
       ) : error ? (
         <div className="glass-shell flex h-48 flex-col items-center justify-center gap-2 p-6">
           <p className="text-danger text-sm">{error}</p>

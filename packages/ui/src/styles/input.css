@@ -474,6 +474,41 @@ html.ui-acrylic:not(.dark) {
     border-color: var(--color-glass-border-hover);
   }
 
+  /* Bones use the accent-button wash. One band is viewport-fixed, so it
+     crosses the page once instead of shimmering inside each box. */
+  .skel-bone {
+    border-radius: var(--radius-ui-sm);
+    background-color: color-mix(in oklab, var(--color-accent) 24%, var(--color-glass-active));
+    background-image: linear-gradient(
+      105deg,
+      transparent 0%,
+      transparent 40%,
+      color-mix(in oklab, var(--color-accent) 72%, transparent) 50%,
+      transparent 60%,
+      transparent 100%
+    );
+    background-repeat: no-repeat;
+    background-size: 16vw 100vh;
+    background-attachment: fixed;
+    animation: skel-swipe 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  @keyframes skel-swipe {
+    from {
+      background-position: -18vw 0;
+    }
+    to {
+      background-position: 110vw 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skel-bone {
+      animation: none;
+      background-image: none;
+    }
+  }
+
   .header-link {
     padding: 0 var(--pad-control-x);
     font-size: 14px;

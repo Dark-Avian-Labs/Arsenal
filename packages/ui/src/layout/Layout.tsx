@@ -4,6 +4,7 @@ import { Link, Outlet, useLocation } from 'react-router';
 
 import feathers from '../assets/feathers.svg';
 import { ChunkErrorBoundary } from '../components/ChunkErrorBoundary';
+import { Bone, PageSkeleton } from '../components/PageSkeleton';
 import { useUiTranslation } from '../i18n/instance';
 import type { Locale } from '../i18n/locale';
 import { MaterialSymbol } from '../icons';
@@ -29,6 +30,8 @@ export interface LayoutProps {
   onLocaleChange?: (locale: Locale) => void | Promise<void>;
   /** App-specific settings shown in the user menu below the UI style selector. */
   userMenuExtraSettings?: ReactNode;
+  /** Shown while a lazy route is still loading. Defaults to a short placeholder. */
+  suspenseFallback?: ReactNode;
 }
 
 function ClerkDalAppNav({ currentAppId }: { currentAppId: string }) {
@@ -52,6 +55,7 @@ export function Layout({
   showLocaleSwitcher = true,
   onLocaleChange,
   userMenuExtraSettings,
+  suspenseFallback,
 }: LayoutProps = {}) {
   const { t } = useUiTranslation();
   const location = useLocation();
@@ -135,9 +139,13 @@ export function Layout({
           <ChunkErrorBoundary>
             <Suspense
               fallback={
-                <p className="text-muted py-6 text-sm" role="status">
-                  {t('common.loading')}
-                </p>
+                suspenseFallback ?? (
+                  <PageSkeleton className="space-y-3 py-6">
+                    <Bone className="h-8 w-48" />
+                    <Bone className="h-4 w-full max-w-xl" />
+                    <Bone className="h-4 w-2/3 max-w-md" />
+                  </PageSkeleton>
+                )
               }
             >
               <Outlet />

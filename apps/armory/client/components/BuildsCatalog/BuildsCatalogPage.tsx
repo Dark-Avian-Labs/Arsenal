@@ -8,6 +8,7 @@ import { buildEquipmentBuildsListPath } from '../../app/paths';
 import type { EquipmentType } from '../../types/warframe';
 import { localizedName } from '../../utils/localizedText';
 import { normalizeEquipmentName } from '../../utils/specialItems';
+import { CatalogSkeleton } from '../ui/skeletons';
 import {
   catalogKeyForItem,
   CATEGORY_API,
@@ -169,17 +170,13 @@ export function BuildsCatalogPage() {
         aria-labelledby={`builds-catalog-tab-${activeTab}`}
       >
         {catalogLoading ? (
-          <div className="flex h-40 items-center justify-center">
-            <p className="text-muted text-sm">{t('catalog.loading')}</p>
-          </div>
+          <CatalogSkeleton chrome={false} label={t('catalog.loading')} />
         ) : catalogError ? (
           <div className="flex h-40 items-center justify-center">
             <p className="text-danger text-sm">{catalogError}</p>
           </div>
         ) : itemsLoading ? (
-          <div className="flex h-40 items-center justify-center">
-            <p className="text-muted text-sm">{t('catalog.loadingEquipment')}</p>
-          </div>
+          <CatalogSkeleton chrome={false} label={t('catalog.loadingEquipment')} />
         ) : itemsError ? (
           <div className="flex h-40 items-center justify-center">
             <p className="text-danger text-sm">{itemsError}</p>

@@ -10,9 +10,10 @@ import { safeAuthRedirectPath } from './authRedirect';
 interface ProtectedRouteProps {
   children: ReactNode;
   requireAdmin?: boolean;
+  pending?: ReactNode;
 }
 
-export function ProtectedRoute({ children, requireAdmin = false }: ProtectedRouteProps) {
+export function ProtectedRoute({ children, requireAdmin = false, pending }: ProtectedRouteProps) {
   const { t } = useUiTranslation();
   const { paths } = useAppShell();
   const { auth, refresh } = useAuth();
@@ -21,6 +22,7 @@ export function ProtectedRoute({ children, requireAdmin = false }: ProtectedRout
     safeAuthRedirectPath(`${location.pathname}${location.search}${location.hash}`) ?? paths.home;
 
   if (auth.status === 'loading') {
+    if (pending) return pending;
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
         <p className="text-muted text-sm">{t('auth.checkingSession')}</p>

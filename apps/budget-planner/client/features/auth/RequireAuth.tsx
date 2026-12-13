@@ -5,6 +5,7 @@ import { Link, useLocation } from 'react-router';
 
 import { CLERK_PUBLISHABLE_KEY } from '../../app/config';
 import { APP_PATHS } from '../../app/paths';
+import { BudgetRouteSkeleton } from '../../components/ui/skeletons';
 
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
@@ -23,7 +24,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   }
 
   if (auth.status === 'loading') {
-    return <p className="text-muted py-6 text-sm">{t('auth.checkingSession')}</p>;
+    return <BudgetRouteSkeleton />;
   }
 
   if (auth.status === 'error') {

@@ -9,6 +9,7 @@ import { CURRENCIES } from '../../../shared/currencies';
 import { planPath } from '../../app/paths';
 import { PLANS_CHANGED_EVENT } from '../../components/Layout/PlanSwitcher';
 import { FormSelect } from '../../components/ui/FormSelect';
+import { HomeSkeleton } from '../../components/ui/skeletons';
 import { RequireAuth } from '../../features/auth/RequireAuth';
 import { apiErrorMessage } from '../../lib/apiError';
 import { autoSelectPlanPath } from '../../lib/planSelection';
@@ -71,7 +72,7 @@ function HomeInner() {
     <div className="flex flex-col gap-6 py-4">
       {error ? <p className="text-danger text-sm">{error}</p> : null}
 
-      {loading ? <p className="text-muted text-sm">{t('app.loading')}</p> : null}
+      {loading ? <HomeSkeleton label={t('app.loading')} /> : null}
 
       {!loading && plans.length > 0 ? (
         <section className="flex flex-col gap-2">
@@ -98,22 +99,24 @@ function HomeInner() {
         </section>
       ) : null}
 
-      <section className="glass-surface flex flex-col gap-3 p-4">
-        <h2 className="font-semibold">{t('plan.createPlan')}</h2>
-        <label className="form-group">
-          <span>{t('plan.planName')}</span>
-          <Input value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <FormSelect
-          label={t('plan.currency')}
-          value={currency}
-          options={CURRENCIES.map((code) => ({ value: code, label: code }))}
-          onChange={setCurrency}
-        />
-        <Button variant="accent" disabled={creating} onClick={() => void createPlan()}>
-          {t('plan.createPlan')}
-        </Button>
-      </section>
+      {!loading ? (
+        <section className="glass-surface flex flex-col gap-3 p-4">
+          <h2 className="font-semibold">{t('plan.createPlan')}</h2>
+          <label className="form-group">
+            <span>{t('plan.planName')}</span>
+            <Input value={name} onChange={(e) => setName(e.target.value)} />
+          </label>
+          <FormSelect
+            label={t('plan.currency')}
+            value={currency}
+            options={CURRENCIES.map((code) => ({ value: code, label: code }))}
+            onChange={setCurrency}
+          />
+          <Button variant="accent" disabled={creating} onClick={() => void createPlan()}>
+            {t('plan.createPlan')}
+          </Button>
+        </section>
+      ) : null}
     </div>
   );
 }
