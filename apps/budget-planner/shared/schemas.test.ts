@@ -61,6 +61,13 @@ describe('validateEntryBody', () => {
 
   it('accepts a complete monthly entry', () => {
     expect(validateEntryBody(valid)).toEqual([]);
+    expect(validateEntryBody({ ...valid, provider: 'paypal' })).toEqual([]);
+    expect(validateEntryBody({ ...valid, provider: null })).toEqual([]);
+  });
+
+  it('rejects an unknown payment provider', () => {
+    expect(validateEntryBody({ ...valid, provider: 'amex' })).toContain('provider');
+    expect(validateEntryBody({ provider: 'amex' }, true)).toEqual(['provider']);
   });
 
   it('requires integer due_month/due_year and non-negative final_amount_cents', () => {

@@ -27,6 +27,7 @@ const ENTRIES_DDL = `
   due_month INTEGER CHECK (due_month IS NULL OR (due_month >= 1 AND due_month <= 12)),
   due_year INTEGER CHECK (due_year IS NULL OR (due_year >= 2000 AND due_year <= 2100)),
   comment TEXT,
+  provider TEXT,
   end_date TEXT,
   final_amount_cents INTEGER CHECK (final_amount_cents IS NULL OR final_amount_cents >= 0),
   archived_at TEXT,
@@ -67,6 +68,11 @@ const APP_SCHEMA_MIGRATIONS: readonly SchemaMigration<SqliteDatabase>[] = [
     version: 6,
     name: 'pending-invite-uniqueness',
     up: (db) => migratePendingInviteUniqueness(db),
+  },
+  {
+    version: 7,
+    name: 'entries-provider',
+    up: (db) => migrateEntriesProvider(db),
   },
 ];
 
@@ -234,6 +240,12 @@ function migrateEntriesArchivedAt(db: SqliteDatabase): void {
     db.exec(`ALTER TABLE entries ADD COLUMN archived_at TEXT`);
   }
   db.exec(`CREATE INDEX IF NOT EXISTS idx_entries_archived ON entries(plan_id, archived_at)`);
+}
+
+function migrateEntriesProvider(db: SqliteDatabase): void {
+  const cols = db.prepare(`PRAGMA table_info(entries)`).all() as Array<{ name: string }>;
+  if (cols.length === 0 || cols.some((column) => column.name === 'provider')) return;
+  db.exec(`ALTER TABLE entries ADD COLUMN provider TEXT`);
 }
 
 function migratePendingInviteUniqueness(db: SqliteDatabase): void {

@@ -40,6 +40,7 @@ export interface Entry {
   due_month: number | null;
   due_year: number | null;
   comment: string | null;
+  provider: string | null;
   end_date: string | null;
   final_amount_cents: number | null;
   archived_at: string | null;

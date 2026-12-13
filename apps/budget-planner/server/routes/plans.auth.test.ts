@@ -333,11 +333,15 @@ describe('plan authorization and invites', () => {
         amount_cents: 4500,
         frequency: 'quarterly',
         due_month: 2,
+        provider: 'paypal',
       });
       expect(patchedEntry.status).toBe(200);
-      expect((patchedEntry.data as { entry: { amount_cents: number; frequency: string } }).entry).toMatchObject({
+      expect(
+        (patchedEntry.data as { entry: { amount_cents: number; frequency: string; provider: string } }).entry,
+      ).toMatchObject({
         amount_cents: 4500,
         frequency: 'quarterly',
+        provider: 'paypal',
       });
 
       const deletedEntry = await http(base, 'DELETE', `/api/plans/${planId}/entries/${entryId}`);

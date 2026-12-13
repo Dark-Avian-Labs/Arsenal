@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { amountForMonth, isDueInMonth } from '../../../shared/dueThisMonth';
 import { formatMonthLabel } from '../../../shared/planMonth';
+import { isPaymentProvider } from '../../../shared/providers';
 import { formatDueDay, formatDueMonthDay, formatMoney } from '../../lib/format';
 import type { Account, Category, Entry } from '../../lib/types';
 import { PRINT_FONT_START_PT, splitPrintSections, stepPrintFont } from './printLayout';
@@ -61,7 +62,7 @@ export function PrintView({
         section.category.name,
         ...section.rows.map(
           (row) =>
-            `${row.entry.id}:${row.entry.name}:${row.signed}:${row.entry.comment ?? ''}:${row.entry.frequency}:${row.entry.due_day}`,
+            `${row.entry.id}:${row.entry.name}:${row.signed}:${row.entry.provider ?? ''}:${row.entry.comment ?? ''}:${row.entry.frequency}:${row.entry.due_day}`,
         ),
       ].join(','),
     ),
@@ -183,6 +184,11 @@ function dueLabel(entry: Entry, month: number, locale: string, t: TFunction): st
   return `${when} ${freq}`;
 }
 
+function printNote(entry: Entry, t: TFunction): string {
+  const provider = isPaymentProvider(entry.provider) ? t(`entry.providers.${entry.provider}`) : '';
+  return [provider, entry.comment].filter((part) => part).join(', ');
+}
+
 function PrintTable({
   sections,
   accountMap,
@@ -239,7 +245,7 @@ function PrintTable({
                 </td>
                 <td className="print-sheet__day">{dueLabel(entry, month, locale, t)}</td>
                 <td>{entry.account_id ? (accountMap.get(entry.account_id) ?? '') : ''}</td>
-                <td>{entry.comment ?? ''}</td>
+                <td>{printNote(entry, t)}</td>
               </tr>
             ))}
           </Fragment>

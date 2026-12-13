@@ -13,6 +13,7 @@ const valid: EntryPayload = {
   category_id: 'cat-1',
   account_id: null,
   comment: null,
+  provider: null,
   end_date: null,
   final_amount_cents: null,
 };
@@ -51,5 +52,9 @@ describe('entryPayloadFieldErrors', () => {
 
   it('rejects a malformed end_date', () => {
     expect(entryPayloadFieldErrors({ ...valid, end_date: '03/2028' })).toEqual(['end_date']);
+  });
+
+  it('rejects an unknown payment provider', () => {
+    expect(entryPayloadFieldErrors({ ...valid, provider: 'amex' })).toEqual(['provider']);
   });
 });

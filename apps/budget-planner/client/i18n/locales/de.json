@@ -140,6 +140,20 @@
     "account": "Konto",
     "category": "Kategorie",
     "comment": "Kommentar",
+    "provider": "Bezahlt mit",
+    "noProvider": "Keine",
+    "providers": {
+      "paypal": "PayPal",
+      "visa": "Visa",
+      "mastercard": "Mastercard",
+      "other": "Andere",
+      "stripe": "Stripe",
+      "googleplay": "Google Play",
+      "apple": "Apple",
+      "amazon": "Amazon",
+      "klarna": "Klarna",
+      "bank": "Bank"
+    },
     "endDate": "Enddatum",
     "finalAmount": "Letzte Rate",
     "noComment": "Kein Kommentar",
@@ -158,6 +172,7 @@
       "category_id": "Kategorie",
       "account_id": "Konto",
       "comment": "Kommentar",
+      "provider": "Zahlungsart",
       "end_date": "Enddatum",
       "final_amount_cents": "letzte Rate"
     }

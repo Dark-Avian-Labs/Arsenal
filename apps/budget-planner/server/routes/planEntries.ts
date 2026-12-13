@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 
 import { Router, type Request, type Response } from 'express';
 
+import { isPaymentProvider } from '../../shared/providers.ts';
 import {
   entryPatchSchema,
   entrySchema,
@@ -73,6 +74,8 @@ planEntriesRouter.post(
       res.status(400).json(invalidFieldsBody(['comment']));
       return;
     }
+    const provider =
+      typeof body.provider === 'string' && isPaymentProvider(body.provider) ? body.provider : null;
 
     const max = db
       .prepare(
@@ -84,8 +87,8 @@ planEntriesRouter.post(
     db.prepare(
       `INSERT INTO entries (
         id, plan_id, category_id, account_id, name, amount_cents, kind, frequency,
-        due_day, due_month, due_year, comment, end_date, final_amount_cents, sort_order
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        due_day, due_month, due_year, comment, provider, end_date, final_amount_cents, sort_order
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       id,
       planId,
@@ -99,6 +102,7 @@ planEntriesRouter.post(
       dueMonth,
       dueYear,
       comment,
+      provider,
       typeof body.end_date === 'string' && body.end_date ? body.end_date : null,
       typeof body.final_amount_cents === 'number' ? body.final_amount_cents : null,
       max.m + 1,
@@ -189,6 +193,12 @@ planEntriesRouter.patch(
       res.status(400).json(invalidFieldsBody(['comment']));
       return;
     }
+    const provider =
+      body.provider === undefined
+        ? existing.provider
+        : typeof body.provider === 'string' && isPaymentProvider(body.provider)
+          ? body.provider
+          : null;
     const endDate =
       body.end_date !== undefined
         ? typeof body.end_date === 'string' && body.end_date
@@ -206,7 +216,7 @@ planEntriesRouter.patch(
     db.prepare(
       `UPDATE entries SET
         category_id = ?, account_id = ?, name = ?, amount_cents = ?, kind = ?, frequency = ?,
-        due_day = ?, due_month = ?, due_year = ?, comment = ?, end_date = ?, final_amount_cents = ?,
+        due_day = ?, due_month = ?, due_year = ?, comment = ?, provider = ?, end_date = ?, final_amount_cents = ?,
         sort_order = ?, updated_at = datetime('now')
        WHERE id = ?`,
     ).run(
@@ -220,6 +230,7 @@ planEntriesRouter.patch(
       dueMonth,
       dueYear,
       comment,
+      provider,
       endDate,
       finalAmount,
       sortOrder,

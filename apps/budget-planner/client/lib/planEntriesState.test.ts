@@ -15,6 +15,7 @@ function entry(overrides: Partial<Entry> & Pick<Entry, 'id' | 'name'>): Entry {
     due_month: null,
     due_year: null,
     comment: null,
+    provider: null,
     end_date: null,
     final_amount_cents: null,
     archived_at: null,
