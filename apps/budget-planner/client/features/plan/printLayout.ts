@@ -1,7 +1,9 @@
-// ponytail: floor is 6.5pt. A month that still overflows continues on the next A5 page instead of going smaller. Upgrade path is a third column, not a lower floor.
+// ponytail: floor is 6.5pt. A month that still overflows an A5 landscape page continues on the next page instead of going smaller. Upgrade path is a third column, not a lower floor.
 export const PRINT_FONT_START_PT = 8.5;
-const PRINT_FONT_FLOOR_PT = 6.5;
+export const PRINT_FONT_FLOOR_PT = 6.5;
 const PRINT_FONT_STEP_PT = 0.5;
+// A longer name may ellipsize. A shorter one, or a clipped amount, day, or account, means the type is too big.
+export const PRINT_NAME_KEEP_CHARS = 24;
 
 export function stepPrintFont(pt: number): number | null {
   if (pt <= PRINT_FONT_FLOOR_PT) return null;

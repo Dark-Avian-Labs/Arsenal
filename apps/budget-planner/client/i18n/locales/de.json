@@ -96,7 +96,7 @@
     "printView": "Druck",
     "print": "Drucken",
     "printDue": "Tag",
-    "printHint": "Nur in {{month}} fällige Einträge. Druck auf A5 hochkant; Skalierung auf 100 % lassen, damit die Schrift scharf bleibt.",
+    "printHint": "Nur in {{month}} fällige Einträge. Druck auf A5 quer; Skalierung auf 100 % lassen, damit die Schrift scharf bleibt.",
     "printHintOverflow": "Dieser Monat geht über eine A5-Seite hinaus und läuft auf der nächsten weiter.",
     "printEmpty": "In {{month}} nichts fällig.",
     "breakdownEmpty": "Keine fälligen Beträge in {{month}}.",

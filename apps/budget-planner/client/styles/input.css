@@ -219,12 +219,12 @@
   width: 11.5rem;
 }
 
-/* A5 portrait (148mm × 210mm) inside a 6mm page margin.
-   196mm of type leaves a little slack so the last line does not open a blank second page.
-   Width is 148mm - 12mm. Print at 100% scale. The dialog's scale slider blurs the type. */
+/* A5 landscape (210mm × 148mm) inside a 4mm page margin.
+   138mm of type leaves a little slack so the last line does not open a blank second page.
+   Print at 100% scale. The dialog's scale slider blurs the type. */
 .print-sheet {
-  --print-sheet-width: 136mm;
-  --print-sheet-height: 196mm;
+  --print-sheet-width: 202mm;
+  --print-sheet-height: 138mm;
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -274,9 +274,12 @@
 .print-sheet__header h1 {
   margin: 0;
   min-width: 0;
+  overflow: hidden;
   font-size: 1.15em;
   font-weight: 650;
   line-height: 1.15;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: #111;
 }
 
@@ -290,45 +293,25 @@
 .print-sheet__columns--pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  column-gap: 4mm;
+  column-gap: 3mm;
   align-items: start;
 }
 
 .print-sheet__table {
   width: 100%;
-  table-layout: fixed;
+  table-layout: auto;
   border-collapse: collapse;
   font-size: 1em;
-}
-
-.print-sheet__col-name {
-  width: 22%;
-}
-
-.print-sheet__col-amount {
-  width: 24%;
-}
-
-.print-sheet__col-day {
-  width: 20%;
-}
-
-.print-sheet__col-account {
-  width: 16%;
-}
-
-.print-sheet__col-comment {
-  width: 18%;
 }
 
 .print-sheet__table th,
 .print-sheet__table td {
   border-bottom: 0.4pt solid #ccc;
-  padding: 0.14em 0.28em;
+  padding: 0.08em 0.16em;
   text-align: left;
   vertical-align: top;
   color: #111;
-  overflow-wrap: break-word;
+  white-space: nowrap;
 }
 
 .print-sheet__table tr {
@@ -341,15 +324,42 @@
 }
 
 .print-sheet__category th {
+  max-width: 0;
+  overflow: hidden;
   padding-top: 0.32em;
   padding-bottom: 0.06em;
   font-size: 0.92em;
   font-weight: 700;
+  text-overflow: ellipsis;
   border-bottom-color: #111;
 }
 
+/* Name takes the leftover width and ellipsizes. The other columns stay as
+   wide as their text. A long comment ellipsizes inside the cell so it cannot
+   push amount, day, or account off the page. */
+.print-sheet__name {
+  width: 100%;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.print-sheet__amount,
+.print-sheet__day,
+.print-sheet__account,
+.print-sheet__comment {
+  width: 1px;
+}
+
+.print-sheet__comment span {
+  display: inline-block;
+  max-width: 24ch;
+  overflow: hidden;
+  vertical-align: bottom;
+  text-overflow: ellipsis;
+}
+
 .print-sheet__table .print-sheet__amount {
-  white-space: nowrap;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -362,7 +372,7 @@
 @media screen {
   .print-sheet__frame {
     container-type: inline-size;
-    aspect-ratio: 136 / 196;
+    aspect-ratio: 202 / 138;
     overflow: hidden;
   }
 
@@ -395,8 +405,8 @@
 
 @media print {
   @page {
-    size: A5 portrait;
-    margin: 6mm;
+    size: A5 landscape;
+    margin: 4mm;
   }
 
   html,
@@ -419,13 +429,19 @@
     display: none !important;
   }
 
-  .print-sheet__frame {
-    max-width: none;
+  .print-sheet,
+  .print-sheet__frame,
+  .print-sheet__scaler,
+  main > div {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
   }
 
   .print-sheet__page {
     width: 100%;
     height: var(--print-sheet-height);
+    margin: 0;
     box-shadow: none;
   }
 
@@ -439,9 +455,5 @@
     background: #fff !important;
     padding: 0 !important;
     margin: 0 !important;
-  }
-
-  main > div {
-    max-width: none !important;
   }
 }
