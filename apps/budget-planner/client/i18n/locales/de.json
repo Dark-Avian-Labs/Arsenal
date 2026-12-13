@@ -146,7 +146,7 @@
       "paypal": "PayPal",
       "visa": "Visa",
       "mastercard": "Mastercard",
-      "other": "Andere",
+      "other": "Kreditkarte",
       "stripe": "Stripe",
       "googleplay": "Google Play",
       "apple": "Apple",
