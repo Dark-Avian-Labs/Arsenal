@@ -1,6 +1,6 @@
 import { Component, lazy, type ErrorInfo, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 
+import { ArmoryRouteSkeleton } from '../components/ui/skeletons';
 import { tr } from '../i18n/tr';
 
 export const BuildOverview = lazy(() =>
@@ -108,16 +108,5 @@ export class ChunkErrorBoundary extends Component<
 }
 
 export function RouteFallback() {
-  const { t } = useTranslation();
-  return (
-    <div
-      className="flex min-h-[120px] items-center justify-center p-6"
-      role="status"
-      aria-live="polite"
-      aria-busy="true"
-      aria-atomic="true"
-    >
-      <p className="text-muted text-sm">{t('common.loading')}</p>
-    </div>
-  );
+  return <ArmoryRouteSkeleton />;
 }

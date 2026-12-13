@@ -19,6 +19,7 @@ import { CollectionSubheader } from '../../components/Layout/CollectionSubheader
 import { HeaderSearch } from '../../components/Layout/HeaderSearch';
 import { useLayoutSlots } from '../../components/Layout/useLayoutSlots';
 import { FilterIconButton } from '../../components/ui/FilterIconButton';
+import { Epic7Skeleton } from '../../components/ui/skeletons';
 import { epic7ClassLabel, epic7ElementLabel } from './epic7Labels';
 import {
   Epic7TableRow,
@@ -536,11 +537,7 @@ export function Epic7Page() {
   ]);
 
   if (loading) {
-    return (
-      <div className="loading" role="status" aria-live="polite">
-        {t('epic7.loading')}
-      </div>
-    );
+    return <Epic7Skeleton label={t('epic7.loading')} />;
   }
   if (loadError) {
     return (

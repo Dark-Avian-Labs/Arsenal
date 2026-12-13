@@ -14,6 +14,7 @@ import {
 import { FrequencyBadge } from '../../components/budget/FrequencyBadge';
 import { PLANS_CHANGED_EVENT } from '../../components/Layout/PlanSwitcher';
 import { FormSelect } from '../../components/ui/FormSelect';
+import { PlanSkeleton } from '../../components/ui/skeletons';
 import { RequireAuth } from '../../features/auth/RequireAuth';
 import { apiErrorMessage } from '../../lib/apiError';
 import { formatIsoDate, formatMoney } from '../../lib/format';
@@ -273,11 +274,7 @@ function PlanPageInner() {
   }
 
   if (loading && !data) {
-    return (
-      <div className="py-16 text-center">
-        <p className="text-muted text-sm">{t('app.loading')}</p>
-      </div>
-    );
+    return <PlanSkeleton label={t('app.loading')} />;
   }
 
   if (!data) {

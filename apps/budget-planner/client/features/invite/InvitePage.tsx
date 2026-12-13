@@ -7,6 +7,7 @@ import { useNavigate, useParams } from 'react-router';
 
 import { planPath } from '../../app/paths';
 import { PLANS_CHANGED_EVENT } from '../../components/Layout/PlanSwitcher';
+import { InviteSkeleton } from '../../components/ui/skeletons';
 import { RequireAuth } from '../../features/auth/RequireAuth';
 import { apiErrorMessage } from '../../lib/apiError';
 
@@ -62,7 +63,7 @@ function InviteInner() {
   }
 
   if (!preview && !error) {
-    return <p className="text-muted py-16 text-center text-sm">{t('app.loading')}</p>;
+    return <InviteSkeleton label={t('app.loading')} />;
   }
 
   if (error && !preview) {

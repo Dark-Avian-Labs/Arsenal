@@ -96,6 +96,7 @@ import {
 } from '../../utils/specialItems';
 import { weaponSupportsValenceBonus } from '../../utils/weaponValence';
 import { LazySuspenseFallback } from '../ui/LazySuspenseFallback';
+import { BuilderSkeleton } from '../ui/skeletons';
 import { AbilityBar } from './AbilityBar';
 import { ArcaneSlots, type ArcaneSlot, type Arcane } from './ArcaneSlots';
 import { ArchonShardSlots, type ShardSlotConfig, type ShardType } from './ArchonShardSlots';
@@ -1758,9 +1759,7 @@ export function ModBuilder() {
 
   if (compactOverview) {
     if (!equipmentLoadError && (!loaded || !selectedEquipment)) {
-      return (
-        <div className="text-muted px-6 py-10 text-center text-sm">{t('builder.loadingBuild')}</div>
-      );
+      return <BuilderSkeleton label={t('builder.loadingBuild')} />;
     }
     if (equipmentLoadError || !selectedEquipment) {
       return (
@@ -1782,6 +1781,10 @@ export function ModBuilder() {
         pipEmbed={searchParams.get('pip') === '1'}
       />
     );
+  }
+
+  if (!equipmentLoadError && (!loaded || !selectedEquipment)) {
+    return <BuilderSkeleton label={t('builder.loadingBuild')} />;
   }
 
   return (

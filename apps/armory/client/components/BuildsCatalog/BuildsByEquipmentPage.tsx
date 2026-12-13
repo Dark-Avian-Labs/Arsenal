@@ -11,6 +11,7 @@ import type { FormaCount } from '../../utils/formaCounter';
 import { loadEquipmentLookup, type EquipmentPolaritySource } from '../../utils/loadEquipmentLookup';
 import { resolveEquipmentDisplayName } from '../../utils/resolveEquipmentDisplayName';
 import { FormaMetricChips } from '../shared/FormaMetricChips';
+import { EquipmentBuildsSkeleton } from '../ui/skeletons';
 
 type BuildListItem = {
   id: number;
@@ -291,9 +292,7 @@ export function BuildsByEquipmentPage() {
           </h2>
         </div>
         {loading ? (
-          <div className="flex h-48 items-center justify-center">
-            <p className="text-muted text-sm">{t('builds.loading')}</p>
-          </div>
+          <EquipmentBuildsSkeleton chrome={false} label={t('builds.loading')} />
         ) : error ? (
           <div className="flex h-48 items-center justify-center">
             <p className="text-danger text-sm">{error}</p>

@@ -35,6 +35,7 @@ import {
   type EquipmentPickerTab,
 } from '../BuildsCatalog/buildsCatalogUtils';
 import { FormaMetricChips } from '../shared/FormaMetricChips';
+import { FavoritesSkeleton, MyBuildsSkeleton, UserBuildsSkeleton } from '../ui/skeletons';
 
 interface BuildsByCategory {
   type: EquipmentPickerTab;
@@ -361,13 +362,9 @@ export function BuildOverview({
   );
 
   if (loading) {
-    return (
-      <div className="mx-auto max-w-[2000px]">
-        <div className="glass-shell flex h-64 items-center justify-center">
-          <p className="text-muted">{t('builds.loading')}</p>
-        </div>
-      </div>
-    );
+    if (favoritesMode) return <FavoritesSkeleton label={t('builds.loading')} />;
+    if (viewingUserBuilds) return <UserBuildsSkeleton label={t('builds.loading')} />;
+    return <MyBuildsSkeleton label={t('builds.loading')} />;
   }
 
   return (

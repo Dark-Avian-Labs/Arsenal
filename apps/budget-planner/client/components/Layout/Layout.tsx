@@ -16,6 +16,7 @@ import { Link, Outlet, useLocation } from 'react-router';
 import { APP_DISPLAY_NAME, APP_ID, APP_VERSION, CLERK_PUBLISHABLE_KEY } from '../../app/config';
 import { APP_PATHS } from '../../app/paths';
 import { saveUserLocale, syncLocaleFromServer } from '../../lib/locale';
+import { BudgetRouteSkeleton } from '../ui/skeletons';
 import { PlanSwitcher } from './PlanSwitcher';
 
 function ClerkDalAppNav() {
@@ -110,13 +111,7 @@ export function Layout() {
       >
         <div className="mx-auto w-full max-w-3xl">
           <ChunkErrorBoundary>
-            <Suspense
-              fallback={
-                <p className="text-muted py-6 text-sm" role="status">
-                  {t('app.loading')}
-                </p>
-              }
-            >
+            <Suspense fallback={<BudgetRouteSkeleton />}>
               <Outlet />
             </Suspense>
           </ChunkErrorBoundary>

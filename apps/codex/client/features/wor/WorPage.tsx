@@ -31,6 +31,7 @@ import { CollectionSubheader } from '../../components/Layout/CollectionSubheader
 import { HeaderSearch } from '../../components/Layout/HeaderSearch';
 import { useLayoutSlots } from '../../components/Layout/useLayoutSlots';
 import { FilterIconButton } from '../../components/ui/FilterIconButton';
+import { WorRowsSkeleton, WorSkeleton } from '../../components/ui/skeletons';
 import { useAutoDismissMessage } from '../../hooks/useAutoDismissMessage';
 import {
   HIDE_COMPLETED_STORAGE_KEY,
@@ -509,6 +510,16 @@ export function WorPage() {
     [handleActionError],
   );
 
+  if (
+    loading &&
+    !loadError &&
+    heroes.length === 0 &&
+    artifacts.length === 0 &&
+    demons.length === 0
+  ) {
+    return <WorSkeleton label={t('common.loading')} />;
+  }
+
   return (
     <section className="collection-view">
       {loadError ? (
@@ -719,11 +730,8 @@ export function WorPage() {
               <tbody>
                 {loading ? (
                   <tr>
-                    <td
-                      colSpan={tab === 'heroes' ? 6 : tab === 'artifacts' ? 5 : 4}
-                      className="text-muted text-center"
-                    >
-                      {t('common.loading')}
+                    <td colSpan={tab === 'heroes' ? 6 : tab === 'artifacts' ? 5 : 4}>
+                      <WorRowsSkeleton label={t('common.loading')} />
                     </td>
                   </tr>
                 ) : tab === 'heroes' ? (

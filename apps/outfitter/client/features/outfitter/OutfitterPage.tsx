@@ -12,6 +12,7 @@ import { type GearView } from './GearTile';
 import { ImportModal } from './ImportModal';
 import { OutfitTab } from './OutfitTab';
 import { RerollTab } from './RerollTab';
+import { OutfitterSkeleton } from './skeletons';
 import type { ArtifactView, CatalogArtifact, GameAccount, HeroRow } from './types';
 
 type Tab = 'gear' | 'artifacts' | 'reroll' | 'equipment' | 'outfit';
@@ -202,7 +203,7 @@ export function OutfitterPage() {
       </div>
 
       {loadError ? <p className="text-danger mb-4 text-sm">{loadError}</p> : null}
-      {loading ? <p className="text-muted text-sm">{t('common.loading')}</p> : null}
+      {loading ? <OutfitterSkeleton chrome={false} label={t('common.loading')} /> : null}
       {!loading && accounts.length === 0 ? (
         <p className="text-muted text-sm">{t('page.noAccounts')}</p>
       ) : null}

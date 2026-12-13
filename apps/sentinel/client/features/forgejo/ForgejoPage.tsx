@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { describeError, responseError } from '../../i18n/apiErrors';
 import { formatDateTime, formatMs, formatTime } from '../../i18n/format';
 import { SentinelTabs } from '../shell/SentinelTabs';
+import { ForgejoSkeleton } from '../shell/skeletons';
 import { ActionsChart, type ChartPoint } from './ActionsChart';
 
 type RangeId = '1h' | '6h' | '24h' | '7d' | '30d' | 'today';
@@ -303,43 +304,49 @@ export function ForgejoPage() {
         </div>
       ) : null}
 
-      <div className="summary-readout">
-        <MetricCard
-          label={t('forgejo.cards.runs')}
-          value={summary ? String(summary.runCount) : '-'}
-          hint={
-            summary
-              ? t('forgejo.cards.runsHint', {
-                  ok: summary.successCount,
-                  failed: summary.failureCount,
-                })
-              : t('forgejo.cards.matching')
-          }
-        />
-        <MetricCard
-          label={t('forgejo.cards.successRate')}
-          value={successRateLabel(summary)}
-          hint={
-            summary && summary.successCount + summary.failureCount > 0
-              ? t('forgejo.cards.failureHint', {
-                  percent: summary.failurePercent?.toFixed(1) ?? '0',
-                })
-              : t('forgejo.cards.finishedOnly')
-          }
-        />
-        <MetricCard
-          label={t('forgejo.cards.median')}
-          value={summary?.medianDurationMs == null ? '-' : formatMs(summary.medianDurationMs)}
-          hint={t('forgejo.cards.finishedInRange')}
-        />
-        <MetricCard
-          label={t('forgejo.cards.p95')}
-          value={summary?.p95DurationMs == null ? '-' : formatMs(summary.p95DurationMs)}
-          hint={t('forgejo.cards.finishedInRange')}
-        />
-      </div>
+      {error || runs !== null ? (
+        <>
+          <div className="summary-readout">
+            <MetricCard
+              label={t('forgejo.cards.runs')}
+              value={summary ? String(summary.runCount) : '-'}
+              hint={
+                summary
+                  ? t('forgejo.cards.runsHint', {
+                      ok: summary.successCount,
+                      failed: summary.failureCount,
+                    })
+                  : t('forgejo.cards.matching')
+              }
+            />
+            <MetricCard
+              label={t('forgejo.cards.successRate')}
+              value={successRateLabel(summary)}
+              hint={
+                summary && summary.successCount + summary.failureCount > 0
+                  ? t('forgejo.cards.failureHint', {
+                      percent: summary.failurePercent?.toFixed(1) ?? '0',
+                    })
+                  : t('forgejo.cards.finishedOnly')
+              }
+            />
+            <MetricCard
+              label={t('forgejo.cards.median')}
+              value={summary?.medianDurationMs == null ? '-' : formatMs(summary.medianDurationMs)}
+              hint={t('forgejo.cards.finishedInRange')}
+            />
+            <MetricCard
+              label={t('forgejo.cards.p95')}
+              value={summary?.p95DurationMs == null ? '-' : formatMs(summary.p95DurationMs)}
+              hint={t('forgejo.cards.finishedInRange')}
+            />
+          </div>
 
-      <ActionsChart points={series} />
+          <ActionsChart points={series} />
+        </>
+      ) : (
+        <ForgejoSkeleton chrome={false} label={t('forgejo.loadingRuns')} />
+      )}
 
       {sync && !sync.configured ? (
         <p className="text-muted text-sm">{t('forgejo.notConfigured')}</p>
@@ -402,10 +409,6 @@ export function ForgejoPage() {
             </table>
           </div>
         </div>
-      ) : null}
-
-      {!error && runs === null ? (
-        <p className="text-muted text-sm">{t('forgejo.loadingRuns')}</p>
       ) : null}
 
       {!error && runs ? (

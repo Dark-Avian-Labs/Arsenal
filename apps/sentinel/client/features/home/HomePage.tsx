@@ -8,6 +8,7 @@ import { describeError, responseError } from '../../i18n/apiErrors';
 import { formatTime, formatUptime } from '../../i18n/format';
 import { smoothLinePath } from '../forgejo/chartPath';
 import { SentinelTabs } from '../shell/SentinelTabs';
+import { FleetSkeleton } from '../shell/skeletons';
 
 type FleetApp = {
   id: string;
@@ -319,7 +320,7 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {!error && apps === null ? <p className="text-muted text-sm">{t('fleet.loading')}</p> : null}
+      {!error && apps === null ? <FleetSkeleton chrome={false} label={t('fleet.loading')} /> : null}
 
       {apps && apps.length === 0 ? <ProcessList apps={[]} emptyMessage={t('fleet.empty')} /> : null}
       {apps && apps.length > 0 ? (

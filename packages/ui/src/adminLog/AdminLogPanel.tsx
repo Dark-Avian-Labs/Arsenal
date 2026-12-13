@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { apiFetch, apiJson } from '../api/apiFetch';
+import { Bones, PageSkeleton } from '../components/PageSkeleton';
 import { useLocale, useUiTranslation } from '../i18n/instance';
 import { translateApiError } from '../i18n/translateApiError';
 import {
@@ -518,9 +519,11 @@ export function AdminLogPanel({
       ) : null}
 
       {loading && rows === 0 && !error ? (
-        <p className="text-muted py-4 text-sm" role="status">
-          {t('common.loading')}
-        </p>
+        <PageSkeleton label={t('common.loading')}>
+          <div className="space-y-2 py-2">
+            <Bones count={8} className="h-10 w-full" />
+          </div>
+        </PageSkeleton>
       ) : null}
       {!loading && rows === 0 && !error ? (
         <p className="text-muted py-4 text-sm">

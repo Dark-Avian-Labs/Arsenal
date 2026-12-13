@@ -9,6 +9,7 @@ import { lazy } from 'react';
 import { createBrowserRouter, createRoutesFromElements, Route } from 'react-router';
 
 import { App } from '../App';
+import { OutfitterRouteSkeleton, OutfitterSkeleton } from '../features/outfitter/skeletons';
 import { OutfitterSignInPage } from './OutfitterSignInPage';
 import { APP_PATHS } from './paths';
 
@@ -32,11 +33,19 @@ export const router = createBrowserRouter(
         </ErrorBoundary>
       }
     >
-      <Route element={<Layout showSearch={false} adminPath={APP_PATHS.admin} />}>
+      <Route
+        element={
+          <Layout
+            showSearch={false}
+            adminPath={APP_PATHS.admin}
+            suspenseFallback={<OutfitterRouteSkeleton />}
+          />
+        }
+      >
         <Route
           path={APP_PATHS.home}
           element={
-            <ProtectedRoute>
+            <ProtectedRoute pending={<OutfitterSkeleton />}>
               <OutfitterPage />
             </ProtectedRoute>
           }
