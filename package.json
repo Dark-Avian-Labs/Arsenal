@@ -21,7 +21,7 @@
     "postinstall": "pnpm --filter @dark-avian-labs/sentinel-agent --filter @dark-avian-labs/server-kit --filter @dark-avian-labs/warframe-catalog run --if-present build"
   },
   "devDependencies": {
-    "@material-symbols/svg-400": "^0.50.0",
+    "@material-symbols/svg-400": "catalog:",
     "@playwright/test": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "knip": "^6.55.0",
@@ -34,5 +34,5 @@
     "node": ">=26.0.0",
     "pnpm": ">=12.0.0"
   },
-  "packageManager": "pnpm@12.28.0"
+  "packageManager": "pnpm@12.29.0"
 }
