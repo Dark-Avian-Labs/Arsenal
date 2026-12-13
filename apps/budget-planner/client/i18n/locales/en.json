@@ -96,7 +96,7 @@
     "printView": "Print",
     "print": "Print",
     "printDue": "Day",
-    "printHint": "Entries due in {{month}} only. Prints on A5 portrait; keep the print scale at 100% for sharp text.",
+    "printHint": "Entries due in {{month}} only. Prints on A5 landscape; keep the print scale at 100% for sharp text.",
     "printHintOverflow": "This month runs past one A5 page and continues on the next.",
     "printEmpty": "Nothing due in {{month}}.",
     "breakdownEmpty": "No due amounts in {{month}}.",

@@ -7,7 +7,13 @@ import { formatMonthLabel } from '../../../shared/planMonth';
 import { isPaymentProvider } from '../../../shared/providers';
 import { formatDueDay, formatDueMonthDay, formatMoney } from '../../lib/format';
 import type { Account, Category, Entry } from '../../lib/types';
-import { PRINT_FONT_START_PT, splitPrintSections, stepPrintFont } from './printLayout';
+import {
+  PRINT_FONT_FLOOR_PT,
+  PRINT_FONT_START_PT,
+  PRINT_NAME_KEEP_CHARS,
+  splitPrintSections,
+  stepPrintFont,
+} from './printLayout';
 
 type PrintRow = { entry: Entry; signed: number };
 type PrintSection = { category: Category; rows: PrintRow[] };
@@ -33,6 +39,7 @@ export function PrintView({
 }) {
   const { t } = useTranslation();
   const pageRef = useRef<HTMLElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const accountMap = new Map(accounts.map((account) => [account.id, account.name]));
   const monthLabel = formatMonthLabel(year, month, locale);
 
@@ -92,20 +99,32 @@ export function PrintView({
 
   useLayoutEffect(() => {
     const page = pageRef.current;
-    if (!page || fit.key !== layoutKey) return;
-    if (page.scrollHeight <= page.clientHeight + 1) return;
+    const content = contentRef.current;
+    if (!page || !content || fit.key !== layoutKey || fit.open) return;
+    if (page.clientHeight === 0) return;
+    // scrollHeight on the clipped page matches the box, so measure the child.
+    // 2px spare so a rounding error does not clip the last line.
+    const tooTall = content.offsetHeight + 2 > page.clientHeight;
+    const crushed = textCrushed(content);
+    if (!tooTall && !crushed) return;
 
     const next = stepPrintFont(fit.pt);
     if (next !== null) {
       setFit((prev) => (prev.pt === next ? prev : { ...prev, pt: next }));
       return;
     }
-    if (fit.columns === 1) {
+    // Two columns are narrower, so only use them when the single column is
+    // too tall and the fixed columns still fit.
+    if (fit.columns === 1 && tooTall && !crushed) {
       setFit((prev) =>
         prev.columns === 2 && prev.pt === PRINT_FONT_START_PT
           ? prev
           : { ...prev, columns: 2, pt: PRINT_FONT_START_PT },
       );
+      return;
+    }
+    if (fit.columns === 2 && crushed) {
+      setFit((prev) => ({ ...prev, columns: 1, pt: PRINT_FONT_FLOOR_PT, open: true }));
       return;
     }
     if (!fit.open) setFit((prev) => ({ ...prev, open: true }));
@@ -134,40 +153,61 @@ export function PrintView({
             className={`print-sheet__page${fit.open ? ' print-sheet__page--open' : ''}`}
             style={{ fontSize: `${fit.pt}pt` }}
           >
-            <header className="print-sheet__header">
-              <h1>{planName}</h1>
-              <p>{monthLabel}</p>
-            </header>
+            <div ref={contentRef}>
+              <header className="print-sheet__header">
+                <h1>{planName}</h1>
+                <p>{monthLabel}</p>
+              </header>
 
-            {sections.length === 0 ? (
-              <p>{t('plan.printEmpty', { month: monthLabel })}</p>
-            ) : (
-              <div className={`print-sheet__columns${paired ? ' print-sheet__columns--pair' : ''}`}>
-                <PrintTable
-                  sections={left}
-                  accountMap={accountMap}
-                  currency={currency}
-                  locale={locale}
-                  month={month}
-                  t={t}
-                />
-                {paired ? (
+              {sections.length === 0 ? (
+                <p>{t('plan.printEmpty', { month: monthLabel })}</p>
+              ) : (
+                <div
+                  className={`print-sheet__columns${paired ? ' print-sheet__columns--pair' : ''}`}
+                >
                   <PrintTable
-                    sections={right}
+                    sections={left}
                     accountMap={accountMap}
                     currency={currency}
                     locale={locale}
                     month={month}
                     t={t}
                   />
-                ) : null}
-              </div>
-            )}
+                  {paired ? (
+                    <PrintTable
+                      sections={right}
+                      accountMap={accountMap}
+                      currency={currency}
+                      locale={locale}
+                      month={month}
+                      t={t}
+                    />
+                  ) : null}
+                </div>
+              )}
+            </div>
           </article>
         </div>
       </div>
     </div>
   );
+}
+
+function textCrushed(root: HTMLElement): boolean {
+  const cells = root.querySelectorAll<HTMLElement>(
+    'td.print-sheet__name, td.print-sheet__amount, td.print-sheet__day, td.print-sheet__account',
+  );
+  for (const cell of cells) {
+    if (cell.scrollWidth <= cell.clientWidth + 1) continue;
+    if (
+      cell.classList.contains('print-sheet__name') &&
+      (cell.textContent?.length ?? 0) > PRINT_NAME_KEEP_CHARS
+    ) {
+      continue;
+    }
+    return true;
+  }
+  return false;
 }
 
 function dueLabel(entry: Entry, month: number, locale: string, t: TFunction): string {
@@ -206,24 +246,23 @@ function PrintTable({
 }) {
   return (
     <table className="print-sheet__table">
-      <colgroup>
-        <col className="print-sheet__col-name" />
-        <col className="print-sheet__col-amount" />
-        <col className="print-sheet__col-day" />
-        <col className="print-sheet__col-account" />
-        <col className="print-sheet__col-comment" />
-      </colgroup>
       <thead>
         <tr>
-          <th scope="col">{t('entry.name')}</th>
+          <th scope="col" className="print-sheet__name">
+            {t('entry.name')}
+          </th>
           <th scope="col" className="print-sheet__amount">
             {t('entry.amount')}
           </th>
           <th scope="col" className="print-sheet__day">
             {t('plan.printDue')}
           </th>
-          <th scope="col">{t('entry.account')}</th>
-          <th scope="col">{t('entry.comment')}</th>
+          <th scope="col" className="print-sheet__account">
+            {t('entry.account')}
+          </th>
+          <th scope="col" className="print-sheet__comment">
+            {t('entry.comment')}
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -236,7 +275,7 @@ function PrintTable({
             </tr>
             {section.rows.map(({ entry, signed }) => (
               <tr key={entry.id}>
-                <td>
+                <td className="print-sheet__name">
                   {entry.name}
                   {entry.kind === 'credit' ? ` (${t('entry.credit')})` : ''}
                 </td>
@@ -244,8 +283,12 @@ function PrintTable({
                   {formatMoney(signed, currency, locale, true)}
                 </td>
                 <td className="print-sheet__day">{dueLabel(entry, month, locale, t)}</td>
-                <td>{entry.account_id ? (accountMap.get(entry.account_id) ?? '') : ''}</td>
-                <td>{printNote(entry, t)}</td>
+                <td className="print-sheet__account">
+                  {entry.account_id ? (accountMap.get(entry.account_id) ?? '') : ''}
+                </td>
+                <td className="print-sheet__comment">
+                  <span>{printNote(entry, t)}</span>
+                </td>
               </tr>
             ))}
           </Fragment>
