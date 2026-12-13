@@ -1,6 +1,7 @@
 import { parseIsoDate } from '../../shared/dueThisMonth';
 import { MAX_AMOUNT_CENTS, MAX_COMMENT_LENGTH, MAX_NAME_LENGTH } from '../../shared/entryLimits';
 import { MAX_PLAN_YEAR, MIN_PLAN_YEAR } from '../../shared/planMonth';
+import { isPaymentProvider } from '../../shared/providers';
 
 export type EntryPayload = {
   name: string;
@@ -13,6 +14,7 @@ export type EntryPayload = {
   category_id: string;
   account_id: string | null;
   comment: string | null;
+  provider: string | null;
   end_date: string | null;
   final_amount_cents: number | null;
 };
@@ -57,6 +59,9 @@ export function entryPayloadFieldErrors(payload: EntryPayload): string[] {
   }
   if (payload.comment != null && payload.comment.length > MAX_COMMENT_LENGTH) {
     fields.push('comment');
+  }
+  if (payload.provider != null && !isPaymentProvider(payload.provider)) {
+    fields.push('provider');
   }
   if (payload.end_date != null && parseIsoDate(payload.end_date) == null) {
     fields.push('end_date');

@@ -11,7 +11,9 @@ import {
   isSameMonth,
   type PlanMonth,
 } from '../../../shared/planMonth';
+import { isPaymentProvider } from '../../../shared/providers';
 import { FrequencyBadge } from '../../components/budget/FrequencyBadge';
+import { ProviderIcon } from '../../components/budget/ProviderIcon';
 import { PLANS_CHANGED_EVENT } from '../../components/Layout/PlanSwitcher';
 import { FormSelect } from '../../components/ui/FormSelect';
 import { PlanSkeleton } from '../../components/ui/skeletons';
@@ -502,6 +504,19 @@ function PlanPageInner() {
                 <span className="text-muted">{t('entry.kind')}</span>
                 <span>{t(`entry.${selected.kind}`)}</span>
               </div>
+              {isPaymentProvider(selected.provider) ? (
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted">{t('entry.provider')}</span>
+                  <span className="flex items-center gap-1.5">
+                    <ProviderIcon
+                      id={selected.provider}
+                      title={t(`entry.providers.${selected.provider}`)}
+                      className="h-4 w-4"
+                    />
+                    {t(`entry.providers.${selected.provider}`)}
+                  </span>
+                </div>
+              ) : null}
               {selected.comment ? (
                 <div>
                   <div className="text-muted mb-1">{t('entry.comment')}</div>

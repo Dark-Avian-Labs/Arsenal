@@ -56,6 +56,7 @@ describe('createAppSchema', () => {
     expect(() => createAppSchema(db)).not.toThrow();
     const cols = db.prepare(`PRAGMA table_info(entries)`).all() as Array<{ name: string }>;
     expect(cols.some((c) => c.name === 'archived_at')).toBe(true);
+    expect(cols.some((c) => c.name === 'provider')).toBe(true);
     db.close();
   });
 
@@ -220,6 +221,57 @@ describe('createAppSchema', () => {
     // Running createAppSchema again on an already-migrated DB is idempotent and preserves data.
     expect(() => createAppSchema(db)).not.toThrow();
     expect(db.prepare('SELECT COUNT(*) AS c FROM accounts').get()).toEqual({ c: 5 });
+    db.close();
+  });
+
+  it('adds provider without rewriting comments', () => {
+    const db = new SqliteDatabase(':memory:');
+    db.exec(`
+      CREATE TABLE users (
+        id TEXT PRIMARY KEY,
+        clerk_user_id TEXT NOT NULL UNIQUE,
+        email TEXT NOT NULL
+      );
+      CREATE TABLE plans (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        owner_user_id TEXT NOT NULL REFERENCES users(id)
+      );
+      CREATE TABLE categories (
+        id TEXT PRIMARY KEY,
+        plan_id TEXT NOT NULL REFERENCES plans(id),
+        name TEXT NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0
+      );
+      CREATE TABLE entries (
+        id TEXT PRIMARY KEY,
+        plan_id TEXT NOT NULL REFERENCES plans(id),
+        category_id TEXT NOT NULL REFERENCES categories(id),
+        name TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL,
+        kind TEXT NOT NULL,
+        frequency TEXT NOT NULL,
+        due_day INTEGER NOT NULL,
+        comment TEXT,
+        sort_order INTEGER NOT NULL DEFAULT 0
+      );
+      INSERT INTO users (id, clerk_user_id, email) VALUES ('u1', 'c1', 'a@b.c');
+      INSERT INTO plans (id, name, owner_user_id) VALUES ('p1', 'Home', 'u1');
+      INSERT INTO categories (id, plan_id, name) VALUES ('c1', 'p1', 'Bills');
+      INSERT INTO entries (id, plan_id, category_id, name, amount_cents, kind, frequency, due_day, comment, sort_order)
+        VALUES ('e1', 'p1', 'c1', 'Fastmail', 1000, 'expense', 'monthly', 12, 'via PayPal', 0);
+      INSERT INTO entries (id, plan_id, category_id, name, amount_cents, kind, frequency, due_day, comment, sort_order)
+        VALUES ('e2', 'p1', 'c1', 'Extra', 100, 'expense', 'monthly', 1, 'Nachzahlung', 1);
+    `);
+    db.pragma('user_version = 6');
+
+    createAppSchema(db);
+
+    const rows = db.prepare(`SELECT id, provider, comment FROM entries ORDER BY id`).all();
+    expect(rows).toEqual([
+      { id: 'e1', provider: null, comment: 'via PayPal' },
+      { id: 'e2', provider: null, comment: 'Nachzahlung' },
+    ]);
     db.close();
   });
 });

@@ -11,6 +11,7 @@ import {
   type AccountColor,
 } from '../../../shared/accountColors';
 import { MAX_PLAN_YEAR, MIN_PLAN_YEAR, type PlanMonth } from '../../../shared/planMonth';
+import { PAYMENT_PROVIDERS } from '../../../shared/providers';
 import { AccountColorPicker } from '../../components/budget/AccountColorPicker';
 import { FormSelect } from '../../components/ui/FormSelect';
 import { apiErrorMessage } from '../../lib/apiError';
@@ -43,6 +44,7 @@ interface EntryFormState {
   due_year: string;
   category_id: string;
   account_id: string;
+  provider: string;
   comment: string;
   end_date: string;
   final_amount: string;
@@ -59,6 +61,7 @@ function emptyForm(categoryId: string, year: number, month: number): EntryFormSt
     due_year: String(year),
     category_id: categoryId,
     account_id: '',
+    provider: '',
     comment: '',
     end_date: '',
     final_amount: '',
@@ -77,6 +80,7 @@ function entryToForm(entry: Entry, locale: string): EntryFormState {
     due_year: String(entry.due_year ?? now.getFullYear()),
     category_id: entry.category_id,
     account_id: entry.account_id ?? '',
+    provider: entry.provider ?? '',
     comment: entry.comment ?? '',
     end_date: entry.end_date ?? '',
     final_amount:
@@ -322,6 +326,7 @@ export function EntrySheet({
       due_year: form.frequency === 'once' ? Number(form.due_year) : null,
       category_id: form.category_id,
       account_id: form.account_id || null,
+      provider: form.provider || null,
       comment: form.comment.trim() || null,
       end_date: form.kind === 'credit' && form.end_date ? form.end_date : null,
       final_amount_cents: finalAmountCents,
@@ -617,6 +622,19 @@ export function EntrySheet({
             </div>
           ) : null}
         </div>
+        <FormSelect
+          label={t('entry.provider')}
+          value={form.provider}
+          placeholder={t('entry.noProvider')}
+          options={[
+            { value: '', label: t('entry.noProvider') },
+            ...PAYMENT_PROVIDERS.map((id) => ({
+              value: id,
+              label: t(`entry.providers.${id}`),
+            })),
+          ]}
+          onChange={(value) => setForm((f) => ({ ...f, provider: value }))}
+        />
         <label className="form-group">
           <span>{t('entry.comment')}</span>
           <textarea

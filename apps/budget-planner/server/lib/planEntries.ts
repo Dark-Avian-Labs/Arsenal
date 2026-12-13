@@ -3,7 +3,7 @@ import type { SqliteDatabase } from '@dark-avian-labs/server-kit';
 import type { EntryFrequency, EntryKind } from '../db/appSchema.ts';
 
 export const ENTRY_SELECT = `id, plan_id, category_id, account_id, name, amount_cents, kind, frequency,
-              due_day, due_month, due_year, comment, end_date, final_amount_cents, archived_at, sort_order`;
+              due_day, due_month, due_year, comment, provider, end_date, final_amount_cents, archived_at, sort_order`;
 
 export type PlanEntryRow = {
   id: string;
@@ -18,6 +18,7 @@ export type PlanEntryRow = {
   due_month: number | null;
   due_year: number | null;
   comment: string | null;
+  provider: string | null;
   end_date: string | null;
   final_amount_cents: number | null;
   archived_at: string | null;

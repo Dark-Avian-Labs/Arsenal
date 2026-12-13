@@ -6,6 +6,8 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { amountForMonth, isDueInMonth } from '../../../shared/dueThisMonth';
+import { isPaymentProvider } from '../../../shared/providers';
+import { ProviderIcon } from '../../components/budget/ProviderIcon';
 import { formatDueDay, formatDueMonthDay, formatMoney } from '../../lib/format';
 import type { Account, Category, Entry } from '../../lib/types';
 
@@ -215,8 +217,23 @@ function SortableEntryRow({
           disabled={organizeMode}
         >
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5 sm:grid-cols-[minmax(8rem,1fr)_auto_7rem_6rem]">
-            <span className="entry-row__name col-start-1 row-start-1 min-w-0 truncate font-medium">
-              {entry.name}
+            <span className="entry-row__name col-start-1 row-start-1 flex min-w-0 items-center gap-1.5 font-medium">
+              <span className="min-w-0 truncate">{entry.name}</span>
+              {isPaymentProvider(entry.provider) ? (
+                <ProviderIcon
+                  id={entry.provider}
+                  title={t(`entry.providers.${entry.provider}`)}
+                  className="text-muted h-4 w-4 shrink-0"
+                />
+              ) : null}
+              {entry.comment ? (
+                <span
+                  className="text-muted max-w-[45%] min-w-0 shrink-0 truncate text-xs font-normal"
+                  title={entry.comment}
+                >
+                  {entry.comment}
+                </span>
+              ) : null}
             </span>
             <span
               className={`entry-row__amount col-start-2 row-start-1 text-right tabular-nums sm:col-start-4 ${
@@ -226,7 +243,7 @@ function SortableEntryRow({
               {formatMoney(signed, currency, locale, true)}
             </span>
             <span className="text-muted col-span-2 col-start-1 row-start-2 flex min-w-0 gap-3 text-xs sm:contents">
-              <span className="shrink-0 tabular-nums sm:col-start-2 sm:row-start-1">
+              <span className="shrink-0 whitespace-nowrap tabular-nums sm:col-start-2 sm:row-start-1">
                 {entry.frequency === 'monthly'
                   ? formatDueDay(entry.due_day, locale)
                   : formatDueMonthDay(
@@ -238,6 +255,8 @@ function SortableEntryRow({
                 {entry.frequency === 'halfyearly' ? ` ${t('entry.halfyearly')}` : null}
                 {entry.frequency === 'yearly' ? ` ${t('entry.yearly')}` : null}
                 {entry.frequency === 'once' ? ` ${t('entry.once')}` : null}
+                {!due ? `, ${t('plan.notThisMonth')}` : null}
+                {entry.kind === 'credit' ? `, ${t('entry.credit')}` : null}
               </span>
               <span className="flex min-w-0 items-center gap-1 truncate sm:col-start-3 sm:row-start-1">
                 {accountColor ? (
@@ -250,13 +269,6 @@ function SortableEntryRow({
               </span>
             </span>
           </div>
-          {entry.comment || !due || entry.kind === 'credit' ? (
-            <p className="entry-row__comment text-xs">
-              {!due ? <span>{t('plan.notThisMonth')}</span> : null}
-              {entry.kind === 'credit' ? <span>{t('entry.credit')}</span> : null}
-              {entry.comment ? <span>{entry.comment}</span> : null}
-            </p>
-          ) : null}
         </button>
       </div>
     </li>

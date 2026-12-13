@@ -4,6 +4,7 @@ import { CURRENCIES, type AllowedCurrency } from './currencies.ts';
 import { parseIsoDate } from './dueThisMonth.ts';
 import { MAX_AMOUNT_CENTS, MAX_COMMENT_LENGTH, MAX_NAME_LENGTH } from './entryLimits.ts';
 import { MAX_PLAN_YEAR, MIN_PLAN_YEAR } from './planMonth.ts';
+import { PAYMENT_PROVIDERS } from './providers.ts';
 const MIN_YEAR = MIN_PLAN_YEAR;
 const MAX_YEAR = MAX_PLAN_YEAR;
 
@@ -35,6 +36,7 @@ export const entrySchema = z.object({
   due_year: z.number().int().min(MIN_YEAR).max(MAX_YEAR).nullable().optional(),
   final_amount_cents: amountCents.nullable().optional(),
   comment: z.string().trim().min(1).max(MAX_COMMENT_LENGTH).nullable().optional(),
+  provider: z.enum(PAYMENT_PROVIDERS).nullable().optional(),
   end_date: z
     .union([z.literal(''), z.null(), z.string().refine((value) => parseIsoDate(value) != null)])
     .optional(),

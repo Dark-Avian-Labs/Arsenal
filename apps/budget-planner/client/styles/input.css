@@ -208,13 +208,6 @@
   transform: scale(1.08);
 }
 
-.entry-row__comment {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  color: var(--color-muted);
-}
-
 .statement-figure__net {
   font-size: 2.5rem;
   font-weight: 650;
