@@ -23,30 +23,38 @@ allowBuilds:
 update:
   githubActions: true
 
+# pnpm update refuses a direct version outside a catalog range and writes catalog:
+# instead. One range per package, so a prod update and a dev update cannot install
+# two copies.
+catalogMode: strict
+
 catalog:
-  '@clerk/express': ^2.1.106
+  '@clerk/express': ^2.1.109
   '@clerk/localizations': ^4.29.5
-  '@clerk/react': ^6.20.1
-  '@clerk/testing': ^2.3.16
-  '@clerk/ui': ^1.47.2
+  '@clerk/react': ^6.22.1
+  '@clerk/testing': ^2.3.19
+  '@clerk/ui': ^1.47.5
   '@dotenvx/dotenvx': ^2.38.2
   '@fontsource-variable/geist': ^5.3.1
   '@fontsource-variable/geist-mono': ^5.3.1
-  '@playwright/test': ^1.65.2
+  '@material-symbols/svg-400': ^0.51.0
+  '@playwright/test': ^1.66.0
   '@tailwindcss/vite': ^4.3.5
   '@types/express': ^5.0.6
-  '@types/node': ^26.6.11
+  '@types/node': ^26.6.12
   '@types/react': ^19.3.3
   '@types/react-dom': ^19.3.0
   '@vitejs/plugin-react': ^6.3.1
   '@vitest/coverage-v8': ^5.1.2
   express: ^5.3.0
-  express-rate-limit: ^8.7.5
+  express-rate-limit: ^8.7.6
   helmet: ^9.0.0
+  i18next: ^27.2.12
   oxfmt: ^0.82.0
   oxlint: ^1.97.0
   react: ^19.3.1
   react-dom: ^19.3.1
+  react-i18next: ^18.0.3
   react-router: ^8.5.4
   tailwindcss: ^4.3.5
   typescript: ^7.0.2
