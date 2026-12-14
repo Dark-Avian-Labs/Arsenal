@@ -34,6 +34,8 @@ catalog:
   '@clerk/react': ^6.22.1
   '@clerk/testing': ^2.3.19
   '@clerk/ui': ^1.47.5
+  '@dnd-kit/helpers': 0.5.4
+  '@dnd-kit/react': 0.5.4
   '@dotenvx/dotenvx': ^2.38.2
   '@fontsource-variable/geist': ^5.3.1
   '@fontsource-variable/geist-mono': ^5.3.1
