@@ -35,7 +35,7 @@ export function createAppHelmet(options?: {
         ],
         'connect-src': [...getAppConnectSrc(clerkFapi), ...(options?.extraConnectSrc ?? [])],
         'img-src': [...(defaults['img-src'] ?? ["'self'"]), 'https://img.clerk.com'],
-        'frame-src': ["'self'", 'https://challenges.cloudflare.com'],
+        'frame-src': ["'self'", 'https://challenges.cloudflare.com', 'https://*.protect.clerk.com'],
         'worker-src': ["'self'", 'blob:'],
         // Only Clerk's injected <style> tags still need this. Drop it if Clerk is ever replaced by a custom integration (DAL-CLI-01).
         'style-src': ["'self'", "'unsafe-inline'"],
