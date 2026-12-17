@@ -184,11 +184,11 @@ settings:
 catalogs:
   default:
     '@clerk/express':
-      specifier: ^2.1.109
-      version: 2.1.109
+      specifier: ^2.1.110
+      version: 2.1.110
     '@clerk/localizations':
-      specifier: ^4.29.5
-      version: 4.29.5
+      specifier: ^4.29.6
+      version: 4.29.6
     '@clerk/react':
       specifier: ^6.22.2
       version: 6.22.2
@@ -327,7 +327,7 @@ importers:
     dependencies:
       '@clerk/express':
         specifier: 'catalog:'
-        version: 2.1.109(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 2.1.110(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@dark-avian-labs/sentinel-agent':
         specifier: workspace:*
         version: link:../../packages/sentinel-agent
@@ -442,7 +442,7 @@ importers:
     dependencies:
       '@clerk/express':
         specifier: 'catalog:'
-        version: 2.1.109(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 2.1.110(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@dark-avian-labs/sentinel-agent':
         specifier: workspace:*
         version: link:../../packages/sentinel-agent
@@ -500,7 +500,7 @@ importers:
     dependencies:
       '@clerk/express':
         specifier: 'catalog:'
-        version: 2.1.109(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 2.1.110(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@dark-avian-labs/sentinel-agent':
         specifier: workspace:*
         version: link:../../packages/sentinel-agent
@@ -958,7 +958,7 @@ importers:
     dependencies:
       '@clerk/express':
         specifier: 'catalog:'
-        version: 2.1.109(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 2.1.110(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@dark-avian-labs/sentinel-agent':
         specifier: workspace:*
         version: link:../sentinel-agent
@@ -1004,7 +1004,7 @@ importers:
     dependencies:
       '@clerk/localizations':
         specifier: 'catalog:'
-        version: 4.29.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 4.29.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@clerk/react':
         specifier: 'catalog:'
         version: 6.22.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1124,23 +1124,15 @@ packages:
     resolution: {integrity: sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==}
     engines: {node: '>=18'}
 
-  '@clerk/backend@3.39.0':
-    resolution: {integrity: sha512-lK8FIY7KqnE+i4QGQzGyDUPUg+Qy9/zvJ2X23L0D8zKG6OzkYmvJtFwaxA9qgIfEdlWulGCE92LrAYJ7GiFN5A==}
-    engines: {node: '>=20.9.0'}
-
   '@clerk/backend@3.39.1':
     resolution: {integrity: sha512-r9VJ2Ku6O71zCWfQUQR5gGKUd6/6/3mwi4mroeWP2Gy2T8GyoWTbwTu+h//dISAXpPkJbg4LH8tMzIg+kGM1WA==}
     engines: {node: '>=20.9.0'}
 
-  '@clerk/express@2.1.109':
-    resolution: {integrity: sha512-I0uxevH8Lw49D4KQ9YRj/A20mt/k4s6I6NVywuEZ7F1PJQvyCQWtgoSE04am1bJ5pzly20jlc/FuZ/5b0gTnzw==}
+  '@clerk/express@2.1.110':
+    resolution: {integrity: sha512-RSJtYF9rh772Yflm9TeAW8d6lwUdyTeTWO0svToOWgusILRf1d75baIFJc2sYt6adCKs1UIANw8WyvBExonkvg==}
     engines: {node: '>=20.9.0'}
     peerDependencies:
       express: ^4.17.0 || ^5.0.0
-
-  '@clerk/localizations@4.29.5':
-    resolution: {integrity: sha512-9yuUptU4Az/WHNni+h8qMK1lRk2KBa3z1BH+wDFAWCT5C+fV8hsb4kiZ8kroKS8yAnKdfz7i0HeM2e63Zgg6rA==}
-    engines: {node: '>=20.9.0'}
 
   '@clerk/localizations@4.29.6':
     resolution: {integrity: sha512-Wj75EJNpbWsO5IWfbbeZl3IZXNYbBCnpTk/MHrwsYoZ5goC7gwV+DiRdVif+ZigzVRQpGzrjC5wz2+74a/uLhQ==}
@@ -1159,18 +1151,6 @@ packages:
     peerDependencies:
       react: ^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0
       react-dom: ^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0
-
-  '@clerk/shared@4.53.3':
-    resolution: {integrity: sha512-L4g4gKD+PL2IqJX5Oh3ANRVo6MBQuWXT3PW2KJ9Qd5JWxGhRfBBy1v8X4byTTVTlpFsWhgbyQSz6Eg6u0Gcg5w==}
-    engines: {node: '>=20.9.0'}
-    peerDependencies:
-      react: ^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0
-      react-dom: ^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0
-    peerDependenciesMeta:
-      react:
-        optional: true
-      react-dom:
-        optional: true
 
   '@clerk/shared@4.54.0':
     resolution: {integrity: sha512-uflr/4Swji2j8AQqgqcr1l9QlrxuVyU2/zZdc6E8IZmpDBY9Hw9kWieHhfmy0dDrpfV/P+3cz61VkoO65KcvOA==}
@@ -3681,14 +3661,6 @@ snapshots:
 
   '@bcoe/v8-coverage@1.0.2': {}
 
-  '@clerk/backend@3.39.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      '@clerk/shared': 4.53.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      standardwebhooks: 1.1.1
-    transitivePeerDependencies:
-      - react
-      - react-dom
-
   '@clerk/backend@3.39.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@clerk/shared': 4.54.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -3697,18 +3669,11 @@ snapshots:
       - react
       - react-dom
 
-  '@clerk/express@2.1.109(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@clerk/express@2.1.110(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@clerk/backend': 3.39.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@clerk/shared': 4.53.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@clerk/backend': 3.39.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@clerk/shared': 4.54.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       express: 5.3.0
-    transitivePeerDependencies:
-      - react
-      - react-dom
-
-  '@clerk/localizations@4.29.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      '@clerk/shared': 4.53.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     transitivePeerDependencies:
       - react
       - react-dom
@@ -3731,16 +3696,6 @@ snapshots:
     dependencies:
       '@clerk/mosaic': 0.22.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@clerk/shared': 4.54.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-
-  '@clerk/shared@4.53.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      '@tanstack/query-core': 5.104.1
-      dequal: 2.0.3
-      glob-to-regexp: 0.4.1
-      js-cookie: 3.0.8
-    optionalDependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 

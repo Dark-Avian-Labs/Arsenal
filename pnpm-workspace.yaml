@@ -29,8 +29,8 @@ update:
 catalogMode: strict
 
 catalog:
-  '@clerk/express': ^2.1.109
-  '@clerk/localizations': ^4.29.5
+  '@clerk/express': ^2.1.110
+  '@clerk/localizations': ^4.29.6
   '@clerk/react': ^6.22.2
   '@clerk/testing': ^2.3.20
   '@clerk/ui': ^1.47.6
