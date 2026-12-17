@@ -38,6 +38,16 @@ describe('helmetCsp', () => {
       expect(csp).toContain("'wasm-unsafe-eval'");
       expect(csp).toContain('https://api.example.test');
       expect(res.headers.get('strict-transport-security')).toBeNull();
+
+      const frameSrc =
+        csp
+          .split(';')
+          .map((part) => part.trim())
+          .find((part) => part.startsWith('frame-src ')) ?? '';
+      expect(frameSrc.split(/\s+/)).toEqual(
+        expect.arrayContaining(["'self'", 'https://challenges.cloudflare.com', 'https://*.protect.clerk.com']),
+      );
+      expect(frameSrc).not.toContain(':*');
     });
   });
 });
