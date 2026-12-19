@@ -64,11 +64,38 @@ describe('wor html entities', () => {
 });
 
 describe('fastidious inertia parser', () => {
+  const pageJson = '{"component":"heroes/index","props":{"heroes":[{"slug":"spring"}]}}';
+
   it('parses encoded data-page payloads', () => {
     const html =
       '<div id="app" data-page="{&quot;component&quot;:&quot;heroes/index&quot;,&quot;props&quot;:{&quot;heroes&quot;:[{&quot;slug&quot;:&quot;spring&quot;}]}}"></div>';
     const page = parseInertiaHtml<{ heroes: { slug: string }[] }>(html);
     expect(page.component).toBe('heroes/index');
     expect(page.props.heroes[0]?.slug).toBe('spring');
+  });
+
+  it.each([
+    {
+      label: 'data-page before type',
+      html: `<script data-page="app" type="application/json">${pageJson}</script><div id="app"></div>`,
+    },
+    {
+      label: 'type before data-page',
+      html: `<script type="application/json" data-page="app">${pageJson}</script><div id="app"></div>`,
+    },
+    {
+      label: 'extra attributes and single-quoted type',
+      html: `<script nonce="n" type='application/json' id="page" data-page="app">${pageJson}</script>`,
+    },
+  ])('parses Inertia 2 script payloads ($label)', ({ html }) => {
+    const page = parseInertiaHtml<{ heroes: { slug: string }[] }>(html);
+    expect(page.component).toBe('heroes/index');
+    expect(page.props.heroes[0]?.slug).toBe('spring');
+  });
+
+  it('does not treat Inertia 2 data-page="app" as JSON', () => {
+    expect(() => parseInertiaHtml('<script data-page="app"></script><div id="app"></div>')).toThrow(
+      /missing Inertia data-page payload/,
+    );
   });
 });
