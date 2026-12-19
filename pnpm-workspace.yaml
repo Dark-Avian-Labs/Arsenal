@@ -31,16 +31,16 @@ catalogMode: strict
 catalog:
   '@clerk/express': ^2.1.110
   '@clerk/localizations': ^4.29.6
-  '@clerk/react': ^6.22.2
-  '@clerk/testing': ^2.3.20
-  '@clerk/ui': ^1.47.6
+  '@clerk/react': ^6.22.3
+  '@clerk/testing': ^2.3.21
+  '@clerk/ui': ^1.48.0
   '@dnd-kit/helpers': 0.5.4
   '@dnd-kit/react': 0.5.4
   '@dotenvx/dotenvx': ^2.38.2
   '@fontsource-variable/geist': ^5.3.1
   '@fontsource-variable/geist-mono': ^5.3.1
   '@material-symbols/svg-400': ^0.51.0
-  '@playwright/test': ^1.66.0
+  '@playwright/test': ^1.66.1
   '@tailwindcss/vite': ^4.3.5
   '@types/express': ^5.0.6
   '@types/node': ^26.6.12
@@ -60,7 +60,7 @@ catalog:
   react-i18next: ^18.0.3
   react-router: ^8.5.5
   tailwindcss: ^4.3.5
-  typescript: ^7.0.2
+  typescript: ^7.1.2
   vite: ^8.4.4
   vitest: ^5.1.2
   zod: ^4.6.7
