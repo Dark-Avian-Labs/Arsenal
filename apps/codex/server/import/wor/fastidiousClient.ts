@@ -10,12 +10,26 @@ export type FastidiousInertiaPage<TProps> = {
   props: TProps;
 };
 
+const INERTIA_SCRIPT_RE =
+  /<script\b(?=[^>]*\bdata-page\s*=)(?=[^>]*\btype\s*=\s*(["'])application\/json\1)[^>]*>([\s\S]*?)<\/script>/i;
+
+function readInertiaPayload(html: string): string | null {
+  const scriptMatch = html.match(INERTIA_SCRIPT_RE);
+  const scriptBody = scriptMatch?.[2]?.trim();
+  if (scriptBody) return scriptBody;
+
+  const attrMatch = html.match(/data-page="([^"]+)"/);
+  if (!attrMatch?.[1]) return null;
+  const decoded = decodeInertiaPayload(attrMatch[1]).trim();
+  return decoded.startsWith('{') ? decoded : null;
+}
+
 export function parseInertiaHtml<TProps>(html: string): FastidiousInertiaPage<TProps> {
-  const match = html.match(/data-page="([^"]+)"/);
-  if (!match) {
+  const payload = readInertiaPayload(html);
+  if (!payload) {
     throw new Error('Fastidious page missing Inertia data-page payload');
   }
-  return JSON.parse(decodeInertiaPayload(match[1])) as FastidiousInertiaPage<TProps>;
+  return JSON.parse(payload) as FastidiousInertiaPage<TProps>;
 }
 
 function fastidiousUserAgent(): string {
