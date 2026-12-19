@@ -167,7 +167,8 @@
   "session": {
     "expiredMessage": "Your session expired. Please sign in again.",
     "verifyFailed": "Could not verify your session.",
-    "expiredTitle": "Session expired"
+    "expiredTitle": "Session expired",
+    "draftKept": "Your unsaved build stays in this tab. Sign in again to keep editing it."
   },
   "layout": {
     "skipToContent": "Skip to main content",
@@ -347,6 +348,7 @@
     "saveAsCopy": "Save as copy",
     "saveBuild": "Save Build",
     "signInToSave": "Sign in to save",
+    "draftRestored": "Unsaved build restored",
     "preparing": "Preparing equipment",
     "equipmentLoadError": "Could not load equipment: {{equipmentLoadError}}",
     "preparingHint": "Loading equipment and assembling the builder surface.",

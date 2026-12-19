@@ -23,6 +23,8 @@ export interface UserMenuProps {
   extraSettings?: ReactNode;
   /** DOM id of the menu element. Defaults to "appbase-user-menu". */
   menuId?: string;
+  /** Sign-in link. Defaults to the app shell sign-in path. */
+  signInPath?: string;
 }
 
 function ClerkUserMenuContent({
@@ -39,7 +41,7 @@ function ClerkUserMenuContent({
       signedIn={auth.status === 'authenticated'}
       isAdmin={auth.status === 'authenticated' && auth.isAdmin === true}
       adminPath={props.adminPath}
-      signInPath={paths.signIn}
+      signInPath={props.signInPath ?? paths.signIn}
       legalHref={legalPageUrl}
       onClose={onClose}
       onOpenProfile={() => clerk.openUserProfile({ appearance: buildClerkProfileAppearance(mode) })}
@@ -92,7 +94,7 @@ export function UserMenu({ menuId = 'appbase-user-menu', ...props }: UserMenuPro
                 authEnabled={false}
                 signedIn={false}
                 isAdmin={false}
-                signInPath={paths.signIn}
+                signInPath={props.signInPath ?? paths.signIn}
                 legalHref={legalPageUrl}
                 onClose={close}
                 onOpenProfile={close}

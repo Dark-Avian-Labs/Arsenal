@@ -19,6 +19,7 @@ import { APP_DISPLAY_NAME, APP_ID, APP_VERSION } from '../../app/config';
 import { APP_PATHS, buildNewPath } from '../../app/paths';
 import { ChunkErrorBoundary, RouteFallback } from '../../app/routes';
 import { useCompare } from '../../context/CompareContext';
+import { armorySignInPath, isArmoryBuilderDraftPath } from '../../utils/armorySignInPath';
 import { CompareBar } from '../Compare/CompareBar';
 import { AtragraphModsToggle } from '../ui/AtragraphModsToggle';
 import { LazySuspenseFallback } from '../ui/LazySuspenseFallback';
@@ -71,6 +72,8 @@ export function Layout() {
   const isLoggedIn = auth.status === 'authenticated';
   const compactModBuilderUi =
     searchParams.get('compact') === '1' && isCompactModBuilderRoute(location.pathname);
+  const signInPath = armorySignInPath(location.pathname, location.search);
+  const builderDraftPage = isArmoryBuilderDraftPath(location.pathname);
 
   const handleEquipmentSelect = useCallback(
     (equipmentType: string, uniqueName: string, _displayName?: string) => {
@@ -121,7 +124,12 @@ export function Layout() {
         </main>
         <StaleClientUpdateBanner appVersion={APP_VERSION} />
         {sessionNotice ? (
-          <SessionExpiredModal message={sessionNotice} onClose={() => setSessionNotice(null)} />
+          <SessionExpiredModal
+            message={sessionNotice}
+            signInPath={signInPath}
+            keepDraft={builderDraftPage}
+            onClose={() => setSessionNotice(null)}
+          />
         ) : null}
       </div>
     );
@@ -221,6 +229,7 @@ export function Layout() {
               adminPath={APP_PATHS.admin}
               extraSettings={<AtragraphModsToggle />}
               menuId="armory-user-menu"
+              signInPath={signInPath}
             />
           </div>
         </div>
@@ -253,13 +262,28 @@ export function Layout() {
       ) : null}
       <StaleClientUpdateBanner appVersion={APP_VERSION} />
       {sessionNotice ? (
-        <SessionExpiredModal message={sessionNotice} onClose={() => setSessionNotice(null)} />
+        <SessionExpiredModal
+          message={sessionNotice}
+          signInPath={signInPath}
+          keepDraft={builderDraftPage}
+          onClose={() => setSessionNotice(null)}
+        />
       ) : null}
     </div>
   );
 }
 
-function SessionExpiredModal({ message, onClose }: { message: string; onClose: () => void }) {
+function SessionExpiredModal({
+  message,
+  signInPath,
+  keepDraft,
+  onClose,
+}: {
+  message: string;
+  signInPath: string;
+  keepDraft: boolean;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   return (
     <Modal
@@ -273,8 +297,9 @@ function SessionExpiredModal({ message, onClose }: { message: string; onClose: (
           {t('session.expiredTitle')}
         </h2>
         <p className="text-muted text-sm">{message}</p>
+        {keepDraft ? <p className="text-muted text-sm">{t('session.draftKept')}</p> : null}
         <div className="modal-actions">
-          <Link to={APP_PATHS.signIn} className="btn btn-accent text-sm" onClick={onClose}>
+          <Link to={signInPath} className="btn btn-accent text-sm" onClick={onClose}>
             {t('layout.signIn')}
           </Link>
           <button type="button" className="btn btn-cancel text-sm" onClick={onClose}>
