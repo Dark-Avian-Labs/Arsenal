@@ -167,7 +167,8 @@
   "session": {
     "expiredMessage": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
     "verifyFailed": "Deine Sitzung konnte nicht überprüft werden.",
-    "expiredTitle": "Sitzung abgelaufen"
+    "expiredTitle": "Sitzung abgelaufen",
+    "draftKept": "Dein ungespeicherter Build bleibt in diesem Tab. Melde dich erneut an, um weiterzuarbeiten."
   },
   "layout": {
     "skipToContent": "Zum Hauptinhalt springen",
@@ -347,6 +348,7 @@
     "saveAsCopy": "Als Kopie speichern",
     "saveBuild": "Build speichern",
     "signInToSave": "Zum Speichern anmelden",
+    "draftRestored": "Ungespeicherter Build wiederhergestellt",
     "preparing": "Ausrüstung wird vorbereitet",
     "equipmentLoadError": "Ausrüstung konnte nicht geladen werden: {{equipmentLoadError}}",
     "preparingHint": "Ausrüstung wird geladen und der Builder aufgebaut.",

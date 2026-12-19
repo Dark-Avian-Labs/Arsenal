@@ -56,11 +56,13 @@ import {
   type RivenWeaponType,
 } from '../../types/warframe';
 import { getMaxRank } from '../../utils/arcaneUtils';
+import { isArmoryAuthPath } from '../../utils/armorySignInPath';
 import {
   buildArmoryShardKeyFromPicker,
   persistHelminthForSave,
   persistShardSlotsForSave,
 } from '../../utils/buildConfigPersist';
+import { clearBuilderDraft, readBuilderDraft, writeBuilderDraft } from '../../utils/builderDraft';
 import { getCompanionWeaponSelectionType, isCompanionWeapon } from '../../utils/companionWeapons';
 import { calculateTotalCapacity } from '../../utils/drain';
 import { getEquipmentModCapacityBase } from '../../utils/equipmentCapacity';
@@ -183,6 +185,7 @@ export function ModBuilder() {
   const routeKey = `${buildId ?? ''}|${routeEqType ?? ''}|${equipmentId ?? ''}`;
   const allowNavigationBypassRef = useRef(false);
   const livePersistFingerprintRef = useRef('');
+  const draftHandledRouteRef = useRef<string | null>(null);
 
   const {
     equipmentType,
@@ -779,6 +782,7 @@ export function ModBuilder() {
         allowNavigationBypassRef.current = false;
         return false;
       }
+      if (isArmoryAuthPath(nextLocation.pathname)) return false;
       if (!isDirty || readOnly || !isOwnBuild || compactOverview) return false;
       return (
         `${currentLocation.pathname}${currentLocation.search}` !==
@@ -1513,6 +1517,114 @@ export function ModBuilder() {
       tone === 'success' ? TOAST_DURATION_SUCCESS_MS : TOAST_DURATION_ERROR_MS,
     );
   }, []);
+
+  const draftWasDirtyRef = useRef(false);
+
+  useEffect(() => {
+    draftHandledRouteRef.current = null;
+    draftWasDirtyRef.current = false;
+  }, [routeKey]);
+
+  useEffect(() => {
+    if (readOnly || compactOverview || !loaded || !selectedEquipment) return;
+    if (dirtyBaseline === null) return;
+    if (draftHandledRouteRef.current === routeKey) return;
+    if (!buildId && slotsInitKeyRef.current === null) return;
+    draftHandledRouteRef.current = routeKey;
+    const draft = readBuilderDraft(routeKey);
+    if (!draft) return;
+    if (draft.equipmentUniqueName && draft.equipmentUniqueName !== selectedEquipment.unique_name) {
+      return;
+    }
+    setBuildName(draft.buildName);
+    setBuildDescription(draft.buildDescription);
+    setBuildVisibility(draft.buildVisibility);
+    setSlots(draft.slots);
+    setHelminthConfig(draft.helminthConfig);
+    setIncarnonEnabled(draft.incarnonEnabled);
+    setIncarnonSelections(draft.incarnonSelections);
+    setArcaneSlots(draft.arcaneSlots);
+    setShardSlots(draft.shardSlots);
+    setOrokinReactor(draft.orokinReactor);
+    setValenceBonus(draft.valenceBonus);
+    if (draft.currentBuildId) setCurrentBuildId(draft.currentBuildId);
+    showSaveToast('success', t('builder.draftRestored'));
+  }, [
+    buildId,
+    compactOverview,
+    dirtyBaseline,
+    loaded,
+    readOnly,
+    routeKey,
+    selectedEquipment,
+    setArcaneSlots,
+    setBuildDescription,
+    setBuildName,
+    setBuildVisibility,
+    setCurrentBuildId,
+    setHelminthConfig,
+    setIncarnonEnabled,
+    setIncarnonSelections,
+    setOrokinReactor,
+    setShardSlots,
+    setSlots,
+    setValenceBonus,
+    showSaveToast,
+    t,
+  ]);
+
+  useEffect(() => {
+    if (readOnly || compactOverview || !loaded || !selectedEquipment || !isOwnBuild) return;
+    if (dirtyBaseline === null || draftHandledRouteRef.current !== routeKey) return;
+    if (!isDirty) {
+      if (draftWasDirtyRef.current) {
+        draftWasDirtyRef.current = false;
+        clearBuilderDraft(routeKey);
+      }
+      return;
+    }
+    draftWasDirtyRef.current = true;
+    writeBuilderDraft({
+      v: 1,
+      routeKey,
+      currentBuildId,
+      equipmentType,
+      equipmentUniqueName: selectedEquipment.unique_name,
+      buildName,
+      buildDescription,
+      buildVisibility,
+      slots,
+      helminthConfig,
+      incarnonEnabled,
+      incarnonSelections,
+      arcaneSlots,
+      shardSlots,
+      orokinReactor,
+      valenceBonus: effectiveValenceBonus,
+    });
+  }, [
+    arcaneSlots,
+    buildDescription,
+    buildName,
+    buildVisibility,
+    compactOverview,
+    currentBuildId,
+    dirtyBaseline,
+    effectiveValenceBonus,
+    equipmentType,
+    helminthConfig,
+    incarnonEnabled,
+    incarnonSelections,
+    isDirty,
+    isOwnBuild,
+    loaded,
+    orokinReactor,
+    readOnly,
+    routeKey,
+    selectedEquipment,
+    shardSlots,
+    slots,
+  ]);
   useEffect(() => {
     return () => {
       if (saveToastTimerRef.current !== null) {
@@ -1566,6 +1678,7 @@ export function ModBuilder() {
 
       if (!savingAsCopy && !isOwnBuild && currentBuildId) {
         const newId = await copyBuildFromId(currentBuildId, finalName, shareTokenQuery);
+        clearBuilderDraft(routeKey);
         setCurrentBuildId(newId);
         setIsOwnBuild(true);
         setShowSaveModal(false);
@@ -1614,6 +1727,8 @@ export function ModBuilder() {
       setCurrentBuildId(saved.id);
       setIsOwnBuild(true);
       setShowSaveModal(false);
+      clearBuilderDraft(routeKey);
+      draftWasDirtyRef.current = false;
 
       setDirtyBaseline(
         modBuilderPersistFingerprint({
@@ -1995,7 +2110,10 @@ export function ModBuilder() {
                       </button>
                     </Show>
                     <Show when="signed-out">
-                      <SignInButton mode="modal" forceRedirectUrl={window.location.pathname}>
+                      <SignInButton
+                        mode="modal"
+                        forceRedirectUrl={`${window.location.pathname}${window.location.search}`}
+                      >
                         <button
                           type="button"
                           className={readOnlyActionButtonClass}
@@ -2025,7 +2143,10 @@ export function ModBuilder() {
                       </button>
                     </Show>
                     <Show when="signed-out">
-                      <SignInButton mode="modal" forceRedirectUrl={window.location.pathname}>
+                      <SignInButton
+                        mode="modal"
+                        forceRedirectUrl={`${window.location.pathname}${window.location.search}`}
+                      >
                         <button type="button" className="btn btn-accent">
                           {t('builder.signInToSave')}
                         </button>
@@ -2329,7 +2450,10 @@ export function ModBuilder() {
             </button>
             <button
               type="button"
-              onClick={() => navigationBlocker.proceed()}
+              onClick={() => {
+                clearBuilderDraft(routeKey);
+                navigationBlocker.proceed();
+              }}
               className="border-danger/50 bg-danger/10 text-danger hover:bg-danger/20 rounded-ui border px-[var(--pad-control-x)] py-[var(--pad-control-sm-y)] text-sm transition-colors"
             >
               {t('builder.leave')}
