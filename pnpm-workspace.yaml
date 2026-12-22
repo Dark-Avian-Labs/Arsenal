@@ -9,6 +9,8 @@ overrides:
   ws: 8.23.1
   # express still pins qs <=6.16.0. GHSA-6pq8-jhm2-2vcw is fixed in 6.16.1.
   qs: '>=6.16.1'
+  # cheerio 1.2.0 still depends on parse5 ^7.3.0. GHSA-wp8c-jm64-5g84 is fixed in 8.1.1.
+  parse5: 8.1.1
 
 allowBuilds:
   '@clerk/shared': true
@@ -29,7 +31,7 @@ update:
 catalogMode: strict
 
 catalog:
-  '@clerk/express': ^2.1.111
+  '@clerk/express': ^2.1.112
   '@clerk/localizations': ^4.30.0
   '@clerk/react': ^6.22.4
   '@clerk/testing': ^2.3.22
@@ -51,7 +53,7 @@ catalog:
   express: ^5.3.0
   express-rate-limit: ^8.7.6
   helmet: ^9.0.0
-  i18next: ^27.2.15
+  i18next: ^27.2.16
   knip: ^6.57.0
   oxfmt: ^0.83.0
   oxlint: ^1.98.0
