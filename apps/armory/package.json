@@ -87,7 +87,7 @@
     "@vitejs/plugin-react": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "happy-dom": "^21.0.4",
-    "html-to-image": "^1.11.13",
+    "html-to-image": "catalog:",
     "i18next": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
