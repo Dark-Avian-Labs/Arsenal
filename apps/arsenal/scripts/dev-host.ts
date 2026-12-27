@@ -3,7 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { assertDevHostAllowed, resolveAgentDataDir } from '../server/devHost.ts';
+import {
+  assertDevHostAllowed,
+  readDevHostConfig,
+  resolveAgentDataDir,
+  resolvePreviewEnv,
+} from '../server/devHost.ts';
 
 const arsenalRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = path.resolve(arsenalRoot, '../..');
@@ -103,8 +108,13 @@ async function main(): Promise<void> {
   });
 
   const dataDir = resolveAgentDataDir(process.env);
+  const preview = resolvePreviewEnv(
+    process.env,
+    readDevHostConfig(path.join(arsenalRoot, '.env.config.development')),
+  );
   const env: NodeJS.ProcessEnv = {
     ...process.env,
+    ...preview.env,
     NODE_ENV: 'development',
     ...(dataDir ? { ARSENAL_DATA_DIR: dataDir } : {}),
   };
@@ -137,6 +147,7 @@ async function main(): Promise<void> {
 
   const watchPaths = APPS.map((app) => path.join(repoRoot, 'apps', app, 'server'));
   console.log(`[dev-host] http://codex.localhost:3106`);
+  for (const origin of preview.origins) console.log(`[dev-host] preview ${origin}`);
   console.log(`[dev-host] data ${dataDir || path.join(arsenalRoot, 'data')}`);
   start(
     'server',
