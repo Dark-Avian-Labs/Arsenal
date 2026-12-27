@@ -13,6 +13,19 @@
   "app": {
     "signInNotConfigured": "Die Anmeldung ist für diese Umgebung nicht eingerichtet."
   },
+  "collection": {
+    "yes": "Ja",
+    "no": "Nein",
+    "missing": "Fehlt",
+    "game": "Spiel wechseln",
+    "all": "Alle",
+    "incomplete": "Unvollständig",
+    "complete": "Vollständig",
+    "progress": "{{count}} von {{total}} vollständig",
+    "cards": "Karten",
+    "table": "Tabelle",
+    "empty": "Keine Treffer. Ändere die Filter oder die Suche."
+  },
   "search": {
     "clear": "Suche leeren",
     "placeholder": "Suchen…"
@@ -32,7 +45,7 @@
   },
   "landing": {
     "title": "Melde dich an, um Codex zu nutzen",
-    "body": "Zum Speichern deines Warframe- und Epic-Seven-Fortschritts brauchst du ein Dark-Avian-Labs-Konto. Codex speichert nur deine Konto-ID und Spieldaten – nicht deine E-Mail-Adresse oder deinen Anzeigenamen.",
+    "body": "Zum Speichern deines Fortschritts in Warframe, Epic Seven und Watcher of Realms brauchst du ein Dark-Avian-Labs-Konto. Codex speichert nur deine Konto-ID und Spieldaten – nicht deine E-Mail-Adresse oder deinen Anzeigenamen.",
     "createAccount": "Konto erstellen",
     "signIn": "Anmelden",
     "legal": "Impressum & Datenschutz",
@@ -40,7 +53,7 @@
   },
   "signIn": {
     "title": "Bei Codex anmelden",
-    "subtitle": "Verfolge deinen Warframe- und Epic-Seven-Fortschritt mit deinem Dark-Avian-Labs-Konto."
+    "subtitle": "Verfolge deinen Fortschritt in Warframe, Epic Seven und Watcher of Realms mit deinem Dark-Avian-Labs-Konto."
   },
   "signUp": {
     "title": "Konto erstellen",
@@ -85,7 +98,6 @@
       "saveShowAll": "Die Einstellung „Alle Varianten anzeigen“ konnte nicht gespeichert werden."
     },
     "toggles": {
-      "hideCompleted": "Erledigte ausblenden",
       "showAll": "Alle anzeigen",
       "showAllOn": "Zeigt Normal und Prime für Gegenstände, die beides haben",
       "showAllOff": "Doppelte Variante ausgeblendet: Normal, wenn es Prime gibt, sonst Prime",
@@ -310,8 +322,6 @@
       "owned": "Im Besitz:",
       "maxed": "Maximiert:"
     },
-    "hideCompleted": "Erledigte ausblenden",
-    "toggleHideCompleted": "„Erledigte ausblenden“ umschalten",
     "table": {
       "name": "Name",
       "owned": "Besitz",

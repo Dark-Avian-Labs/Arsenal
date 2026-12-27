@@ -2,7 +2,7 @@ import { APP_PATHS } from '../../app/paths';
 
 export const LAST_GAME_PATH_STORAGE_KEY = 'codex:lastGamePath';
 
-const GAME_PATHS = [APP_PATHS.warframe, APP_PATHS.epic7] as const;
+const GAME_PATHS = [APP_PATHS.warframe, APP_PATHS.epic7, APP_PATHS.wor] as const;
 
 function normalizeGamePath(pathname: string): string | null {
   for (const gamePath of GAME_PATHS) {

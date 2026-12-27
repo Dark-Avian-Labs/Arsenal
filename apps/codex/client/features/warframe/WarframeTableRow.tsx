@@ -16,7 +16,6 @@ import {
   advancedToggleClass,
   advancedToggleGlyph,
   advancedVariantsVisible,
-  helminthCellGlyph,
   isHelminthNonSubsumableRow,
   isRowCompleted,
   statusClass,
@@ -448,9 +447,10 @@ export const WarframeTableRow = memo(function WarframeTableRow({
               aria-label={helminthAria}
               disabled={value === 'Unavailable' || helminthLocked}
             >
-              {column.name === 'Helminth'
-                ? helminthCellGlyph(value, row)
-                : warframeStatusLabel(value, t) || '—'}
+              {value === 'Unavailable' || helminthLocked
+                ? '—'
+                : warframeStatusLabel(value, t) ||
+                  t(column.name === 'Helminth' ? 'collection.no' : 'collection.missing')}
             </button>
           );
 

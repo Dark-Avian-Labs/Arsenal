@@ -3,7 +3,7 @@ import { useAuth } from '@dark-avian-labs/ui';
 import worFavicon from '@dark-avian-labs/wor-assets/favicon.png';
 import { useEffect, Suspense, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Outlet, useLocation } from 'react-router';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 
 import { APP_DISPLAY_NAME, APP_VERSION } from '../../app/config';
 import { APP_PATHS } from '../../app/paths';
@@ -21,6 +21,7 @@ export type LayoutOutletContext = {
 export function Layout() {
   const { t } = useTranslation();
   const location = useLocation();
+  const navigate = useNavigate();
   const { auth, refresh } = useAuth();
   const [headerCenter, setHeaderCenter] = useState<ReactNode | null>(null);
   const [headerActions, setHeaderActions] = useState<ReactNode | null>(null);
@@ -28,21 +29,14 @@ export function Layout() {
   const [collectionFill, setCollectionFill] = useState(false);
   const isWarframeRoute = location.pathname.startsWith(APP_PATHS.warframe);
   const isEpic7Route = location.pathname.startsWith(APP_PATHS.epic7);
-  const isWorRoute = location.pathname.startsWith(APP_PATHS.wor);
   const adminPath = isWarframeRoute
     ? APP_PATHS.warframeAdmin
     : isEpic7Route
       ? APP_PATHS.epic7Admin
       : APP_PATHS.admin;
-  const brandTitle = isWarframeRoute
-    ? 'Warframe'
-    : isEpic7Route
-      ? 'Epic7'
-      : isWorRoute
-        ? 'Watcher of Realms'
-        : '';
-  const baseTitle = APP_DISPLAY_NAME;
-
+  const game = [APP_PATHS.warframe, APP_PATHS.epic7, APP_PATHS.wor].find(
+    (path) => location.pathname === path || location.pathname === `${path}/`,
+  );
   useEffect(() => {
     rememberLastGamePath(location.pathname);
   }, [location.pathname]);
@@ -80,21 +74,34 @@ export function Layout() {
       <DalAppNav adminPath={adminPath} menuId="codex-user-menu" />
       <header className="arsenal-masthead relative z-30 min-h-14 shrink-0 px-6">
         <div className="arsenal-tools mx-auto min-h-14 w-full max-w-[2000px] grid-cols-[1fr_auto_1fr] items-center">
-          <div className="flex w-fit max-w-full min-w-0 items-baseline gap-2 justify-self-start">
-            <Link to={APP_PATHS.selector} className="brand-lockup w-fit">
-              <span className="brand-lockup__title">{baseTitle}</span>
-              {brandTitle.length > 0 ? (
-                <span className="brand-lockup__title brand-lockup__title_small">{brandTitle}</span>
-              ) : null}
-            </Link>
-            <span
-              className="text-muted font-mono text-[11px] leading-none"
-              title={t('layout.clientVersion', { version: APP_VERSION })}
-            >
-              v{APP_VERSION}
-            </span>
-          </div>
-
+          {game ? (
+            <div className="game-switch">
+              <span title={t('layout.clientVersion', { version: APP_VERSION })}>
+                {APP_DISPLAY_NAME}
+              </span>
+              <select
+                aria-label={t('collection.game')}
+                value={game}
+                onChange={(event) => navigate(event.target.value)}
+              >
+                <option value={APP_PATHS.warframe}>Warframe</option>
+                <option value={APP_PATHS.epic7}>Epic Seven</option>
+                <option value={APP_PATHS.wor}>Watcher of Realms</option>
+              </select>
+            </div>
+          ) : (
+            <div className="flex items-baseline gap-2">
+              <Link to={APP_PATHS.selector} className="brand-lockup">
+                <span className="brand-lockup__title">{APP_DISPLAY_NAME}</span>
+              </Link>
+              <span
+                className="text-muted font-mono text-[11px]"
+                title={t('layout.clientVersion', { version: APP_VERSION })}
+              >
+                v{APP_VERSION}
+              </span>
+            </div>
+          )}
           <div className="justify-self-center">{headerCenter}</div>
 
           <div className="flex flex-wrap items-center justify-end gap-3">{headerActions}</div>
@@ -112,7 +119,7 @@ export function Layout() {
         id="main-content"
         className={
           collectionFill
-            ? 'collection-fill relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden px-6 pb-4'
+            ? 'collection-fill relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden pb-4 min-[901px]:px-6'
             : 'relative z-10 min-h-0 flex-1 overflow-y-auto px-6 pb-6'
         }
       >

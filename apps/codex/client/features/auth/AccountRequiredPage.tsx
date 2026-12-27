@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 
 import { LEGAL_PAGE_URL } from '../../app/config';
 import { APP_PATHS } from '../../app/paths';
+import { getAuthFallbackRedirect } from './authRedirect';
 
 interface AccountRequiredPageProps {
   returnTo?: string;
@@ -11,7 +12,8 @@ interface AccountRequiredPageProps {
 
 export function AccountRequiredPage({ returnTo }: AccountRequiredPageProps) {
   const { t } = useTranslation();
-  const authRedirectUrl = returnTo && returnTo.startsWith('/') ? returnTo : APP_PATHS.warframe;
+  const authRedirectUrl =
+    returnTo && returnTo.startsWith('/') ? returnTo : getAuthFallbackRedirect();
   const signUpPath = buildAuthPagePath(APP_PATHS.signUp, authRedirectUrl);
   const signInPath = buildAuthPagePath(APP_PATHS.signIn, authRedirectUrl);
 

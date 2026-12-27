@@ -13,6 +13,19 @@
   "app": {
     "signInNotConfigured": "Sign-in is not configured for this environment."
   },
+  "collection": {
+    "yes": "Yes",
+    "no": "No",
+    "missing": "Missing",
+    "game": "Switch game",
+    "all": "All",
+    "incomplete": "Incomplete",
+    "complete": "Complete",
+    "progress": "{{count}} of {{total}} complete",
+    "cards": "Cards",
+    "table": "Table",
+    "empty": "No matches. Try another filter or search."
+  },
   "search": {
     "clear": "Clear search",
     "placeholder": "Search..."
@@ -32,7 +45,7 @@
   },
   "landing": {
     "title": "Sign in to use Codex",
-    "body": "A Dark Avian Labs account is required to save Warframe and Epic Seven progress. Codex stores only your account ID and game data — not your email or display name.",
+    "body": "A Dark Avian Labs account is required to save your progress in Warframe, Epic Seven, and Watcher of Realms. Codex stores only your account ID and game data — not your email or display name.",
     "createAccount": "Create account",
     "signIn": "Sign in",
     "legal": "Legal & privacy",
@@ -40,7 +53,7 @@
   },
   "signIn": {
     "title": "Sign in to Codex",
-    "subtitle": "Track Warframe and Epic Seven progress with your Dark Avian Labs account."
+    "subtitle": "Track your progress in Warframe, Epic Seven, and Watcher of Realms with your Dark Avian Labs account."
   },
   "signUp": {
     "title": "Create your account",
@@ -85,7 +98,6 @@
       "saveShowAll": "Failed to save \"Show all variants\" setting."
     },
     "toggles": {
-      "hideCompleted": "Hide completed",
       "showAll": "Show all",
       "showAllOn": "Showing Normal and Prime for items that have both",
       "showAllOff": "Hiding duplicate variant: Normal when Prime exists, Prime when it does not",
@@ -310,8 +322,6 @@
       "owned": "Owned:",
       "maxed": "Maxed:"
     },
-    "hideCompleted": "Hide completed",
-    "toggleHideCompleted": "Toggle \"Hide completed\"",
     "table": {
       "name": "Name",
       "owned": "Owned",

@@ -5,7 +5,7 @@ import {
   matchesTriFilter,
   triFilterState,
 } from '@dark-avian-labs/wor-assets/triFilter';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -15,7 +15,11 @@ import {
   HERO_CLASSES,
   HERO_RATINGS,
 } from '../../../server/games/epic7/constants';
-import { CollectionSubheader } from '../../components/Layout/CollectionSubheader';
+import {
+  CollectionSubheader,
+  CollectionTools,
+  type Completion,
+} from '../../components/Layout/CollectionSubheader';
 import { HeaderSearch } from '../../components/Layout/HeaderSearch';
 import { useLayoutSlots } from '../../components/Layout/useLayoutSlots';
 import { FilterIconButton } from '../../components/ui/FilterIconButton';
@@ -35,7 +39,7 @@ import {
 
 export function Epic7Page() {
   const { t } = useTranslation();
-  const { setHeaderCenter, setHeaderActions } = useLayoutSlots();
+  const { setHeaderActions } = useLayoutSlots();
   const {
     accounts,
     currentAccountId,
@@ -84,19 +88,21 @@ export function Epic7Page() {
     });
   }, [tab, heroes, artifacts, search, activeFilters]);
 
-  const stats = useMemo(() => {
-    const total = activeRows.length;
-    if (tab === 'heroes') {
-      const heroRows = activeRows as Epic7Hero[];
-      const owned = heroRows.filter((hero) => hero.rating !== '-').length;
-      const maxed = heroRows.filter((hero) => hero.rating === 'SSS').length;
-      return { total, owned, maxed };
-    }
-    const artifactRows = activeRows as Epic7Artifact[];
-    const owned = artifactRows.filter((artifact) => artifact.gauge_level > 0).length;
-    const maxed = artifactRows.filter((artifact) => artifact.gauge_level === GAUGE_MAX).length;
-    return { total, owned, maxed };
-  }, [activeRows, tab]);
+  const [filter, setFilter] = useState<Completion>('all');
+  const { stats, visibleRows } = useMemo(() => {
+    const complete = (row: Epic7Hero | Epic7Artifact) =>
+      isHero(row) ? row.rating === 'SSS' : row.gauge_level === GAUGE_MAX;
+    const owned = activeRows.filter((row) =>
+      isHero(row) ? row.rating !== '-' : row.gauge_level > 0,
+    ).length;
+    return {
+      stats: { total: activeRows.length, owned, maxed: activeRows.filter(complete).length },
+      visibleRows:
+        filter === 'all'
+          ? activeRows
+          : activeRows.filter((row) => complete(row) === (filter === 'complete')),
+    };
+  }, [activeRows, filter]);
   const currentAccount = useMemo(
     () => accounts.find((account) => account.id === currentAccountId) ?? null,
     [accounts, currentAccountId],
@@ -433,20 +439,6 @@ export function Epic7Page() {
   }
 
   useEffect(() => {
-    setHeaderCenter(
-      <HeaderSearch
-        inputId="codex-epic7-header-search"
-        ariaLabel={t('epic7.searchAria')}
-        value=""
-        onChange={setSearch}
-      />,
-    );
-    return () => {
-      setHeaderCenter(null);
-    };
-  }, [setHeaderCenter, setSearch]);
-
-  useEffect(() => {
     setHeaderActions(
       <div className="flex items-center gap-2">
         <div className="account-selector" ref={accountMenuRef}>
@@ -646,20 +638,24 @@ export function Epic7Page() {
             </div>
           )}
         </div>
-        <div className="stats-bar">
-          <div className="stat">
-            <span>{t('epic7.stats.total')}</span>
-            <span className="stat-value">{stats.total}</span>
-          </div>
-          <div className="stat">
-            <span>{t('epic7.stats.upgraded')}</span>
-            <span className="stat-value stat-owned">{stats.owned}</span>
-          </div>
-          <div className="stat">
-            <span>{tab === 'heroes' ? t('epic7.stats.sss') : t('epic7.stats.maxLevel')}</span>
-            <span className="stat-value stat-maxed">{stats.maxed}</span>
-          </div>
-        </div>
+        <CollectionTools
+          complete={stats.maxed}
+          total={stats.total}
+          filter={filter}
+          onFilter={setFilter}
+          summary={
+            <span>
+              {t('epic7.stats.upgraded')} <b className="stat-owned">{stats.owned}</b>
+            </span>
+          }
+        >
+          <HeaderSearch
+            inputId="codex-epic7-header-search"
+            ariaLabel={t('epic7.searchAria')}
+            value={search}
+            onChange={setSearch}
+          />
+        </CollectionTools>
       </CollectionSubheader>
       <div
         id="epic7-panel"
@@ -668,6 +664,7 @@ export function Epic7Page() {
       >
         <div className="table-container">
           <div className="table-scroll">
+            {!visibleRows.length && <p className="collection-empty">{t('collection.empty')}</p>}
             <table className="epic7-table" style={{ tableLayout: 'fixed' }}>
               {tab === 'heroes' ? (
                 <colgroup>
@@ -702,7 +699,7 @@ export function Epic7Page() {
                 )}
               </thead>
               <tbody>
-                {activeRows.map((row) => (
+                {visibleRows.map((row) => (
                   <Epic7TableRow
                     key={row.id}
                     row={row}

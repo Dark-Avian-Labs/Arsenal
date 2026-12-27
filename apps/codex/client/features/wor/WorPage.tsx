@@ -27,7 +27,11 @@ import {
   HERO_CLASSES,
   heroHasAwakening,
 } from '../../../server/games/wor/constants';
-import { CollectionSubheader } from '../../components/Layout/CollectionSubheader';
+import {
+  CollectionSubheader,
+  CollectionTools,
+  type Completion,
+} from '../../components/Layout/CollectionSubheader';
 import { HeaderSearch } from '../../components/Layout/HeaderSearch';
 import { useLayoutSlots } from '../../components/Layout/useLayoutSlots';
 import { FilterIconButton } from '../../components/ui/FilterIconButton';
@@ -41,12 +45,11 @@ import {
   WorFactionIcons,
   WorIcon,
   WorRow,
-  applyHideCompleted,
   gaugeAfterOwnedToggle,
   isExclusiveArtifact,
   isRedStarDemon,
   isRedStarHero,
-  readHideCompletedPreference,
+  readCompletionPreference,
   summonPoolBadge,
   worClassIconSrc,
   worFactionIconSrc,
@@ -60,7 +63,7 @@ import {
 
 export function WorPage() {
   const { t } = useTranslation();
-  const { setHeaderCenter, setHeaderActions } = useLayoutSlots();
+  const { setHeaderActions } = useLayoutSlots();
   const [tab, setTab] = useState<WorTab>('heroes');
   const [search, setSearch] = useState('');
   const [classFilter, setClassFilter] = useState<TriFilterMap>({});
@@ -68,7 +71,7 @@ export function WorPage() {
   const [rarityFilter, setRarityFilter] = useState<TriFilterMap>({});
   const [redStarFilter, setRedStarFilter] = useState<FilterTriState>('off');
   const [exclusiveFilter, setExclusiveFilter] = useState<FilterTriState>('off');
-  const [hideCompleted, setHideCompleted] = useState(readHideCompletedPreference);
+  const [filter, setFilter] = useState<Completion>(readCompletionPreference);
   const [heroes, setHeroes] = useState<WorHero[]>([]);
   const [artifacts, setArtifacts] = useState<WorArtifact[]>([]);
   const [demons, setDemons] = useState<WorDemon[]>([]);
@@ -161,18 +164,6 @@ export function WorPage() {
     }
   }, [redStarFilter, tab]);
 
-  useEffect(() => {
-    setHeaderCenter(
-      <HeaderSearch
-        inputId="codex-wor-search"
-        value=""
-        onChange={setSearch}
-        ariaLabel={t('wor.searchAria')}
-      />,
-    );
-    return () => setHeaderCenter(null);
-  }, [setHeaderCenter, t]);
-
   const filteredHeroes = useMemo(
     () =>
       heroes.filter((row) => {
@@ -207,40 +198,37 @@ export function WorPage() {
     [demons, search, rarityFilter, redStarFilter],
   );
 
-  const visibleHeroes = useMemo(
-    () => applyHideCompleted(filteredHeroes, search, hideCompleted),
-    [filteredHeroes, hideCompleted, search],
-  );
-  const visibleArtifacts = useMemo(
-    () => applyHideCompleted(filteredArtifacts, search, hideCompleted),
-    [filteredArtifacts, hideCompleted, search],
-  );
-  const visibleDemons = useMemo(
-    () => applyHideCompleted(filteredDemons, search, hideCompleted),
-    [filteredDemons, hideCompleted, search],
-  );
-
-  const handleHideCompletedChange = useCallback((nextValue: boolean) => {
-    setHideCompleted(nextValue);
+  function handleCompletionChange(next: Completion) {
+    setFilter(next);
     try {
-      localStorage.setItem(HIDE_COMPLETED_STORAGE_KEY, nextValue ? '1' : '0');
+      localStorage.setItem(HIDE_COMPLETED_STORAGE_KEY, next === 'incomplete' ? '1' : next);
     } catch {}
-  }, []);
+  }
 
-  const stats = useMemo((): WorStats => {
+  const { stats, visibleHeroes, visibleArtifacts, visibleDemons } = useMemo(() => {
+    const complete = (row: WorHero | WorArtifact | WorDemon) => {
+      if (row.owned !== 1) return false;
+      if ('max_level' in row) return row.gauge_level === row.max_level;
+      if ('faction' in row)
+        return !heroHasAwakening(row.star_rating) || row.gauge_level === HERO_AWAKENING_MAX;
+      return row.gauge_level === ARTIFACT_PROMOTION_MAX;
+    };
     const rows =
       tab === 'heroes' ? filteredHeroes : tab === 'artifacts' ? filteredArtifacts : filteredDemons;
-    const owned = rows.filter((row) => row.owned === 1).length;
-    const maxed = rows.filter((row) => {
-      if (row.owned !== 1) return false;
-      if (tab === 'heroes') {
-        return !heroHasAwakening(row.star_rating) || row.gauge_level === HERO_AWAKENING_MAX;
-      }
-      if (tab === 'artifacts') return row.gauge_level === ARTIFACT_PROMOTION_MAX;
-      return row.gauge_level === (row as WorDemon).max_level;
-    }).length;
-    return { total: rows.length, owned, maxed };
-  }, [filteredArtifacts, filteredDemons, filteredHeroes, tab]);
+    const stats: WorStats = {
+      total: rows.length,
+      owned: rows.filter((row) => row.owned === 1).length,
+      maxed: rows.filter(complete).length,
+    };
+    const visible = (row: WorHero | WorArtifact | WorDemon) =>
+      filter === 'all' || complete(row) === (filter === 'complete');
+    return {
+      stats,
+      visibleHeroes: filteredHeroes.filter(visible),
+      visibleArtifacts: filteredArtifacts.filter(visible),
+      visibleDemons: filteredDemons.filter(visible),
+    };
+  }, [filteredHeroes, filteredArtifacts, filteredDemons, tab, filter]);
 
   const switchAccount = useCallback(
     async (accountId: number) => {
@@ -657,53 +645,37 @@ export function WorPage() {
             </div>
           ) : null}
         </div>
-        <div className="stats-bar">
-          <div className="stats-bar-stats">
-            <div className="stat">
-              <span>{t('wor.stats.total')}</span>
-              <span className="stat-value">{stats.total}</span>
-            </div>
-            <div className="stat">
-              <span>{t('wor.stats.owned')}</span>
-              <span className="stat-value stat-owned">{stats.owned}</span>
-            </div>
-            <div className="stat">
-              <span>{t('wor.stats.maxed')}</span>
-              <span className="stat-value stat-maxed">{stats.maxed}</span>
-            </div>
-          </div>
-          <div className="stats-bar-actions">
-            <button
-              type="button"
-              onClick={() => handleHideCompletedChange(!hideCompleted)}
-              aria-pressed={hideCompleted}
-              className="stats-bar-toggle"
-              title={t('wor.toggleHideCompleted')}
-            >
-              <span>{t('wor.hideCompleted')}</span>
-              <span
-                className={`stats-bar-toggle-indicator ${hideCompleted ? 'is-on' : ''}`}
-                aria-hidden="true"
-              >
-                {hideCompleted ? (
-                  <MaterialSymbol
-                    name="check"
-                    filled
-                    className="leading-none"
-                    style={{ fontSize: 14 }}
-                  />
-                ) : (
-                  <MaterialSymbol name="close" className="leading-none" style={{ fontSize: 14 }} />
-                )}
-              </span>
-            </button>
-          </div>
-        </div>
+        <CollectionTools
+          complete={stats.maxed}
+          total={stats.total}
+          filter={filter}
+          onFilter={handleCompletionChange}
+          summary={
+            <span>
+              {t('wor.stats.owned')} <b className="stat-owned">{stats.owned}</b>
+            </span>
+          }
+        >
+          <HeaderSearch
+            inputId="codex-wor-search"
+            value={search}
+            onChange={setSearch}
+            ariaLabel={t('wor.searchAria')}
+          />
+        </CollectionTools>
       </CollectionSubheader>
 
       <div id="wor-panel" role="tabpanel" aria-labelledby={`wor-tab-${tab}`}>
         <div className="table-container" aria-busy={loading}>
           <div className={`table-scroll ${loading ? 'opacity-60' : ''}`}>
+            {!loading &&
+              !(
+                tab === 'heroes'
+                  ? visibleHeroes
+                  : tab === 'artifacts'
+                    ? visibleArtifacts
+                    : visibleDemons
+              ).length && <p className="collection-empty">{t('collection.empty')}</p>}
             <table className="wor-table" style={{ tableLayout: 'fixed' }}>
               <thead>
                 <tr>
