@@ -56,8 +56,8 @@
     bottom: auto;
     box-sizing: border-box;
     background: oklch(0% 0 0 / 0.7);
-    backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
     display: grid;
     place-items: center;
     justify-items: center;
