@@ -12,12 +12,16 @@ import { readSharedCookie, writeSharedCookie } from '../lib/sharedCookie';
 
 export type ThemeMode = 'light' | 'dark';
 
-export const UI_STYLES = ['ink', 'acrylic'] as const;
+export const UI_STYLES = ['ink', 'spring', 'summer', 'autumn', 'winter', 'acrylic'] as const;
 
 export type UiStyle = (typeof UI_STYLES)[number];
 
 export const UI_STYLE_LABELS: Record<UiStyle, string> = {
   ink: 'Ink',
+  spring: 'Spring',
+  summer: 'Summer',
+  autumn: 'Autumn',
+  winter: 'Winter',
   acrylic: 'Acrylic',
 };
 

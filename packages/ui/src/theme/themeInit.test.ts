@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import themeInitSource from '../../public/theme-init.js?raw';
+import { UI_STYLES } from './ThemeContext';
 
 function runThemeInit(opts: { cookie?: string; storage?: Record<string, string> } = {}) {
   const classes = new Set<string>(['ui-plate']);
@@ -29,6 +30,16 @@ function runThemeInit(opts: { cookie?: string; storage?: Record<string, string> 
 }
 
 describe('theme-init.js', () => {
+  it.each(UI_STYLES)('applies %s before React mounts, including on another app', (style) => {
+    const local = runThemeInit({ storage: { 'dal.ui.style': style } });
+    const shared = runThemeInit({
+      cookie: `dal.ui.style=${style}; dal.theme.mode=light`,
+      storage: { 'dal.ui.style': 'acrylic' },
+    });
+    expect(local.classes).toContain(`ui-${style}`);
+    expect(shared.classes).toEqual([`ui-${style}`]);
+  });
+
   it('defaults to dark + ui-ink when nothing is stored', () => {
     const res = runThemeInit();
     expect(res.colorScheme).toBe('dark');

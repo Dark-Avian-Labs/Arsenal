@@ -614,7 +614,8 @@ html.ui-acrylic:not(.dark) {
     font-size: 1.05rem;
   }
   .arsenal-masthead .brand-lockup + span {
-    color: #e4e6f8;
+    --color-muted: #fff;
+    text-shadow: 0 1px 3px #1d203c;
   }
   .arsenal-tools {
     display: grid;

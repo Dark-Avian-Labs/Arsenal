@@ -50,6 +50,10 @@
     "uiStyle": "UI style",
     "styles": {
       "ink": "Ink",
+      "spring": "Spring",
+      "summer": "Summer",
+      "autumn": "Autumn",
+      "winter": "Winter",
       "acrylic": "Acrylic"
     }
   },

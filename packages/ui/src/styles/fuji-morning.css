@@ -87,3 +87,174 @@
     display: none;
   }
 }
+
+/* Blossoms in morning mist, then plum shadows at dusk. */
+html.ui-spring {
+  --color-accent: #ffacd1;
+}
+html.ui-spring:not(.dark) {
+  --color-accent: #a22665;
+}
+.ui-spring .fuji {
+  --sky: #a7aecf;
+  --dawn: #ffc1d3;
+  --horizon: #fff0cf;
+  --sun: #fff7df;
+  --cloud: #fff2ef;
+  --shadow: #66507e;
+  --shade: #594775;
+  --stone: #aa7096;
+  --glow: #ffaeab;
+  --snow: #fff3f0;
+  --ice: #efc7e0;
+  --haze: #df94ab;
+  --far: #bb839f;
+  --near: #94688d;
+  --forest: #795c80;
+  --ridge: #705577;
+  --valley: #422e56;
+}
+.ui-spring.dark .fuji {
+  --sky: #382342;
+  --dawn: #aa638f;
+  --horizon: #ffadbc;
+  --sun: #ffe4c7;
+  --shade: #422d57;
+  --snow: #ffdbeb;
+  --ice: #c58fbe;
+  --haze: #a35b85;
+  --far: #804b74;
+  --near: #603b60;
+  --forest: #492e53;
+  --ridge: #43294d;
+  --valley: #1b1027;
+}
+
+/* Jade foothills and a sunlit turquoise sky. */
+html.ui-summer {
+  --color-accent: #63e3c2;
+}
+html.ui-summer:not(.dark) {
+  --color-accent: #006952;
+}
+.ui-summer .fuji {
+  --sky: #308ac1;
+  --dawn: #76dddf;
+  --horizon: #fff0b0;
+  --sun: #fffbd4;
+  --cloud: #fffde1;
+  --birds: #103b51;
+  --shadow: #246283;
+  --shade: #1a5573;
+  --stone: #429599;
+  --glow: #e8c477;
+  --snow: #fff9db;
+  --ice: #b6e4de;
+  --haze: #7abaa4;
+  --far: #42998a;
+  --near: #287e75;
+  --forest: #216763;
+  --ridge: #1e605d;
+  --valley: #103948;
+}
+.ui-summer.dark .fuji {
+  --sky: #102949;
+  --dawn: #268999;
+  --horizon: #ffc980;
+  --sun: #ffe5a0;
+  --shade: #123954;
+  --ice: #73bbca;
+  --haze: #54848b;
+  --far: #286373;
+  --near: #174e59;
+  --forest: #103e47;
+  --ridge: #10383f;
+  --valley: #071824;
+}
+
+/* Copper ridges in the last light. */
+html.ui-autumn {
+  --color-accent: #ffb478;
+}
+html.ui-autumn:not(.dark) {
+  --color-accent: #a43e0a;
+}
+.ui-autumn .fuji {
+  --sky: #b57269;
+  --dawn: #ffae63;
+  --horizon: #ffe59f;
+  --sun: #fff3bc;
+  --cloud: #ffedc9;
+  --birds: #472635;
+  --shadow: #734051;
+  --shade: #653747;
+  --stone: #b35c43;
+  --glow: #ffad45;
+  --snow: #ffedbf;
+  --ice: #f2af83;
+  --haze: #da804d;
+  --far: #bd5b37;
+  --near: #994533;
+  --forest: #75383a;
+  --ridge: #693439;
+  --valley: #382538;
+}
+.ui-autumn.dark .fuji {
+  --sky: #342238;
+  --dawn: #aa4c3b;
+  --horizon: #ff9a42;
+  --sun: #ffdd89;
+  --shade: #482539;
+  --ice: #ec9262;
+  --haze: #a24a35;
+  --far: #843738;
+  --near: #652e34;
+  --forest: #502732;
+  --ridge: #462330;
+  --valley: #1b111e;
+}
+
+/* Glacier blue and pale moonlight. */
+html.ui-winter {
+  --color-accent: #93d6ff;
+}
+html.ui-winter:not(.dark) {
+  --color-accent: #125c9b;
+}
+.ui-winter .fuji {
+  --sky: #709ac7;
+  --dawn: #b4dfed;
+  --horizon: #f5f5ff;
+  --sun: #ffffff;
+  --cloud: #e6f8ff;
+  --birds: #21365a;
+  --shadow: #345382;
+  --shade: #294b75;
+  --stone: #648cbb;
+  --glow: #c9d6f5;
+  --snow: #ffffff;
+  --ice: #b6dbf4;
+  --haze: #9ab6d3;
+  --far: #749ac3;
+  --near: #567da6;
+  --forest: #406589;
+  --ridge: #395c82;
+  --valley: #1e3455;
+}
+.ui-winter.dark .fuji {
+  --sky: #101935;
+  --dawn: #365b91;
+  --horizon: #85d9ed;
+  --sun: #d3faff;
+  --shade: #162e55;
+  --stone: #355789;
+  --glow: #74bfdf;
+  --snow: #d9f4ff;
+  --ice: #729fd3;
+  --haze: #4775a4;
+  --far: #315589;
+  --near: #233f6b;
+  --forest: #1a3155;
+  --ridge: #182d4e;
+  --valley: #080f24;
+}

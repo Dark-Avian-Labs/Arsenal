@@ -45,7 +45,7 @@
     root.classList.remove('dark');
     if (theme === 'dark') root.classList.add('dark');
 
-    var uiStyles = ['ink', 'acrylic'];
+    var uiStyles = ['ink', 'spring', 'summer', 'autumn', 'winter', 'acrylic'];
     var legacyUi = {
       plate: 'ink',
       folio: 'ink',
