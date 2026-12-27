@@ -1,4 +1,9 @@
-import { ChunkErrorBoundary, DalAppNav, StaleClientUpdateBanner } from '@dark-avian-labs/ui';
+import {
+  ChunkErrorBoundary,
+  DalAppNav,
+  SelectDropdown,
+  StaleClientUpdateBanner,
+} from '@dark-avian-labs/ui';
 import { useAuth } from '@dark-avian-labs/ui';
 import worFavicon from '@dark-avian-labs/wor-assets/favicon.png';
 import { useEffect, Suspense, type ReactNode, useState } from 'react';
@@ -11,6 +16,13 @@ import epic7Favicon from '../../assets/games/epic7/favicon.svg';
 import warframeFavicon from '../../assets/games/warframe/favicon.svg';
 import { rememberLastGamePath } from '../../features/auth/authRedirect';
 import { LazySuspenseFallback } from '../ui/LazySuspenseFallback';
+
+const games = [
+  { value: APP_PATHS.warframe, label: 'Warframe' },
+  { value: APP_PATHS.epic7, label: 'Epic Seven' },
+  { value: APP_PATHS.wor, label: 'Watcher of Realms' },
+];
+
 export type LayoutOutletContext = {
   setHeaderCenter: (node: ReactNode | null) => void;
   setHeaderActions: (node: ReactNode | null) => void;
@@ -34,8 +46,8 @@ export function Layout() {
     : isEpic7Route
       ? APP_PATHS.epic7Admin
       : APP_PATHS.admin;
-  const game = [APP_PATHS.warframe, APP_PATHS.epic7, APP_PATHS.wor].find(
-    (path) => location.pathname === path || location.pathname === `${path}/`,
+  const game = games.find(
+    ({ value: path }) => location.pathname === path || location.pathname === `${path}/`,
   );
   useEffect(() => {
     rememberLastGamePath(location.pathname);
@@ -79,15 +91,16 @@ export function Layout() {
               <span title={t('layout.clientVersion', { version: APP_VERSION })}>
                 {APP_DISPLAY_NAME}
               </span>
-              <select
-                aria-label={t('collection.game')}
-                value={game}
-                onChange={(event) => navigate(event.target.value)}
-              >
-                <option value={APP_PATHS.warframe}>Warframe</option>
-                <option value={APP_PATHS.epic7}>Epic Seven</option>
-                <option value={APP_PATHS.wor}>Watcher of Realms</option>
-              </select>
+              <SelectDropdown
+                id="codex-game"
+                triggerClassName="game-trigger"
+                buttonAriaLabel={`${t('collection.game')}, ${game.label}`}
+                value={game.value}
+                options={games}
+                placement="floating"
+                preserveOrder
+                onChange={(path) => navigate(path)}
+              />
             </div>
           ) : (
             <div className="flex items-baseline gap-2">

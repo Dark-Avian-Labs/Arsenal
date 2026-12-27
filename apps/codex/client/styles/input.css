@@ -14,6 +14,17 @@
   --header-offset: 160px;
 }
 
+/* Override the shared dropdown's utility colors and compact menu type only here. */
+.game-trigger > span {
+  color: inherit;
+}
+.game-trigger .truncate {
+  overflow: visible;
+}
+#codex-game-listbox .select-dropdown-item {
+  font-size: 15px;
+}
+
 @layer components {
   .app-subheader:has(.app-subheader-inner:empty) {
     display: none;
@@ -32,23 +43,27 @@
     display: grid;
     justify-items: start;
   }
-  .game-switch select {
-    field-sizing: content;
-    padding-right: 8px;
-    max-width: 100%;
-    margin-left: -4px;
-    background: transparent;
+  .game-trigger {
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
     text-shadow: inherit;
     font-size: clamp(24px, 2.4vw, 36px);
     font-weight: 650;
-    line-height: 1.15;
+    line-height: 1.2;
     letter-spacing: -0.04em;
     cursor: pointer;
   }
-  .game-switch option {
-    background: var(--color-surface-modal);
-    color: var(--color-foreground);
-    font-size: 16px;
+  .game-trigger svg {
+    width: 0.95em;
+    height: 0.95em;
+    font-size: inherit !important;
+  }
+  #codex-game-listbox {
+    min-width: min(220px, 100vw - 48px);
+  }
+  #codex-game-listbox .select-dropdown-item {
+    border-radius: var(--radius-ui-sm);
   }
   .app-subheader {
     flex: none;
