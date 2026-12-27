@@ -27,7 +27,7 @@ function memoryStorage(initial: Record<string, string> = {}): LocaleStorage & {
 }
 
 /** Minimal document/window so the real shared cookie writer can run in the node test environment. */
-function stubBrowser(protocol: 'http:' | 'https:') {
+function stubBrowser(protocol: 'http:' | 'https:', hostname = 'codex.darkavianlabs.com') {
   const writes: string[] = [];
   let cookie = '';
   vi.stubGlobal('document', {
@@ -39,7 +39,7 @@ function stubBrowser(protocol: 'http:' | 'https:') {
       cookie = value.split(';')[0] ?? '';
     },
   });
-  vi.stubGlobal('window', { location: { protocol } });
+  vi.stubGlobal('window', { location: { protocol, hostname } });
   return writes;
 }
 
@@ -136,5 +136,12 @@ describe('locale cookie', () => {
     expect(writes).toEqual([
       'dal.locale=de; Max-Age=31536000; Path=/; SameSite=Lax; Secure; Domain=.darkavianlabs.com',
     ]);
+  });
+
+  it('keeps the cookie host-only when the page is outside the shared domain', () => {
+    const writes = stubBrowser('http:', 'codex.localhost');
+    vi.stubEnv('VITE_SHARED_THEME_COOKIE_DOMAIN', '.preview.example');
+    writeSharedCookie('dal.theme.mode', 'dark');
+    expect(writes).toEqual(['dal.theme.mode=dark; Max-Age=31536000; Path=/; SameSite=Lax']);
   });
 });
