@@ -52,6 +52,17 @@ API writes from Playwright (`page.request`, `fetch` inside `page.evaluate`) need
 
 `dotenvx` is at `apps/arsenal/node_modules/.bin/dotenvx`; it is not on `PATH`. Outside `pnpm --filter arsenal dev`, load both `apps/arsenal/.env.config.development` and `apps/arsenal/.env.development` (the first holds the public config, the second the encrypted Clerk and test-user values), with `DOTENV_PRIVATE_KEY_DEVELOPMENT` set.
 
+## Remote dev preview
+
+To show Lutz the running dev host, start `pnpm --filter arsenal dev` and leave it running. Keep the default `HOST=127.0.0.1` and port 3106; do not rebind it or change the port. On Shockwave, Caddy proxies these tailnet-only HTTPS URLs to that port:
+
+- Codex: https://codex.darkavian.com
+- Armory: https://armory.darkavian.com
+- Outfitter: https://outfitter.darkavian.com
+- BudgetPlanner: https://budget.darkavian.com
+
+Give Lutz those URLs, not `*.localhost` ones. `ARSENAL_PREVIEW_DOMAIN` in `apps/arsenal/.env.config.development` makes the dev host accept them for Clerk sign-in, trust the proxy, and share the preference cookies across them. The dev host prints the preview URLs on start. Client edits rebuild `dist/client`, so reload the page to see them. Only one dev host can hold port 3106, and the Arsenal Playwright smoke test uses the same port. A 502 means no dev host is running.
+
 ## What's worth testing
 
 - Route and auth tests use `@dark-avian-labs/server-kit/testing`: `withTestAuth`, `stubClerkTestEnv`, and `memorySqliteApp`, with real in-memory or temp SQLite and real Express routing. Do not hand-roll Clerk mocks.

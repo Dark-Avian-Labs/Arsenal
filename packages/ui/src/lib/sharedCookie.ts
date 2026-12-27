@@ -6,8 +6,16 @@
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
 /** Cookie domain shared by all apps, e.g. ".darkavianlabs.com" in production; empty = host-only. */
-function sharedCookieDomain(): string {
-  return ((import.meta.env.VITE_SHARED_THEME_COOKIE_DOMAIN as string | undefined) ?? '').trim();
+function sharedCookieDomain(hostname: string): string {
+  const domain = (
+    (import.meta.env.VITE_SHARED_THEME_COOKIE_DOMAIN as string | undefined) ?? ''
+  ).trim();
+  if (!domain) return '';
+  // Browsers drop a cookie whose Domain does not cover the page, so fall back to host-only
+  // (e.g. the dev host opened on *.localhost while the preview domain is configured).
+  const bare = domain.replace(/^\./, '').toLowerCase();
+  const host = hostname.toLowerCase();
+  return host === bare || host.endsWith(`.${bare}`) ? domain : '';
 }
 
 /**
@@ -45,7 +53,7 @@ export function writeSharedCookie(name: string, value: string): void {
   try {
     const secure = window.location.protocol === 'https:' ? '; Secure' : '';
     const base = `${name}=${value}; Max-Age=${ONE_YEAR_SECONDS}; Path=/; SameSite=Lax${secure}`;
-    const domain = sharedCookieDomain();
+    const domain = sharedCookieDomain(window.location.hostname);
     document.cookie = domain ? `${base}; Domain=${domain}` : base;
   } catch {
     // Blocked cookies: the choice still applies for this page load and via localStorage.
