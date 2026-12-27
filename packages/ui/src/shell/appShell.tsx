@@ -1,5 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 
+import { FujiLandscape } from '../layout/FujiLandscape';
+
 export interface AppPaths {
   home: string;
   signIn: string;
@@ -26,7 +28,12 @@ export function AppShellProvider({
   value: AppShellConfig;
   children: ReactNode;
 }) {
-  return <AppShellContext.Provider value={value}>{children}</AppShellContext.Provider>;
+  return (
+    <AppShellContext.Provider value={value}>
+      <FujiLandscape />
+      {children}
+    </AppShellContext.Provider>
+  );
 }
 
 export function useAppShell(): AppShellConfig {
