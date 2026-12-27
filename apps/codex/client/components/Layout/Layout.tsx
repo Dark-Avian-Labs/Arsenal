@@ -1,21 +1,11 @@
-import { useUser } from '@clerk/react';
-import {
-  ChunkErrorBoundary,
-  DalAppNav,
-  MaterialSymbol,
-  StaleClientUpdateBanner,
-  UserMenu,
-  isSentinelAdmin,
-  useTheme,
-} from '@dark-avian-labs/ui';
+import { ChunkErrorBoundary, DalAppNav, StaleClientUpdateBanner } from '@dark-avian-labs/ui';
 import { useAuth } from '@dark-avian-labs/ui';
-import feathers from '@dark-avian-labs/ui/feathers.svg';
 import worFavicon from '@dark-avian-labs/wor-assets/favicon.png';
 import { useEffect, Suspense, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useLocation } from 'react-router';
 
-import { APP_DISPLAY_NAME, APP_ID, APP_VERSION } from '../../app/config';
+import { APP_DISPLAY_NAME, APP_VERSION } from '../../app/config';
 import { APP_PATHS } from '../../app/paths';
 import epic7Favicon from '../../assets/games/epic7/favicon.svg';
 import warframeFavicon from '../../assets/games/warframe/favicon.svg';
@@ -30,11 +20,8 @@ export type LayoutOutletContext = {
 
 export function Layout() {
   const { t } = useTranslation();
-  const { mode, toggleMode } = useTheme();
   const location = useLocation();
   const { auth, refresh } = useAuth();
-  const { isLoaded: clerkUserLoaded, user: clerkUser } = useUser();
-  const showSentinel = clerkUserLoaded && isSentinelAdmin(clerkUser?.publicMetadata);
   const [headerCenter, setHeaderCenter] = useState<ReactNode | null>(null);
   const [headerActions, setHeaderActions] = useState<ReactNode | null>(null);
   const [subheaderTarget, setSubheaderTarget] = useState<HTMLDivElement | null>(null);
@@ -90,12 +77,11 @@ export function Layout() {
       <a href="#main-content" className="skip-link">
         {t('layout.skipToContent')}
       </a>
-      <DalAppNav currentAppId={APP_ID} showSentinel={showSentinel} />
-      <header className="relative z-30 min-h-14 shrink-0 px-6">
-        <div className="mx-auto grid min-h-14 w-full max-w-[2000px] grid-cols-[1fr_auto_1fr] items-center gap-4">
+      <DalAppNav adminPath={adminPath} menuId="codex-user-menu" />
+      <header className="arsenal-masthead relative z-30 min-h-14 shrink-0 px-6">
+        <div className="arsenal-tools mx-auto min-h-14 w-full max-w-[2000px] grid-cols-[1fr_auto_1fr] items-center">
           <div className="flex w-fit max-w-full min-w-0 items-baseline gap-2 justify-self-start">
             <Link to={APP_PATHS.selector} className="brand-lockup w-fit">
-              <img src={feathers} alt={t('layout.brandAlt')} className="brand-lockup__icon" />
               <span className="brand-lockup__title">{baseTitle}</span>
               {brandTitle.length > 0 ? (
                 <span className="brand-lockup__title brand-lockup__title_small">{brandTitle}</span>
@@ -111,24 +97,7 @@ export function Layout() {
 
           <div className="justify-self-center">{headerCenter}</div>
 
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            {headerActions}
-            <button
-              type="button"
-              className="icon-toggle-btn"
-              onClick={toggleMode}
-              aria-label={mode === 'dark' ? t('layout.switchToLight') : t('layout.switchToDark')}
-              title={mode === 'dark' ? t('layout.switchToLight') : t('layout.switchToDark')}
-            >
-              {mode === 'dark' ? (
-                <MaterialSymbol name="light_mode" filled />
-              ) : (
-                <MaterialSymbol name="dark_mode" filled />
-              )}
-            </button>
-
-            <UserMenu adminPath={adminPath} menuId="codex-user-menu" />
-          </div>
+          <div className="flex flex-wrap items-center justify-end gap-3">{headerActions}</div>
         </div>
       </header>
 

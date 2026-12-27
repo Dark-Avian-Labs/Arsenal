@@ -1,20 +1,14 @@
-import { useUser } from '@clerk/react';
 import { Suspense, type ReactNode } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 
-import feathers from '../assets/feathers.svg';
 import { ChunkErrorBoundary } from '../components/ChunkErrorBoundary';
 import { Bone, PageSkeleton } from '../components/PageSkeleton';
 import { useUiTranslation } from '../i18n/instance';
 import type { Locale } from '../i18n/locale';
-import { MaterialSymbol } from '../icons';
-import { isSentinelAdmin } from '../lib/dalAppNav';
 import { useAppShell } from '../shell/appShell';
-import { useTheme } from '../theme/ThemeContext';
 import { DalAppNav } from './DalAppNav';
 import { SearchBar } from './SearchBar';
 import { StaleClientUpdateBanner } from './StaleClientUpdateBanner';
-import { UserMenu } from './UserMenu';
 
 export interface LayoutProps {
   navItems?: ReactNode;
@@ -34,16 +28,6 @@ export interface LayoutProps {
   suspenseFallback?: ReactNode;
 }
 
-function ClerkDalAppNav({ currentAppId }: { currentAppId: string }) {
-  const { isLoaded, user } = useUser();
-  return (
-    <DalAppNav
-      currentAppId={currentAppId}
-      showSentinel={isLoaded && isSentinelAdmin(user?.publicMetadata)}
-    />
-  );
-}
-
 export function Layout({
   navItems,
   headerSlot,
@@ -59,8 +43,7 @@ export function Layout({
 }: LayoutProps = {}) {
   const { t } = useUiTranslation();
   const location = useLocation();
-  const { appName, appId, version, clerkEnabled, paths } = useAppShell();
-  const { mode, toggleMode } = useTheme();
+  const { appName, version, paths } = useAppShell();
   const frame = width === 'narrow' ? 'max-w-3xl' : 'max-w-[2000px]';
 
   return (
@@ -68,10 +51,16 @@ export function Layout({
       <a href="#main-content" className="skip-link">
         {t('layout.skipToContent')}
       </a>
-      {clerkEnabled ? <ClerkDalAppNav currentAppId={appId} /> : <DalAppNav currentAppId={appId} />}
-      <header className="relative z-30 min-h-14 px-6">
+      <DalAppNav
+        adminPath={adminPath}
+        showLocaleSwitcher={showLocaleSwitcher}
+        onLocaleChange={onLocaleChange}
+        extraSettings={userMenuExtraSettings}
+        menuId="appbase-user-menu"
+      />
+      <header className="arsenal-masthead relative z-30 min-h-14 px-6">
         <div
-          className={`mx-auto grid min-h-14 w-full ${frame} grid-cols-[1fr_auto_1fr] items-center gap-4`}
+          className={`arsenal-tools mx-auto min-h-14 w-full ${frame} grid-cols-[1fr_auto_1fr] items-center`}
         >
           <div className="flex w-fit max-w-full min-w-0 items-baseline gap-2 justify-self-start">
             <Link
@@ -93,7 +82,6 @@ export function Layout({
                 window.location.reload();
               }}
             >
-              <img src={feathers} alt={t('layout.brandAlt')} className="brand-lockup__icon" />
               <span className="brand-lockup__title">{appName}</span>
             </Link>
             <span
@@ -107,29 +95,6 @@ export function Layout({
 
           <div className="justify-self-center">
             {headerSlot ?? (showSearch ? <SearchBar /> : null)}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <button
-              type="button"
-              className="icon-toggle-btn"
-              onClick={toggleMode}
-              aria-label={mode === 'dark' ? t('layout.switchToLight') : t('layout.switchToDark')}
-              title={mode === 'dark' ? t('layout.switchToLight') : t('layout.switchToDark')}
-            >
-              {mode === 'dark' ? (
-                <MaterialSymbol name="light_mode" filled />
-              ) : (
-                <MaterialSymbol name="dark_mode" filled />
-              )}
-            </button>
-            <UserMenu
-              adminPath={adminPath}
-              showLocaleSwitcher={showLocaleSwitcher}
-              onLocaleChange={onLocaleChange}
-              extraSettings={userMenuExtraSettings}
-              menuId="appbase-user-menu"
-            />
           </div>
         </div>
       </header>

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 240" preserveAspectRatio="none">
+<defs>
+<linearGradient id="peak" x2=".85" y2=".3">
+<stop stop-color="#403e78"/>
+<stop offset=".7" stop-color="#766195"/>
+<stop offset="1" stop-color="#d78691"/>
+</linearGradient>
+<path id="pine" d="M0 0l-4 14 2-1-6 10 5-2-8 12 6-2-8 12 12-3v6h2v-6l12 3-9-13 7 3-7-12 5 2-7-11 3 2Z"/>
+</defs>
+<circle cx="776" cy="87" r="44" fill="#ffdbad"/>
+<g fill="#ffdeca" opacity=".53">
+<path d="M688 77l106-2 14-4 25 1 4-2 99 6zM714 83l117-2 18 2zM405 102l120-7 12 2 43-1 48 5zM832 103l78-5 38 1 52-5v7z"/>
+</g>
+<path fill="#ad7693" d="M0 144L350 94 390 99 430 84 497 124 570 111 754 137 794 116 806 118 864 91 913 110 979 72 1000 80V180H0Z"/>
+<path fill="url(#peak)" d="M301 159L510 104 560 86 613 54 630 41 638 42 649 40 660 44 693 69 726 91 793 120 921 154Z"/>
+<path fill="#373a71" d="M301 159L510 104 560 86 613 54 630 41 643 43 622 72 636 66 604 103 648 82 623 108 713 142Z"/>
+<path fill="#ffe1ce" d="M563 85L613 54 630 41 638 42 649 40 660 44 693 69 726 91 680 69 687 78 660 57 672 79 651 54 645 65 640 53 615 77 626 57 602 72 611 62Z"/>
+<path fill="#c1b5d7" d="M630 41l10 2-14 14-24 15 9-10-48 23 50-31zM638 51l-23 26 11-20Z"/>
+<path fill="#605883" d="M0 121L302 88 391 105 462 126 554 110 617 129 684 117 765 134 813 124 900 106 1000 80V180H0Z"/>
+<path fill="#39385f" d="M0 100L361 83 481 129 520 126 632 153 739 145 816 134 905 91 924 95 1000 55V180H0Z"/>
+<g fill="#222540">
+<g id="forest">
+<use href="#pine" transform="scale(.6)"/>
+<use href="#pine" transform="translate(7 10) scale(.4)"/>
+<use href="#pine" transform="translate(13 -6) scale(.75)"/>
+<use href="#pine" transform="translate(22 3) scale(.55)"/>
+<use href="#pine" transform="translate(30 12) scale(.35)"/>
+</g>
+<use href="#forest" transform="translate(349 76) rotate(14)"/>
+<use href="#forest" transform="translate(385 87) rotate(15) scale(.92)"/>
+<use href="#forest" transform="translate(415 99) rotate(14) scale(.78)"/>
+<use href="#forest" transform="translate(444 108) rotate(18) scale(.72)"/>
+<use href="#forest" transform="translate(472 121) rotate(21) scale(.62)"/>
+<use href="#forest" transform="translate(864 106) rotate(-13) scale(.75)"/>
+<use href="#forest" transform="translate(897 91) rotate(-13)"/>
+<use href="#forest" transform="translate(934 77) rotate(-13) scale(1.2)"/>
+<use href="#forest" transform="translate(977 61) rotate(-13) scale(1.5)"/>
+</g>
+<path fill="#222540" d="M0 79L330 98 447 124 510 149 652 167 737 159 849 125 1000 88V330H0Z"/>
+<g fill="#292540">
+<path id="bird" d="M0 0q8 1 12 6 4-6 15-7-10 4-14 11Q9 5 0 0" transform="translate(462 48) rotate(-12)"/>
+<path d="M508 37q7 1 9 4 5-4 11-3-7 2-11 7zM490 68q5-1 9 2 2-5 9-6-6 3-8 10z"/>
+</g>
+</svg>

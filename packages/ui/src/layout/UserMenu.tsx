@@ -1,5 +1,6 @@
-import { useClerk } from '@clerk/react';
+import { useClerk, useUser } from '@clerk/react';
 import { useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 import { useAuth } from '../auth/AuthContext';
 import { buildClerkProfileAppearance } from '../clerk/index';
@@ -7,7 +8,13 @@ import { Menu } from '../components/Menu';
 import { useRovingMenu } from '../components/useRovingMenu';
 import { useUiTranslation } from '../i18n/instance';
 import type { Locale } from '../i18n/locale';
-import { MaterialSymbol } from '../icons';
+import { isIconName, MaterialSymbol } from '../icons';
+import {
+  dalAppNavEntries,
+  hiddenAppIds,
+  isSentinelAdmin,
+  visibleDalAppNavApps,
+} from '../lib/dalAppNav';
 import { useAppShell } from '../shell/appShell';
 import { useTheme } from '../theme/ThemeContext';
 import { UserMenuContent } from './UserMenuContent';
@@ -29,12 +36,19 @@ export interface UserMenuProps {
 
 function ClerkUserMenuContent({
   onClose,
+  mountApps,
+  mountIcon,
   ...props
-}: Omit<UserMenuProps, 'menuId'> & { onClose: () => void }) {
+}: Omit<UserMenuProps, 'menuId'> & {
+  onClose: () => void;
+  mountApps: (el: HTMLDivElement | null) => void;
+  mountIcon: (el: HTMLDivElement | null) => void;
+}) {
   const { paths, legalPageUrl } = useAppShell();
   const { mode } = useTheme();
   const { auth } = useAuth();
   const clerk = useClerk();
+  const { t } = useUiTranslation();
   return (
     <UserMenuContent
       authEnabled
@@ -44,7 +58,21 @@ function ClerkUserMenuContent({
       signInPath={props.signInPath ?? paths.signIn}
       legalHref={legalPageUrl}
       onClose={onClose}
-      onOpenProfile={() => clerk.openUserProfile({ appearance: buildClerkProfileAppearance(mode) })}
+      onOpenProfile={() =>
+        clerk.openUserProfile({
+          appearance: buildClerkProfileAppearance(mode),
+          customPages: [
+            {
+              label: t('appNav.profile'),
+              url: 'arsenal',
+              mount: mountApps,
+              unmount: () => mountApps(null),
+              mountIcon,
+              unmountIcon: () => mountIcon(null),
+            },
+          ],
+        })
+      }
       onSignOut={() => void clerk.signOut({ redirectUrl: paths.home })}
       showLocaleSwitcher={props.showLocaleSwitcher}
       onLocaleChange={props.onLocaleChange}
@@ -60,6 +88,9 @@ function ClerkUserMenuContent({
 export function UserMenu({ menuId = 'appbase-user-menu', ...props }: UserMenuProps) {
   const { t } = useUiTranslation();
   const { clerkEnabled, legalPageUrl, paths } = useAppShell();
+  // The menu closes before Clerk mounts the custom page.
+  const [page, mountApps] = useState<HTMLDivElement | null>(null);
+  const [icon, mountIcon] = useState<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
   const { menuRef, triggerRef, onMenuKeyDown } = useRovingMenu(open, setOpen);
   const close = () => setOpen(false);
@@ -84,11 +115,18 @@ export function UserMenu({ menuId = 'appbase-user-menu', ...props }: UserMenuPro
       >
         <MaterialSymbol name="person" filled />
       </button>
+      {page && createPortal(<AppVisibility />, page)}
+      {icon && createPortal(<MaterialSymbol name="stacks" />, icon)}
       {open ? (
         <Menu>
           <div id={menuId} role="menu" aria-orientation="vertical" onKeyDown={onMenuKeyDown}>
             {clerkEnabled ? (
-              <ClerkUserMenuContent {...props} onClose={close} />
+              <ClerkUserMenuContent
+                mountApps={mountApps}
+                mountIcon={mountIcon}
+                {...props}
+                onClose={close}
+              />
             ) : (
               <UserMenuContent
                 authEnabled={false}
@@ -108,5 +146,69 @@ export function UserMenu({ menuId = 'appbase-user-menu', ...props }: UserMenuPro
         </Menu>
       ) : null}
     </div>
+  );
+}
+
+function AppVisibility() {
+  const { user } = useUser();
+  const { t } = useUiTranslation();
+  const [pending, setPending] = useState<string[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  if (!user) return null;
+  const apps = visibleDalAppNavApps(dalAppNavEntries(), isSentinelAdmin(user.publicMetadata));
+  const hidden = pending ?? hiddenAppIds(user.unsafeMetadata);
+  async function save(hiddenApps: string[]) {
+    if (!user || pending) return;
+    setPending(hiddenApps);
+    setFailed(false);
+    try {
+      await user.updateMetadata({ unsafeMetadata: { arsenal: { hiddenApps } } });
+    } catch {
+      setFailed(true);
+    } finally {
+      setPending(null);
+    }
+  }
+  return (
+    <fieldset
+      disabled={pending !== null}
+      aria-busy={pending !== null}
+      className="text-foreground w-full"
+    >
+      <legend className="text-xl font-semibold">{t('appNav.profile')}</legend>
+      <p className="text-muted my-3 text-sm">{t('appNav.help')}</p>
+      {apps.map((app) => (
+        <label
+          key={app.id}
+          className="border-glass-divider flex cursor-pointer items-center gap-3 border-b py-3 text-sm"
+        >
+          {isIconName(app.icon) && <MaterialSymbol name={app.icon} />}
+          {app.name}
+          <input
+            type="checkbox"
+            className="accent-accent ml-auto size-5"
+            checked={!hidden.includes(app.id)}
+            onChange={(event) =>
+              void save(
+                event.target.checked ? hidden.filter((id) => id !== app.id) : [...hidden, app.id],
+              )
+            }
+          />
+        </label>
+      ))}
+      <button
+        className="btn btn-secondary mt-4"
+        type="button"
+        disabled={!hidden.length}
+        onClick={() => void save([])}
+      >
+        {t('appNav.all')}
+      </button>
+      {failed && (
+        <p role="alert" className="text-danger mt-3">
+          {t('appNav.error')}
+        </p>
+      )}
+    </fieldset>
   );
 }

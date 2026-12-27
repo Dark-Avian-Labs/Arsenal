@@ -1,21 +1,11 @@
-import { useUser } from '@clerk/react';
-import {
-  DalAppNav,
-  MaterialSymbol,
-  Modal,
-  StaleClientUpdateBanner,
-  UserMenu,
-  isSentinelAdmin,
-  useTheme,
-} from '@dark-avian-labs/ui';
+import { DalAppNav, MaterialSymbol, Modal, StaleClientUpdateBanner } from '@dark-avian-labs/ui';
 import { useAuth } from '@dark-avian-labs/ui';
 import { API_UNAUTHORIZED_EVENT } from '@dark-avian-labs/ui';
-import feathers from '@dark-avian-labs/ui/feathers.svg';
 import { lazy, Suspense, useState, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
 
-import { APP_DISPLAY_NAME, APP_ID, APP_VERSION } from '../../app/config';
+import { APP_DISPLAY_NAME, APP_VERSION } from '../../app/config';
 import { APP_PATHS, buildNewPath } from '../../app/paths';
 import { ChunkErrorBoundary, RouteFallback } from '../../app/routes';
 import { useCompare } from '../../context/CompareContext';
@@ -64,10 +54,7 @@ export function Layout() {
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
   const navigate = useNavigate();
   const { snapshots } = useCompare();
-  const { mode, toggleMode } = useTheme();
   const { auth, refresh } = useAuth();
-  const { isLoaded: clerkUserLoaded, user: clerkUser } = useUser();
-  const showSentinel = clerkUserLoaded && isSentinelAdmin(clerkUser?.publicMetadata);
   const compareBarVisible = snapshots.length > 0;
   const isLoggedIn = auth.status === 'authenticated';
   const compactModBuilderUi =
@@ -140,9 +127,14 @@ export function Layout() {
       <a href="#main-content" className="skip-link">
         {t('layout.skipToContent')}
       </a>
-      <DalAppNav currentAppId={APP_ID} showSentinel={showSentinel} />
-      <header className="relative z-30 min-h-14 px-6">
-        <div className="mx-auto grid min-h-14 w-full max-w-[2000px] grid-cols-[1fr_auto_1fr] items-center gap-4">
+      <DalAppNav
+        adminPath={APP_PATHS.admin}
+        extraSettings={<AtragraphModsToggle />}
+        menuId="armory-user-menu"
+        signInPath={signInPath}
+      />
+      <header className="arsenal-masthead relative z-30 min-h-14 px-6">
+        <div className="arsenal-tools mx-auto min-h-14 w-full max-w-[2000px] grid-cols-[auto_1fr_auto] items-center">
           <div className="flex w-fit max-w-full min-w-0 items-baseline gap-2 justify-self-start">
             <Link
               to={APP_PATHS.home}
@@ -162,7 +154,6 @@ export function Layout() {
                 window.location.reload();
               }}
             >
-              <img src={feathers} alt={t('layout.brandAlt')} className="brand-lockup__icon" />
               <span className="brand-lockup__title">{APP_DISPLAY_NAME}</span>
             </Link>
             <span
@@ -175,8 +166,8 @@ export function Layout() {
 
           <div className="justify-self-center">{isLoggedIn ? <SearchBar /> : null}</div>
 
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <nav className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-3 max-lg:w-full max-lg:justify-start max-lg:gap-2">
+            <nav className="contents">
               <NavLink
                 to={APP_PATHS.buildsExplore}
                 end
@@ -210,27 +201,6 @@ export function Layout() {
               <MaterialSymbol name="note_stack_add" style={{ fontSize: 20 }} />
               {t('nav.addBuild')}
             </button>
-
-            <button
-              type="button"
-              className="icon-toggle-btn"
-              onClick={toggleMode}
-              aria-label={`Switch to ${mode === 'dark' ? 'light' : 'dark'} mode`}
-              title={`Switch to ${mode === 'dark' ? 'light' : 'dark'} mode`}
-            >
-              {mode === 'dark' ? (
-                <MaterialSymbol name="light_mode" filled />
-              ) : (
-                <MaterialSymbol name="dark_mode" filled />
-              )}
-            </button>
-
-            <UserMenu
-              adminPath={APP_PATHS.admin}
-              extraSettings={<AtragraphModsToggle />}
-              menuId="armory-user-menu"
-              signInPath={signInPath}
-            />
           </div>
         </div>
       </header>

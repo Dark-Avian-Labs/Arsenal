@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { appIdsMatch, dalAppHref, dalAppNavEntries, isSentinelAdmin, visibleDalAppNavApps } from './dalAppNav.js';
+import {
+  appIdsMatch,
+  dalAppHref,
+  dalAppNavEntries,
+  hiddenAppIds,
+  isSentinelAdmin,
+  visibleDalAppNavApps,
+} from './dalAppNav.js';
 
 describe('dalAppHref', () => {
   it('swaps the subdomain and keeps the port on a local host', () => {
@@ -53,5 +60,17 @@ describe('visibleDalAppNavApps', () => {
       'budget-planner',
     ]);
     expect(visibleDalAppNavApps(apps, true)).toHaveLength(5);
+  });
+
+  it('only hides known apps and keeps Sentinel access independent of preferences', () => {
+    const hidden = hiddenAppIds({ arsenal: { hiddenApps: ['armory', 'unknown', 1, 'armory'] } });
+    expect(hidden).toEqual(['armory']);
+    expect(visibleDalAppNavApps(apps, false, hidden).map((app) => app.id)).toEqual([
+      'codex',
+      'outfitter',
+      'budget-planner',
+    ]);
+    expect(visibleDalAppNavApps(apps, true, ['sentinel'])).toEqual(visibleDalAppNavApps(apps, false));
+    expect(hiddenAppIds({ arsenal: { hiddenApps: 'codex' } })).toEqual([]);
   });
 });

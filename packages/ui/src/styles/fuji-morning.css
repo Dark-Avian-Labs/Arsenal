@@ -910,3 +910,32 @@ html.dark body::before {
     content: none;
   }
 }
+
+/* The summit sits behind the app title. The foreground fades into the existing contours. */
+@media screen {
+  body:has(.dal-app-nav)::after {
+    --sky: linear-gradient(#8399c3, #f8c7b2 32%, #ffe8b8 62%);
+    content: '';
+    position: fixed;
+    pointer-events: none;
+    inset: 44px 0 auto;
+    height: clamp(185px, 16vw, 270px);
+    background:
+      linear-gradient(90deg, #222540f5, #222540bb 25%, transparent 57%),
+      url('../assets/fuji.svg') 65% top / max(100%, 820px) 100% no-repeat,
+      var(--sky);
+    mask-image: linear-gradient(black 56%, transparent);
+  }
+  html.dark body:has(.dal-app-nav)::after {
+    --sky: linear-gradient(#343768, #a383b4 35%, #ffab92 62%);
+  }
+}
+@media screen and (max-width: 740px) {
+  body:has(.dal-app-nav nav)::after {
+    top: 96px;
+    background-position:
+      0 0,
+      57% top,
+      0 0;
+  }
+}
