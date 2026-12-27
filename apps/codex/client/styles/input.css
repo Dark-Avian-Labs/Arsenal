@@ -12,15 +12,9 @@
 
 :root {
   --header-offset: 160px;
-
-  --app-chrome-height: 120px;
 }
 
 @layer components {
-  .min-h-page-content {
-    min-height: calc(100vh - var(--app-chrome-height, 220px));
-  }
-
   .app-subheader:has(.app-subheader-inner:empty) {
     display: none;
   }

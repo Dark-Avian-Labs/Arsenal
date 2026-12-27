@@ -16,7 +16,7 @@ export function AccountRequiredPage({ returnTo }: AccountRequiredPageProps) {
   const signInPath = buildAuthPagePath(APP_PATHS.signIn, authRedirectUrl);
 
   return (
-    <div className="min-h-page-content mx-auto flex max-w-lg flex-col items-center justify-center px-6 py-12 text-center">
+    <div className="clerk-auth-page mx-auto max-w-lg px-6 text-center">
       <div className="glass-panel w-full p-8">
         <h1 className="text-foreground mb-3 text-2xl font-semibold tracking-tight">
           {t('landing.title')}

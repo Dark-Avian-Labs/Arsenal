@@ -1,5 +1,26 @@
-.clerk-auth-page {
-  min-height: calc(100vh - var(--app-chrome-height, 220px));
+#main-content:has(.clerk-auth-page) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: safe center;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.clerk-auth-shell .cl-card-inner {
+  padding: 0 !important;
+}
+
+.clerk-auth-shell .cl-main {
+  gap: 1rem !important;
+}
+
+@media (max-height: 800px) {
+  .clerk-auth-shell {
+    padding-block: 1rem;
+  }
+
+  .clerk-auth-shell .cl-main .cl-divider-row {
+    margin-block: 0;
+  }
 }
 
 .clerk-auth-shell {
