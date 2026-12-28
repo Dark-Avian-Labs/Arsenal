@@ -359,7 +359,7 @@ export function BuildOverview({
             className="btn btn-accent bg-glass"
             onClick={() => setParams({ tab: 'loadouts', create: '1' })}
           >
-            {t('loadouts.new')}
+            + {t('loadouts.new')}
           </button>
         )}
       </header>
