@@ -43,7 +43,7 @@ export function useModBuilderState(
   const [activeSlotIndex, setActiveSlotIndex] = useState<number | undefined>();
   const [loaded, setLoaded] = useState(false);
   const [equipmentLoadError, setEquipmentLoadError] = useState<string | null>(null);
-  const [isOwnBuild, setIsOwnBuild] = useState(true);
+  const [canEditBuild, setCanEditBuild] = useState(true);
   const [isBuildOwner, setIsBuildOwner] = useState(true);
   const [isFavorited, setIsFavorited] = useState(false);
   const [buildOwnerUserId, setBuildOwnerUserId] = useState<string | null>(null);
@@ -83,7 +83,7 @@ export function useModBuilderState(
     setBuildDescription('');
     setCurrentBuildId(buildId);
     setTargetEquipmentUniqueName(null);
-    setIsOwnBuild(true);
+    setCanEditBuild(true);
     setIsBuildOwner(true);
     setIsFavorited(false);
     setBuildOwnerUserId(null);
@@ -148,8 +148,8 @@ export function useModBuilderState(
     setLoaded,
     equipmentLoadError,
     setEquipmentLoadError,
-    isOwnBuild,
-    setIsOwnBuild,
+    canEditBuild,
+    setCanEditBuild,
     isBuildOwner,
     setIsBuildOwner,
     isFavorited,

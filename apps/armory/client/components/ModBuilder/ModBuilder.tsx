@@ -223,8 +223,8 @@ export function ModBuilder() {
     setLoaded,
     equipmentLoadError,
     setEquipmentLoadError,
-    isOwnBuild,
-    setIsOwnBuild,
+    canEditBuild,
+    setCanEditBuild,
     isBuildOwner,
     setIsBuildOwner,
     isFavorited,
@@ -511,7 +511,7 @@ export function ModBuilder() {
         build?: { visibility?: string; share_token?: string | null };
       };
       if (!alive) return;
-      setIsOwnBuild(body.can_edit === true);
+      setCanEditBuild(body.can_edit === true);
       setIsBuildOwner(body.is_owner === true);
       setIsFavorited(body.is_favorited === true);
       setBuildOwnerUserId(
@@ -565,7 +565,7 @@ export function ModBuilder() {
       setBuildDescription(typeof body.build.description === 'string' ? body.build.description : '');
       setTargetEquipmentUniqueName(body.build.equipment_unique_name);
       setCurrentBuildId(String(body.build.id));
-      setIsOwnBuild(body.can_edit === true);
+      setCanEditBuild(body.can_edit === true);
       setIsBuildOwner(body.is_owner === true);
       setIsFavorited(body.is_favorited === true);
       setBuildOwnerUserId(
@@ -612,7 +612,7 @@ export function ModBuilder() {
         setBuildDescription(typeof stored.description === 'string' ? stored.description : '');
         setTargetEquipmentUniqueName(stored.equipment_unique_name);
         setCurrentBuildId(stored.id);
-        setIsOwnBuild(true);
+        setCanEditBuild(true);
         setIsBuildOwner(true);
         setBuildOwnerUserId(null);
         setBuildOwnerUsername(null);
@@ -689,7 +689,8 @@ export function ModBuilder() {
 
     if (buildId && !loaded) {
       const targetUniqueName =
-        targetEquipmentUniqueName ?? (isOwnBuild ? getBuild(buildId)?.equipment_unique_name : null);
+        targetEquipmentUniqueName ??
+        (canEditBuild ? getBuild(buildId)?.equipment_unique_name : null);
       if (targetUniqueName) {
         const item = equipmentData.items.find((i) => i.unique_name === targetUniqueName);
         if (item) {
@@ -721,7 +722,7 @@ export function ModBuilder() {
     buildId,
     equipmentId,
     getBuild,
-    isOwnBuild,
+    canEditBuild,
     loaded,
     targetEquipmentUniqueName,
     resolveSpecialItem,
@@ -731,20 +732,20 @@ export function ModBuilder() {
 
   const slotsSyncedBuildIdRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!loaded || !buildId || !isOwnBuild) return;
+    if (!loaded || !buildId || !canEditBuild) return;
     if (slotsSyncedBuildIdRef.current === buildId) return;
     const stored = getBuild(buildId);
     if (stored?.slots?.length) {
       slotsSyncedBuildIdRef.current = buildId;
       setSlots(stored.slots);
     }
-  }, [loaded, buildId, getBuild, isOwnBuild]);
+  }, [loaded, buildId, getBuild, canEditBuild]);
 
   useEffect(() => {
     if (
       compactOverview ||
       readOnly ||
-      !isOwnBuild ||
+      !canEditBuild ||
       equipmentLoadError ||
       !loaded ||
       !selectedEquipment
@@ -763,7 +764,7 @@ export function ModBuilder() {
   }, [
     compactOverview,
     readOnly,
-    isOwnBuild,
+    canEditBuild,
     equipmentLoadError,
     loaded,
     selectedEquipment,
@@ -771,11 +772,11 @@ export function ModBuilder() {
   ]);
 
   useEffect(() => {
-    if (!buildId || !loaded || isOwnBuild || readOnly) return;
+    if (!buildId || !loaded || canEditBuild || readOnly) return;
     const next = new URLSearchParams(searchParams);
     next.set('view', '1');
     navigate(`${buildEditPath(buildId)}?${next.toString()}`, { replace: true });
-  }, [buildId, loaded, isOwnBuild, readOnly, navigate, searchParams]);
+  }, [buildId, loaded, canEditBuild, readOnly, navigate, searchParams]);
 
   const shouldBlockNavigation = useCallback<BlockerFunction>(
     ({ currentLocation, nextLocation }) => {
@@ -784,25 +785,25 @@ export function ModBuilder() {
         return false;
       }
       if (isArmoryAuthPath(nextLocation.pathname)) return false;
-      if (!isDirty || readOnly || !isOwnBuild || compactOverview) return false;
+      if (!isDirty || readOnly || !canEditBuild || compactOverview) return false;
       return (
         `${currentLocation.pathname}${currentLocation.search}` !==
         `${nextLocation.pathname}${nextLocation.search}`
       );
     },
-    [isDirty, readOnly, isOwnBuild, compactOverview],
+    [isDirty, readOnly, canEditBuild, compactOverview],
   );
 
   const navigationBlocker = useBlocker(shouldBlockNavigation);
 
   useEffect(() => {
-    if (!isDirty || readOnly || !isOwnBuild || compactOverview) return undefined;
+    if (!isDirty || readOnly || !canEditBuild || compactOverview) return undefined;
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [isDirty, readOnly, isOwnBuild, compactOverview]);
+  }, [isDirty, readOnly, canEditBuild, compactOverview]);
 
   const equippedMods = useMemo(
     () => hydratedSlots.filter((s) => s.mod).map((s) => s.mod!),
@@ -1483,8 +1484,7 @@ export function ModBuilder() {
     setDraftRivenSlot(null);
   }, []);
 
-  const [showSaveModal, setShowSaveModal] = useState(false);
-  const [saveMode, setSaveMode] = useState<'save' | 'copy' | 'save-as-copy'>('save');
+  const [saveMode, setSaveMode] = useState<'save' | 'copy' | 'save-as-copy' | null>(null);
   const [showShareModal, setShowShareModal] = useState(false);
   const [saveModalName, setSaveModalName] = useState('');
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -1562,7 +1562,7 @@ export function ModBuilder() {
   ]);
 
   useEffect(() => {
-    if (readOnly || compactOverview || !loaded || !selectedEquipment || !isOwnBuild) return;
+    if (readOnly || compactOverview || !loaded || !selectedEquipment || !canEditBuild) return;
     if (dirtyBaseline === null || draftHandledRouteRef.current !== routeKey) return;
     if (!isDirty) {
       if (draftWasDirtyRef.current) {
@@ -1604,7 +1604,7 @@ export function ModBuilder() {
     incarnonEnabled,
     incarnonSelections,
     isDirty,
-    isOwnBuild,
+    canEditBuild,
     loaded,
     orokinReactor,
     readOnly,
@@ -1621,21 +1621,13 @@ export function ModBuilder() {
     };
   }, []);
 
-  const openSaveModal = () => {
-    if (!selectedEquipment) return;
-    setSaveMode(isOwnBuild ? 'save' : 'copy');
-    setSaveModalName(buildName);
+  const openSaveModal = (mode: NonNullable<typeof saveMode>) => {
+    if (!selectedEquipment || (mode !== 'save' && !currentBuildId)) return;
+    setSaveMode(mode);
+    setSaveModalName(
+      mode === 'save-as-copy' ? `Copy of ${buildName.trim() || 'Build'}`.slice(0, 255) : buildName,
+    );
     setSaveError(null);
-    setShowSaveModal(true);
-  };
-
-  const openSaveAsCopy = () => {
-    if (!selectedEquipment || !currentBuildId) return;
-    setSaveMode('save-as-copy');
-    const prefixed = `Copy of ${buildName.trim() || 'Build'}`;
-    setSaveModalName(prefixed.length > 255 ? prefixed.slice(0, 255) : prefixed);
-    setSaveError(null);
-    setShowSaveModal(true);
   };
 
   const handleToggleFavorite = async () => {
@@ -1657,19 +1649,18 @@ export function ModBuilder() {
     'btn btn-danger flex h-9 w-9 shrink-0 items-center justify-center p-0';
 
   const confirmSave = async () => {
-    if (!selectedEquipment) return;
+    if (!selectedEquipment || !saveMode) return;
+    if (saveMode !== 'copy' && (readOnly || !canEditBuild)) return;
     setSaveError(null);
     try {
       const finalName = saveModalName.trim() || buildName;
-      setBuildName(finalName);
-      const savingAsCopy = saveMode === 'save-as-copy';
-
-      if (!savingAsCopy && !isOwnBuild && currentBuildId) {
+      if (saveMode === 'copy') {
+        if (!currentBuildId) return;
         const newId = await copyBuildFromId(currentBuildId, finalName, shareTokenQuery);
         clearBuilderDraft(routeKey);
         setCurrentBuildId(newId);
-        setIsOwnBuild(true);
-        setShowSaveModal(false);
+        setCanEditBuild(true);
+        setSaveMode(null);
         allowNavigationBypassRef.current = true;
         navigate(buildEditPath(newId), { replace: true });
         queueMicrotask(() => {
@@ -1684,7 +1675,7 @@ export function ModBuilder() {
       const warframeForSave = equipmentType === 'warframe' ? (selectedEquipment as Warframe) : null;
 
       const config: BuildConfig = {
-        id: savingAsCopy || !isOwnBuild ? undefined : currentBuildId,
+        id: saveMode === 'save' ? currentBuildId : undefined,
         name: finalName,
         equipment_type: equipmentType,
         equipment_unique_name: selectedEquipment.unique_name,
@@ -1709,12 +1700,13 @@ export function ModBuilder() {
         buildVisibility,
         buildDescription,
       );
+      setBuildName(finalName);
       setBuildVisibility(saved.visibility ?? 'private');
       setBuildShareToken(saved.share_token ?? null);
       setBuildDescription(typeof saved.description === 'string' ? saved.description : '');
       setCurrentBuildId(saved.id);
-      setIsOwnBuild(true);
-      setShowSaveModal(false);
+      setCanEditBuild(true);
+      setSaveMode(null);
       clearBuilderDraft(routeKey);
       draftWasDirtyRef.current = false;
 
@@ -1737,7 +1729,7 @@ export function ModBuilder() {
         }),
       );
 
-      if (savingAsCopy && saved.id) {
+      if (saveMode === 'save-as-copy' && saved.id) {
         allowNavigationBypassRef.current = true;
         navigate(buildEditPath(saved.id), { replace: true });
         queueMicrotask(() => {
@@ -2044,7 +2036,7 @@ export function ModBuilder() {
                 ) : (
                   <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
                     <span className="display-title text-foreground text-[2rem]">{buildName}</span>
-                    {!isOwnBuild && (
+                    {!canEditBuild && (
                       <span className="text-muted/70 text-xs">{t('builder.readOnlyShared')}</span>
                     )}
                   </div>
@@ -2067,14 +2059,14 @@ export function ModBuilder() {
                       <button
                         type="button"
                         className={readOnlyActionButtonClass}
-                        onClick={openSaveModal}
+                        onClick={() => openSaveModal('copy')}
                         title={t('builder.copyBuild')}
                         aria-label={t('builder.copyBuild')}
                       >
                         <MaterialSymbol name="content_copy" style={{ fontSize: 22 }} />
                       </button>
                     ) : null}
-                    {isOwnBuild ? (
+                    {canEditBuild ? (
                       <button
                         type="button"
                         className={
@@ -2123,19 +2115,23 @@ export function ModBuilder() {
                     </Show>
                   </>
                 ) : null}
-                {!readOnly && isOwnBuild ? (
+                {!readOnly && canEditBuild ? (
                   <>
                     <Show when="signed-in">
                       {currentBuildId ? (
                         <button
                           type="button"
                           className="btn btn-secondary"
-                          onClick={openSaveAsCopy}
+                          onClick={() => openSaveModal('save-as-copy')}
                         >
                           {t('builder.saveAsCopy')}
                         </button>
                       ) : null}
-                      <button type="button" className="btn btn-accent" onClick={openSaveModal}>
+                      <button
+                        type="button"
+                        className="btn btn-accent"
+                        onClick={() => openSaveModal('save')}
+                      >
                         {t('builder.saveBuild')}
                       </button>
                     </Show>
@@ -2216,15 +2212,15 @@ export function ModBuilder() {
               onFormaToggle={readOnly ? undefined : () => setFormaMode((p) => !p)}
               orokinReactor={orokinReactor}
               onOrokinReactorToggle={
-                !readOnly && isOwnBuild ? () => setOrokinReactor((p) => !p) : undefined
+                !readOnly && canEditBuild ? () => setOrokinReactor((p) => !p) : undefined
               }
               incarnonEnabled={incarnonEnabled}
               onIncarnonToggle={
-                !readOnly && isOwnBuild && hasIncarnon ? handleIncarnonToggle : undefined
+                !readOnly && canEditBuild && hasIncarnon ? handleIncarnonToggle : undefined
               }
               incarnonAvailable={hasIncarnon}
               buildVisibility={buildVisibility}
-              onBuildVisibilityChange={!readOnly && isOwnBuild ? setBuildVisibility : undefined}
+              onBuildVisibilityChange={!readOnly && canEditBuild ? setBuildVisibility : undefined}
               readOnly={readOnly}
             />
           </div>
@@ -2451,7 +2447,7 @@ export function ModBuilder() {
       ) : null}
 
       <BuildSaveModal
-        open={showSaveModal}
+        open={saveMode !== null}
         title={
           saveMode === 'save-as-copy'
             ? t('builder.saveAsCopy')
@@ -2470,7 +2466,7 @@ export function ModBuilder() {
         name={saveModalName}
         error={saveError}
         onNameChange={setSaveModalName}
-        onClose={() => setShowSaveModal(false)}
+        onClose={() => setSaveMode(null)}
         onConfirm={() => {
           void confirmSave();
         }}

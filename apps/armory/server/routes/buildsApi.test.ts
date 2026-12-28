@@ -121,6 +121,23 @@ describe('builds API routes', () => {
     expect(res.body.is_owner).toBe(false);
   });
 
+  it('copies an editable build into the admin’s private builds without changing the owner’s original', async () => {
+    const app = createTestApp();
+    const id = insertTestBuild(dbState.db!, { name: 'Original', visibility: 'public' });
+    auth.asAdmin('armory', 'user_admin');
+    const source = await request(app).get(`/api/builds/${id}`).expect(200);
+    expect(source.body).toMatchObject({ can_edit: true, is_owner: false });
+
+    const copy = await request(app).post(`/api/builds/${id}/copy`).send({ name: 'Original 2' }).expect(200);
+    expect(copy.body.id).not.toBe(id);
+    const saved = await request(app).get(`/api/builds/${copy.body.id}`).expect(200);
+    expect(saved.body).toMatchObject({ is_owner: true, build: { name: 'Original 2', visibility: 'private' } });
+
+    auth.signIn('user_owner');
+    const original = await request(app).get(`/api/builds/${id}`).expect(200);
+    expect(original.body).toMatchObject({ is_owner: true, build: source.body.build });
+  });
+
   it('allows reading public builds from non-owners', async () => {
     insertTestBuild(dbState.db!, { name: 'Public', visibility: 'public' });
     auth.signIn('user_other');
