@@ -629,7 +629,10 @@ html.ui-acrylic:not(.dark) {
     background: color-mix(in oklab, var(--color-accent) 85%, var(--color-foreground));
   }
   .arsenal-masthead .header-link {
-    background: var(--color-glass);
+    background: var(--color-surface-400);
+  }
+  .arsenal-masthead .header-link:hover {
+    background: var(--color-surface-300);
   }
   @media (max-width: 1000px) {
     .dal-app-nav nav a {

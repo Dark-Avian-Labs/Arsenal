@@ -153,7 +153,7 @@ export function LoadoutDetailPage() {
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
-          className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui-lg inline-flex h-9 w-9 items-center justify-center border text-lg transition-[color,background-color,border-color] duration-200"
+          className="border-glass-border bg-surface-400 text-muted hover:border-glass-border-hover hover:bg-surface-300 hover:text-foreground rounded-ui-lg inline-flex h-9 w-9 items-center justify-center border text-lg transition-[color,background-color,border-color] duration-200"
           onClick={() => navigate(-1)}
           aria-label={t('common.back')}
         >
