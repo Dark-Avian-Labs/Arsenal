@@ -10,13 +10,24 @@ import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 
-import { buildLoadoutPath, buildEditPath, buildReadOnlyPath } from '../../app/paths';
+import {
+  APP_PATHS,
+  userBuildsPath,
+  buildLoadoutPath,
+  buildEditPath,
+  buildReadOnlyPath,
+} from '../../app/paths';
 import { useBuildFavorites } from '../../hooks/useBuildFavorites';
 import { useBuildStorage } from '../../hooks/useBuildStorage';
 import { useLoadoutStorage, type Loadout } from '../../hooks/useLoadoutStorage';
 import { type StoredBuild } from '../../types/warframe';
 import { readApiErrorMessage } from '../../utils/apiError';
-import { getBuildPickerCategory, getSlotTypeForBuild } from '../../utils/buildCatalogCategory';
+import {
+  loadoutRows,
+  displaySlot,
+  getBuildPickerCategory,
+  getSlotTypeForBuild,
+} from '../../utils/buildCatalogCategory';
 import { getUsedFormaCost } from '../../utils/buildFormaCost';
 import { enrichBuildFromCatalog } from '../../utils/enrichBuildFromCatalog';
 import { isClerkUserId } from '../../utils/isClerkUserId';
@@ -25,6 +36,7 @@ import { parseStoredBuildFromApi } from '../../utils/parseStoredBuildFromApi';
 import { TAB_ORDER, TAB_LABELS } from '../BuildsCatalog/buildsCatalogUtils';
 import { EquipmentThumb } from '../shared/EquipmentThumb';
 import { FormaMetricChips } from '../shared/FormaMetricChips';
+import { LoadoutCard } from '../shared/LoadoutCard';
 import { FavoritesSkeleton, MyBuildsSkeleton, UserBuildsSkeleton } from '../ui/skeletons';
 
 function formatBuildEquipmentName(build: StoredBuild): string {
@@ -58,6 +70,8 @@ export function BuildOverview({
     error: ownError,
     deleteBuild,
   } = useBuildStorage({ enabled: ownDataEnabled });
+  const [authors, setAuthors] = useState<Record<string, string>>({});
+  const [favoriteError, setFavoriteError] = useState<string | null>(null);
   const [favoriteBuilds, setFavoriteBuilds] = useState<StoredBuild[]>([]);
   const [favoriteBuildsLoading, setFavoriteBuildsLoading] = useState(favoritesMode);
   const [userBuilds, setUserBuilds] = useState<StoredBuild[]>([]);
@@ -66,13 +80,19 @@ export function BuildOverview({
   const [userLoadouts, setUserLoadouts] = useState<PublicLoadout[]>([]);
   const [ownerUsername, setOwnerUsername] = useState<string | null>(null);
   const builds = favoritesMode ? favoriteBuilds : viewingUserBuilds ? userBuilds : ownBuilds;
-  const listError = viewingUserBuilds ? userBuildsError : ownDataEnabled ? ownError : null;
+  const listError = favoritesMode
+    ? favoriteError
+    : viewingUserBuilds
+      ? userBuildsError
+      : ownDataEnabled
+        ? ownError
+        : null;
   const loading = favoritesMode
     ? favoriteBuildsLoading
     : viewingUserBuilds
       ? userBuildsLoading
       : ownLoading;
-  const { removeFavorite } = useBuildFavorites();
+  const { removeFavorite, favoriteBusy } = useBuildFavorites();
   const {
     loadouts,
     createLoadout,
@@ -87,25 +107,31 @@ export function BuildOverview({
     if (!favoritesMode) return undefined;
     let alive = true;
     setFavoriteBuildsLoading(true);
+    setFavoriteError(null);
     void (async () => {
       try {
         const res = await apiFetch('/api/builds/favorites');
-        if (!res.ok) {
-          if (alive) setFavoriteBuilds([]);
-          return;
-        }
+        if (!res.ok) throw new Error(await readApiErrorMessage(res, t('builds.loadFailed')));
         const body = (await res.json()) as {
           builds?: Array<Record<string, unknown>>;
         };
         if (!alive) return;
         const rows = Array.isArray(body.builds) ? body.builds : [];
+        setAuthors(
+          Object.fromEntries(
+            rows
+              .filter((r) => !r.owner_deleted && typeof r.owner_username === 'string')
+              .map((r) => [String(r.id), String(r.owner_username)]),
+          ),
+        );
         setFavoriteBuilds(
           rows
             .map((row) => parseStoredBuildFromApi(row))
             .filter((b): b is StoredBuild => b != null),
         );
-      } catch {
-        if (alive) setFavoriteBuilds([]);
+      } catch (error) {
+        if (alive)
+          setFavoriteError(error instanceof Error ? error.message : t('builds.loadFailed'));
       } finally {
         if (alive) setFavoriteBuildsLoading(false);
       }
@@ -191,7 +217,8 @@ export function BuildOverview({
   const showNewLoadout = ownDataEnabled && params.has('create');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
-  const [sort, setSort] = useState('recent');
+  const [visibility, setVisibility] = useState('');
+  const [sort, setSort] = useState(favoritesMode ? 'saved' : 'recent');
   const [busy, setBusy] = useState(false);
   const closeCreate = () => setParams({ tab: 'loadouts' }, { replace: true });
   const [newLoadoutName, setNewLoadoutName] = useState('');
@@ -223,19 +250,32 @@ export function BuildOverview({
   const byId = new Map(enrichedBuilds.map((b) => [b.id, b]));
   const matches = (value: string) => value.toLowerCase().includes(query.trim().toLowerCase());
   const compare = (a: StoredBuild | Loadout, b: StoredBuild | Loadout) =>
-    sort === 'name'
-      ? a.name.localeCompare(b.name)
-      : Date.parse(b.updated_at) - Date.parse(a.updated_at);
+    sort === 'saved'
+      ? 0
+      : sort === 'name'
+        ? a.name.localeCompare(b.name)
+        : Date.parse(b.updated_at) - Date.parse(a.updated_at);
   const visible = enrichedBuilds
     .filter(
       (b) =>
+        (!visibility || b.visibility === visibility) &&
         (!category || getBuildPickerCategory(b, equipmentLookup) === category) &&
-        matches(b.name + ' ' + formatBuildEquipmentName(b)),
+        matches([b.name, formatBuildEquipmentName(b), authors[b.id]].join(' ')),
     )
     .sort(compare);
   const visibleLists = lists
-    .filter((l) =>
-      matches([l.name, ...l.builds.map((x) => byId.get(x.build_id)?.equipment_name)].join(' ')),
+    .filter(
+      (l) =>
+        (!visibility || l.visibility === visibility) &&
+        matches(
+          [
+            l.name,
+            ...l.builds.flatMap((x) => [
+              byId.get(x.build_id)?.equipment_name,
+              byId.get(x.build_id)?.name,
+            ]),
+          ].join(' '),
+        ),
     )
     .sort(compare);
   const usedBy = (id: string) => lists.filter((l) => l.builds.some((x) => x.build_id === id));
@@ -280,23 +320,15 @@ export function BuildOverview({
     }
   };
 
-  const openBuild = useCallback(
-    (buildId: string) => {
-      navigate(
-        viewingUserBuilds || favoritesMode ? buildReadOnlyPath(buildId) : buildEditPath(buildId),
-      );
-    },
-    [navigate, viewingUserBuilds, favoritesMode],
-  );
-
   const handleUnfavorite = useCallback(
     async (build: StoredBuild) => {
+      setActionError(null);
       const ok = await removeFavorite(build.id);
       if (ok) {
         setFavoriteBuilds((prev) => prev.filter((entry) => entry.id !== build.id));
-      }
+      } else setActionError(t('favorites.removeFailed'));
     },
-    [removeFavorite],
+    [removeFavorite, t],
   );
 
   if (loading || (ownDataEnabled && loadingLists)) {
@@ -354,171 +386,245 @@ export function BuildOverview({
                 : t('builds.public')
               : t('nav.myBuilds')}
         </h1>
-        {ownDataEnabled && (
-          <button
-            className="btn btn-accent bg-glass"
-            onClick={() => setParams({ tab: 'loadouts', create: '1' })}
-          >
-            + {t('loadouts.new')}
-          </button>
+        {favoritesMode ? (
+          <span className="text-sm">{t('explore.buildCount', { count: builds.length })}</span>
+        ) : (
+          <nav className="explore-switch">
+            {[false, true].map((list) => (
+              <button
+                key={String(list)}
+                aria-pressed={showLists === list}
+                onClick={() => {
+                  setParams(list ? { tab: 'loadouts' } : {});
+                  setQuery('');
+                  setVisibility('');
+                }}
+              >
+                {list ? t('loadouts.title') : t('library.builds')}{' '}
+                <span className="ml-1 opacity-70">{list ? lists.length : builds.length}</span>
+              </button>
+            ))}
+          </nav>
         )}
       </header>
       <section className="glass-shell">
-        <div className="flex flex-wrap items-center gap-3 p-4">
-          {!favoritesMode && (
-            <div className="rounded-ui bg-glass-hover flex gap-1 p-1">
-              {[false, true].map((list) => (
-                <button
-                  key={String(list)}
-                  aria-pressed={showLists === list}
-                  className="rounded-ui text-muted aria-pressed:bg-accent-weak aria-pressed:text-accent px-3 py-2 text-sm"
-                  onClick={() => {
-                    setParams(list ? { tab: 'loadouts' } : {});
-                    setQuery('');
-                  }}
-                >
-                  {list ? t('loadouts.title') : t('library.builds')}
-                  <span className="ml-2 opacity-70">{list ? lists.length : builds.length}</span>
-                </button>
-              ))}
-            </div>
-          )}
-          <input
-            type="search"
-            className="form-input min-w-0 flex-auto max-sm:w-full sm:flex-1"
-            aria-label={t('library.search')}
-            placeholder={t('library.search')}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          {!showLists && (
-            <SelectDropdown
-              className="w-44 max-w-full min-w-0 max-sm:flex-1"
-              value={category}
-              options={[
-                { value: '', label: t('library.all') },
-                ...TAB_ORDER.filter((key) =>
-                  enrichedBuilds.some((b) => getBuildPickerCategory(b, equipmentLookup) === key),
-                ).map((key) => ({ value: key, label: TAB_LABELS[key] })),
-              ]}
-              onChange={setCategory}
-              buttonAriaLabel={t('library.all')}
+        {(!favoritesMode || builds.length > 0) && (
+          <div className="flex flex-wrap items-center gap-2 p-4">
+            <input
+              type="search"
+              className="form-input w-full min-w-0 md:flex-1"
+              aria-label={t(favoritesMode ? 'library.savedSearch' : 'library.search')}
+              placeholder={t(favoritesMode ? 'library.savedSearch' : 'library.search')}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
             />
-          )}
-          <SelectDropdown
-            className="w-36 max-sm:flex-1"
-            value={sort}
-            options={['recent', 'name'].map((value) => ({ value, label: t('library.' + value) }))}
-            onChange={setSort}
-            buttonAriaLabel={t('library.sort')}
-          />
-        </div>
-        {!(showLists ? visibleLists : visible).length && (
+            {!showLists && (
+              <SelectDropdown
+                className="w-44 max-w-full min-w-0 max-sm:grow max-sm:basis-[47%]"
+                value={category}
+                options={[
+                  { value: '', label: t('library.all') },
+                  ...TAB_ORDER.filter((key) =>
+                    enrichedBuilds.some((b) => getBuildPickerCategory(b, equipmentLookup) === key),
+                  ).map((key) => ({ value: key, label: TAB_LABELS[key] })),
+                ]}
+                onChange={setCategory}
+                buttonAriaLabel={t('library.all')}
+              />
+            )}
+            {ownDataEnabled && (
+              <SelectDropdown
+                className="w-40 max-w-full min-w-0 max-sm:grow max-sm:basis-[47%]"
+                value={visibility}
+                onChange={setVisibility}
+                buttonAriaLabel={t('library.visibility')}
+                options={[
+                  { value: '', label: t('library.visibility') },
+                  ...['public', 'unlisted', 'private'].map((value) => ({
+                    value,
+                    label: t('visibility.' + value),
+                  })),
+                ]}
+              />
+            )}
+            <SelectDropdown
+              className="w-40 max-w-full min-w-0 max-sm:grow max-sm:basis-[47%]"
+              value={sort}
+              options={[...(favoritesMode ? ['saved'] : []), 'recent', 'name'].map((value) => ({
+                value,
+                label: t('library.' + value),
+              }))}
+              onChange={setSort}
+              buttonAriaLabel={t('library.sort')}
+            />
+            {showLists && ownDataEnabled && (
+              <button
+                className="btn btn-accent max-sm:w-full"
+                onClick={() => setParams({ tab: 'loadouts', create: '1' })}
+              >
+                + {t('loadouts.new')}
+              </button>
+            )}
+          </div>
+        )}
+        {!listError && !listsError && !(showLists ? visibleLists : visible).length && (
           <p className="text-muted p-10 text-center">
-            {query || (!showLists && category)
-              ? t('library.noMatch')
-              : showLists
-                ? t('library.empty')
-                : favoritesMode
-                  ? t('builds.noFavorites')
-                  : viewingUserBuilds
-                    ? t('builds.noPublic')
-                    : t('builds.none')}
+            {(showLists ? lists : builds).length ? (
+              t('library.noMatch')
+            ) : showLists ? (
+              t('library.empty')
+            ) : favoritesMode ? (
+              <>
+                {t('builds.noFavorites')}{' '}
+                <Link
+                  className="btn btn-accent mx-auto mt-4 flex w-fit"
+                  to={APP_PATHS.buildsExplore}
+                >
+                  {t('nav.builds')}
+                </Link>
+              </>
+            ) : viewingUserBuilds ? (
+              t('builds.noPublic')
+            ) : (
+              t('builds.none')
+            )}
           </p>
         )}
-        {showLists
-          ? visibleLists.map((l) => {
-              const linked = l.builds
-                .map((x) => byId.get(x.build_id))
-                .filter((b): b is StoredBuild => !!b);
+        {showLists ? (
+          <div className="grid gap-3 px-4 pb-4 md:grid-cols-2 xl:grid-cols-3">
+            {visibleLists.map((l) => {
+              const members = loadoutRows(
+                l.builds.flatMap((x) => {
+                  const b = byId.get(x.build_id);
+                  return b
+                    ? [
+                        {
+                          ...b,
+                          equipment_name: formatBuildEquipmentName(b),
+                          slot_type: displaySlot(x.slot_type, b, equipmentLookup),
+                        },
+                      ]
+                    : [];
+                }),
+              ).flat();
               return (
-                <div className="library-row" key={l.id}>
-                  <Link
-                    className="flex min-w-0 flex-1 items-center gap-2 sm:gap-4"
-                    to={buildLoadoutPath(l.id) + (ownDataEnabled ? '/edit' : '')}
-                  >
-                    <div className="flex w-12 shrink-0 -space-x-2 sm:w-44 max-sm:[&>*:not(:first-child)]:hidden">
-                      {linked.slice(0, 4).map((b) => (
-                        <EquipmentThumb key={b.id} build={b} />
-                      ))}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <strong className="block truncate">{l.name}</strong>
-                      <span className="text-muted block truncate text-sm">
-                        {linked.map(formatBuildEquipmentName).join(' · ') || t('loadouts.noBuilds')}
-                      </span>
-                    </div>
-                    <span className="text-muted text-xs">
-                      {t('visibility.' + l.visibility)} · {l.builds.length}
-                    </span>
-                  </Link>
+                <LoadoutCard
+                  key={l.id}
+                  name={l.name}
+                  to={buildLoadoutPath(l.id) + (ownDataEnabled ? '/edit' : '')}
+                  members={members}
+                  meta={
+                    <>
+                      {t('visibility.' + l.visibility)} ·{' '}
+                      {t('explore.buildCount', { count: l.builds.length })} ·{' '}
+                      {new Date(l.updated_at).toLocaleDateString()}
+                    </>
+                  }
+                >
                   {ownDataEnabled && (
-                    <button
-                      className="text-muted hover:text-danger p-2"
-                      aria-label={t('loadouts.delete')}
-                      onClick={() => setPendingDelete({ kind: 'loadout', id: l.id, name: l.name })}
-                    >
-                      <MaterialSymbol name="close" />
-                    </button>
+                    <div className="mt-auto flex items-center justify-between pt-3">
+                      <Link
+                        className="text-accent relative text-sm hover:underline"
+                        to={buildLoadoutPath(l.id)}
+                      >
+                        {t('library.preview')}
+                      </Link>
+                      <button
+                        className="text-muted hover:text-danger relative p-2"
+                        aria-label={t('loadouts.delete') + ' ' + l.name}
+                        onClick={() =>
+                          setPendingDelete({ kind: 'loadout', id: l.id, name: l.name })
+                        }
+                      >
+                        <MaterialSymbol name="delete" />
+                      </button>
+                    </div>
                   )}
-                </div>
-              );
-            })
-          : visible.map((b) => {
-              const linked = usedBy(b.id);
-              return (
-                <div key={b.id} className="library-row">
-                  <button
-                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                    onClick={() => openBuild(b.id)}
-                  >
-                    <EquipmentThumb build={b} />
-                    <span className="min-w-0 flex-1">
-                      <strong className="block truncate font-semibold">{b.name}</strong>
-                      <span className="text-muted block truncate text-sm">
-                        {formatBuildEquipmentName(b)} ·{' '}
-                        {TAB_LABELS[getBuildPickerCategory(b, equipmentLookup)]}
-                      </span>
-                    </span>
-                    <span className="library-forma hidden md:flex">
-                      <FormaMetricChips usedFormaCost={getUsedFormaCost(b, equipmentLookup)} />
-                    </span>
-                    <span className="text-muted hidden w-28 text-right text-xs sm:block">
-                      {t('visibility.' + (b.visibility ?? 'private'))}
-                      <br />
-                      {new Date(b.updated_at).toLocaleDateString()}
-                    </span>
-                  </button>
-                  {ownDataEnabled && lists.length > 0 && (
-                    <button
-                      className="text-accent flex items-center justify-center gap-1 text-xs sm:w-24"
-                      title={linked.map((l) => l.name).join(', ') || t('loadouts.linkTo')}
-                      aria-label={t('loadouts.linkTo')}
-                      onClick={() => {
-                        setActionError(null);
-                        setLinkingBuild(b);
-                      }}
-                    >
-                      <MaterialSymbol name="add_link" />
-                      {linked.length || '+'}
-                    </button>
-                  )}
-                  {!viewingUserBuilds && (
-                    <button
-                      className="text-muted hover:text-danger p-2"
-                      aria-label={favoritesMode ? t('favorites.remove') : t('builds.delete')}
-                      onClick={() =>
-                        favoritesMode
-                          ? void handleUnfavorite(b)
-                          : setPendingDelete({ kind: 'build', id: b.id, name: b.name })
-                      }
-                    >
-                      <MaterialSymbol name={favoritesMode ? 'favorite' : 'close'} filled />
-                    </button>
-                  )}
-                </div>
+                </LoadoutCard>
               );
             })}
+          </div>
+        ) : (
+          visible.map((b) => {
+            const linked = usedBy(b.id);
+            const forma = getUsedFormaCost(b, equipmentLookup);
+            const author = authors[b.id];
+            return (
+              <div key={b.id} className="library-row relative">
+                <EquipmentThumb build={b} />
+                <div className="min-w-0 flex-1">
+                  <Link
+                    className="explore-link font-semibold"
+                    to={ownDataEnabled ? buildEditPath(b.id) : buildReadOnlyPath(b.id)}
+                  >
+                    {b.name}
+                  </Link>
+                  <div className="text-muted mt-1 flex flex-wrap items-center gap-x-2 text-xs">
+                    <span>{formatBuildEquipmentName(b)}</span>
+                    {author && (
+                      <Link className="hover:text-accent relative" to={userBuildsPath(author)}>
+                        {t('builds.by')} {author}
+                      </Link>
+                    )}
+                    {ownDataEnabled && (
+                      <span className="sm:hidden">
+                        {t('visibility.' + (b.visibility ?? 'private'))}
+                      </span>
+                    )}
+                    <span className="sm:hidden">{forma.total} Forma</span>
+                    {linked.map((l) => (
+                      <Link
+                        className="text-accent relative wrap-anywhere hover:underline"
+                        key={l.id}
+                        to={buildLoadoutPath(l.id) + (ownDataEnabled ? '/edit' : '')}
+                      >
+                        {l.name}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+                <div className="library-forma hidden sm:flex">
+                  <FormaMetricChips usedFormaCost={forma} />
+                </div>
+                <div className="text-muted hidden w-24 text-right text-xs sm:block">
+                  {ownDataEnabled && <p>{t('visibility.' + (b.visibility ?? 'private'))}</p>}
+                  {new Date(b.updated_at).toLocaleDateString()}
+                </div>
+                {ownDataEnabled && lists.length > 0 && (
+                  <button
+                    className="text-muted hover:text-accent relative flex items-center justify-center p-2"
+                    title={linked.map((l) => l.name).join(', ') || t('loadouts.linkTo')}
+                    aria-label={t('loadouts.linkTo')}
+                    onClick={() => {
+                      setActionError(null);
+                      setLinkingBuild(b);
+                    }}
+                  >
+                    <MaterialSymbol name="add_link" />
+                  </button>
+                )}
+                {!viewingUserBuilds && (
+                  <button
+                    disabled={favoriteBusy}
+                    className={
+                      favoritesMode
+                        ? 'text-accent relative p-2'
+                        : 'text-muted hover:text-danger relative p-2'
+                    }
+                    aria-label={favoritesMode ? t('favorites.remove') : t('builds.delete')}
+                    onClick={() =>
+                      favoritesMode
+                        ? void handleUnfavorite(b)
+                        : setPendingDelete({ kind: 'build', id: b.id, name: b.name })
+                    }
+                  >
+                    <MaterialSymbol name={favoritesMode ? 'favorite' : 'delete'} filled />
+                  </button>
+                )}
+              </div>
+            );
+          })
+        )}
       </section>
       {showNewLoadout && (
         <Modal

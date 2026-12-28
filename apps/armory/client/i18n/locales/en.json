@@ -420,6 +420,10 @@
     "redirecting": "Redirecting to legal information for"
   },
   "library": {
+    "visibility": "Any visibility",
+    "saved": "Recently saved",
+    "savedSearch": "Name, equipment or author",
+    "preview": "Preview",
     "builds": "Builds",
     "search": "Search by name or equipment",
     "all": "All categories",

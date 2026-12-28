@@ -339,7 +339,7 @@ buildsRouter.get(
   },
 );
 
-buildsRouter.get('/builds/favorites', (req: Request, res: Response) => {
+buildsRouter.get('/builds/favorites', async (req: Request, res: Response) => {
   try {
     const db = getUserDb();
     const clerkUserId = getClerkUserId(req);
@@ -360,12 +360,17 @@ buildsRouter.get('/builds/favorites', (req: Request, res: Response) => {
          INNER JOIN build_favorites f ON f.build_id = b.id
          WHERE f.clerk_user_id = ?
            AND (? = 1 OR b.visibility = 'public' OR b.clerk_user_id = ?)
-         ORDER BY f.created_at DESC
+         ORDER BY f.created_at DESC, f.rowid DESC
          LIMIT ? OFFSET ?`,
       )
       .all(clerkUserId, isAdmin ? 1 : 0, clerkUserId, limit, offset) as BuildRow[];
 
-    const builds = rows.map((row) => toBuildResponse(row));
+    const owners = await resolveOwnerUsernames(rows.map((row) => row.clerk_user_id));
+    const builds = rows.map((row) => ({
+      ...toBuildResponse(row),
+      owner_username: getOwnerDisplayName(row.clerk_user_id, owners),
+      owner_deleted: owners.get(row.clerk_user_id) === DELETED_USER_LABEL,
+    }));
 
     res.json({ builds, limit, offset });
   } catch (err) {

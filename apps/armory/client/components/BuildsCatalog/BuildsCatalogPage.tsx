@@ -8,6 +8,7 @@ import { useApi } from '../../hooks/useApi';
 import type { EquipmentType } from '../../types/warframe';
 import { localizedName } from '../../utils/localizedText';
 import { normalizeEquipmentName } from '../../utils/specialItems';
+import { EquipmentArt } from '../shared/EquipmentArt';
 import { CatalogSkeleton } from '../ui/skeletons';
 import { ExploreResults } from './BuildsByEquipmentPage';
 import {
@@ -99,19 +100,7 @@ function Equipment({ entries }: { entries: CatalogEntry[] }) {
       buildEquipmentBuildsListPath(type, item.unique_name, item.name) + '&category=' + category;
     return [
       <Link key={item.unique_name} to={path} className="loadout-tile glass-shell group text-center">
-        <div className="loadout-art">
-          <span aria-hidden className="loadout-initials">
-            {name.slice(0, 2).toUpperCase()}
-          </span>
-          {item.image_path && (
-            <img
-              loading="lazy"
-              alt=""
-              src={'/images' + item.image_path}
-              onError={(e) => (e.currentTarget.hidden = true)}
-            />
-          )}
-        </div>
+        <EquipmentArt name={name} imagePath={item.image_path} />
         <div className="p-3">
           <h2 className="group-hover:text-accent font-semibold">{name}</h2>
           <p className="text-muted mt-1 text-xs">

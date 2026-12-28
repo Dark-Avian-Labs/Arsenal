@@ -114,41 +114,14 @@
   }
 
   .equipment-picker-grid {
-    grid-template-columns: repeat(auto-fill, 9.5rem);
+    grid-template-columns: repeat(auto-fill, minmax(min(44%, 9.5rem), 1fr));
   }
-
+  .equipment-picker-grid .loadout-art {
+    width: 100%;
+  }
   .modal.equipment-picker-modal {
-    width: min(90vw, calc(2 * 9.5rem + 0.75rem + 3rem));
-    max-width: min(90vw, calc(2 * 9.5rem + 0.75rem + 3rem));
-  }
-
-  @media (min-width: 40rem) {
-    .modal.equipment-picker-modal {
-      width: min(90vw, calc(3 * 9.5rem + 1.5rem + 3rem));
-      max-width: min(90vw, calc(3 * 9.5rem + 1.5rem + 3rem));
-    }
-  }
-
-  @media (min-width: 48rem) {
-    .modal.equipment-picker-modal {
-      width: min(90vw, calc(4 * 9.5rem + 2.25rem + 3rem));
-      max-width: min(90vw, calc(4 * 9.5rem + 2.25rem + 3rem));
-    }
-  }
-
-  @media (min-width: 64rem) {
-    .modal.equipment-picker-modal {
-      width: min(90vw, 76rem);
-      max-width: min(90vw, 76rem);
-    }
-
-    .equipment-picker-modal .tabs {
-      flex-wrap: nowrap;
-    }
-
-    .equipment-picker-modal .equipment-picker-grid {
-      grid-template-columns: repeat(7, 9.5rem);
-    }
+    width: min(94vw, 76rem);
+    max-width: 94vw;
   }
 
   .modal-overlay {

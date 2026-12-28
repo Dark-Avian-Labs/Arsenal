@@ -3,10 +3,13 @@ import type { BuildConfig, BuildVisibility, StoredBuild } from '../types/warfram
 export function parseStoredBuildFromApi(row: Record<string, unknown>): StoredBuild | null {
   const id = String(row.id ?? '');
   if (!id) return null;
-  const modConfig =
+  const modConfig: Partial<StoredBuild> =
     row.mod_config && typeof row.mod_config === 'object'
       ? (row.mod_config as Partial<StoredBuild>)
-      : ({} as Partial<StoredBuild>);
+      : {
+          slots: Array.isArray(row.slots) ? row.slots : [],
+          incarnonEnabled: row.incarnonEnabled === true,
+        };
 
   const visRaw = row.visibility;
   const visibility: BuildVisibility =

@@ -420,6 +420,10 @@
     "redirecting": "Weiterleitung zu den rechtlichen Informationen für"
   },
   "library": {
+    "visibility": "Alle Sichtbarkeiten",
+    "saved": "Zuletzt gespeichert",
+    "savedSearch": "Name, Ausrüstung oder Autor",
+    "preview": "Vorschau",
     "builds": "Builds",
     "search": "Build oder Ausrüstung suchen",
     "all": "Alle Kategorien",

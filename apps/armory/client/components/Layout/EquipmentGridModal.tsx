@@ -7,10 +7,6 @@ import { localizedName } from '../../utils/localizedText';
 import { normalizeEquipmentName } from '../../utils/specialItems';
 import {
   CATEGORY_API,
-  EQUIPMENT_PICKER_GRID_CLASS,
-  EQUIPMENT_PICKER_TILE_BUTTON_CLASS,
-  EQUIPMENT_PICKER_TILE_INTERACTIVE_CLASS,
-  EQUIPMENT_PICKER_TILE_SIZE_CLASS,
   HIDDEN_EMPTY_TABS,
   loadEquipmentItemsForTab,
   TAB_LABELS,
@@ -18,6 +14,7 @@ import {
   type EquipmentItem,
   type EquipmentPickerTab,
 } from '../BuildsCatalog/buildsCatalogUtils';
+import { EquipmentArt } from '../shared/EquipmentArt';
 
 interface EquipmentGridModalProps {
   initialTab?: EquipmentPickerTab;
@@ -83,10 +80,10 @@ export function EquipmentGridModal({
     <Modal
       open
       onClose={onClose}
-      className="glass-modal-surface equipment-picker-modal p-6 shadow-2xl"
+      className="glass-modal-surface equipment-picker-modal p-3 shadow-2xl sm:p-6"
       ariaLabelledBy="equipment-grid-title"
     >
-      <div className="max-h-[85vh] overflow-y-auto">
+      <div className="flex h-[82dvh] flex-col">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 id="equipment-grid-title" className="text-foreground text-lg font-semibold">
@@ -103,17 +100,19 @@ export function EquipmentGridModal({
           </button>
         </div>
 
-        <div className="tabs" role="tablist" aria-label={t('catalog.categories')}>
+        <div
+          className="explore-switch mb-3 shrink-0 flex-wrap max-sm:flex-nowrap max-sm:whitespace-nowrap"
+          role="group"
+          aria-label={t('catalog.categories')}
+        >
           {visibleTabs.map((t) => (
             <button
               key={t}
               type="button"
-              role="tab"
-              aria-selected={activeTab === t}
+              aria-pressed={activeTab === t}
               onClick={() => {
                 setActiveTab(t);
               }}
-              className={`tab ${activeTab === t ? 'active' : ''}`}
             >
               {TAB_LABELS[t]}
             </button>
@@ -129,11 +128,11 @@ export function EquipmentGridModal({
           placeholder={t('common.searchPlaceholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="form-input mb-4"
+          className="form-input mb-4 w-full shrink-0"
           autoFocus
         />
 
-        <div className="custom-scroll max-h-[55vh] overflow-y-auto">
+        <div key={activeTab} className="custom-scroll min-h-0 overflow-y-auto">
           {loading ? (
             <div className="flex h-32 items-center justify-center">
               <p className="text-muted text-sm">{t('common.loading')}</p>
@@ -151,44 +150,32 @@ export function EquipmentGridModal({
               </p>
             </div>
           ) : (
-            <div className={EQUIPMENT_PICKER_GRID_CLASS}>
-              {filtered.map((item) => (
-                <button
-                  key={item.unique_name}
-                  type="button"
-                  onClick={() =>
-                    onSelect(
-                      item.selection_type ?? activeTab,
-                      item.unique_name,
-                      normalizeEquipmentName(item.name),
-                    )
-                  }
-                  className={`${EQUIPMENT_PICKER_TILE_INTERACTIVE_CLASS} ${EQUIPMENT_PICKER_TILE_BUTTON_CLASS}`}
-                  aria-label={t('equipmentPicker.select', {
-                    name: normalizeEquipmentName(item.name),
-                  })}
-                >
-                  <div
-                    className={`bg-glass relative flex items-center justify-center overflow-hidden ${EQUIPMENT_PICKER_TILE_SIZE_CLASS}`}
+            <div className="explore-equipment equipment-picker-grid grid gap-3 p-1">
+              {filtered.map((item) => {
+                const name = normalizeEquipmentName(localizedName(item, locale));
+                return (
+                  <button
+                    key={item.unique_name}
+                    type="button"
+                    onClick={() =>
+                      onSelect(
+                        item.selection_type ?? activeTab,
+                        item.unique_name,
+                        normalizeEquipmentName(item.name),
+                      )
+                    }
+                    className="loadout-tile glass-shell group flex flex-col text-center"
+                    aria-label={t('equipmentPicker.select', {
+                      name,
+                    })}
                   >
-                    {item.image_path ? (
-                      <img
-                        src={`/images${item.image_path}`}
-                        alt=""
-                        className="h-full w-full object-contain p-2 transition-transform duration-200 group-hover:scale-105"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).style.display = 'none';
-                        }}
-                      />
-                    ) : (
-                      <span className="text-muted/50 text-[10px]">?</span>
-                    )}
-                    <span className="text-shadow-soft absolute inset-x-0 bottom-0 truncate bg-black/35 px-3 py-2 text-[11px] tracking-[0.12em] text-white uppercase">
-                      {normalizeEquipmentName(localizedName(item, locale))}
+                    <EquipmentArt name={name} imagePath={item.image_path} />
+                    <span className="group-hover:text-accent my-auto w-full p-2 text-sm font-semibold wrap-anywhere">
+                      {name}
                     </span>
-                  </div>
-                </button>
-              ))}
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>

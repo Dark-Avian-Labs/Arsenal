@@ -15,6 +15,7 @@ import { resolveEquipmentDisplayName } from '../../utils/resolveEquipmentDisplay
 import { isRivenMod } from '../../utils/riven';
 import { EquipmentThumb } from '../shared/EquipmentThumb';
 import { FormaMetricChips } from '../shared/FormaMetricChips';
+import { LoadoutCard } from '../shared/LoadoutCard';
 import { EquipmentBuildsSkeleton } from '../ui/skeletons';
 import type { CatalogEntry } from './BuildsCatalogPage';
 import { TAB_LABELS, TAB_ORDER } from './buildsCatalogUtils';
@@ -310,38 +311,22 @@ export function ExploreResults({
               ).flat();
               const matching = members.find((b) => b.equipment_unique_name === unique);
               return (
-                <article
-                  className="explore-kit rounded-ui border-glass-border relative min-w-0 overflow-hidden border"
+                <LoadoutCard
                   key={l.id}
+                  name={l.name}
+                  to={buildLoadoutPath(l.id)}
+                  members={members.map((b) => ({ id: b.id, ...thumb(b.equipment_unique_name) }))}
+                  meta={<Owner entry={l} />}
                 >
-                  <div className="flex items-center justify-evenly gap-1 p-3">
-                    {members.slice(0, 4).map((b) => (
-                      <EquipmentThumb key={b.id} build={thumb(b.equipment_unique_name)} />
-                    ))}
-                  </div>
-                  <div className="p-4">
+                  {matching && (
                     <Link
-                      className="explore-link text-lg font-semibold"
-                      to={buildLoadoutPath(l.id)}
+                      className="text-accent relative mt-3 block text-sm hover:underline"
+                      to={buildReadOnlyPath(String(matching.id))}
                     >
-                      {l.name}
+                      {display} · {matching.name} →
                     </Link>
-                    <div className="text-muted text-xs">
-                      <Owner entry={l} />
-                    </div>
-                    <p className="text-muted mt-2 text-sm break-words">
-                      {members.map((b) => name(b.equipment_unique_name)).join(' · ')}
-                    </p>
-                    {matching && (
-                      <Link
-                        className="text-accent relative mt-3 block text-sm hover:underline"
-                        to={buildReadOnlyPath(String(matching.id))}
-                      >
-                        {display} · {matching.name} →
-                      </Link>
-                    )}
-                  </div>
-                </article>
+                  )}
+                </LoadoutCard>
               );
             })}
           </div>

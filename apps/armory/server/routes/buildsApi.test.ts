@@ -366,6 +366,8 @@ describe('builds API routes', () => {
     expect((await request(app).post(`/api/builds/${buildId}/favorite`)).status).toBe(200);
     const favBefore = await request(app).get('/api/builds/favorites');
     expect(favBefore.body.builds).toHaveLength(1);
+    expect(favBefore.body.builds[0]).toMatchObject({ owner_username: 'testuser', owner_deleted: false });
+    expect(favBefore.body.builds[0]).not.toHaveProperty('share_token');
 
     const cardPublic = await request(app).get(`/api/builds/${buildId}/card.svg`);
     expect(cardPublic.status).toBe(200);
