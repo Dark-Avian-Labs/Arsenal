@@ -99,9 +99,9 @@
     "loadFailedRetry": "Could not load this loadout. Please try again.",
     "loadFailed": "Failed to load loadout",
     "publicOne": "Public loadout",
-    "manage": "Manage on My Builds",
+    "manage": "Edit loadout",
     "loading": "Loading loadout…",
-    "backToMyBuilds": "Back to My Builds",
+    "backToMyBuilds": "My Library",
     "abilities": "Abilities:",
     "openForBreakdown": "Open the build for full mod breakdown",
     "equipmentStillLoading": " (equipment data still loading).",
@@ -110,8 +110,8 @@
   },
   "nav": {
     "favorites": "Favorites",
-    "builds": "Builds",
-    "myBuilds": "My Builds",
+    "builds": "Explore",
+    "myBuilds": "My Library",
     "addBuild": "Add Build"
   },
   "favorites": {
@@ -417,5 +417,27 @@
   },
   "legal": {
     "redirecting": "Redirecting to legal information for"
+  },
+  "library": {
+    "builds": "Builds",
+    "search": "Search by name or equipment",
+    "all": "All categories",
+    "recent": "Last updated",
+    "name": "Name",
+    "sort": "Sort by",
+    "noMatch": "No matching results.",
+    "empty": "No loadouts yet.",
+    "affects": "Affected loadouts",
+    "linkHint": "Editing this build changes it in every linked loadout.",
+    "linked": "Linked",
+    "occupied": "Occupied",
+    "duplicate": "Duplicate",
+    "swap": "Swap",
+    "slot": "Choose slot",
+    "private": "Shared loadouts require public or unlisted builds.",
+    "replace": "Replaces “{{name}}” in this loadout only.",
+    "publish": "These builds will become public and their unlisted links will expire.",
+    "copyHint": "Create a private loadout with independent copies of all linked builds?",
+    "unlink": "Unlink"
   }
 }

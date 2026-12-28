@@ -12,7 +12,7 @@ type LoadoutRow = {
   is_own: boolean;
 };
 
-export function BuildLoadoutsPanel({ buildId }: { buildId: string }) {
+export function BuildLoadoutsPanel({ buildId, editing }: { buildId: string; editing: boolean }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [loadouts, setLoadouts] = useState<LoadoutRow[]>([]);
@@ -46,6 +46,17 @@ export function BuildLoadoutsPanel({ buildId }: { buildId: string }) {
   if (loading) return null;
   if (!error && loadouts.length === 0) return null;
 
+  if (editing)
+    return (
+      <p className="text-muted pt-3 text-xs">
+        {error || (
+          <>
+            <strong>{t('library.affects')}</strong> · {loadouts.map((l) => l.name).join(', ')} ·{' '}
+            {t('builder.saveAsCopyHint')}
+          </>
+        )}
+      </p>
+    );
   return (
     <div className="glass-shell p-4">
       <h3 className="text-foreground mb-3 text-sm font-semibold">{t('loadouts.title')}</h3>

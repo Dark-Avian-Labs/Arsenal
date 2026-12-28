@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { APP_PATHS, buildLoadoutPath, buildReadOnlyPath } from '../../app/paths';
+import { useApi } from '../../hooks/useApi';
 import { useModCatalog } from '../../hooks/useModCatalog';
 import type { Warframe, Weapon, ModSlot, EquipmentType, StoredBuild } from '../../types/warframe';
 import { extractArchonShardBonuses } from '../../utils/archonShardBonuses';
@@ -19,6 +20,8 @@ import { loadEquipmentLookup } from '../../utils/loadEquipmentLookup';
 import { hydrateSlotsWithModCatalog } from '../../utils/modCatalogHydration';
 import { parseStoredBuildFromApi } from '../../utils/parseStoredBuildFromApi';
 import { calculateWarframeStats } from '../../utils/warframeCalc';
+import type { ShardType } from '../ModBuilder/ArchonShardSlots';
+import { EquipmentThumb } from '../shared/EquipmentThumb';
 import { LoadoutSkeleton } from '../ui/skeletons';
 
 type LookupRecord = Record<string, Record<string, unknown>>;
@@ -131,7 +134,7 @@ export function LoadoutDetailPage() {
   const lookupRows = equipmentLookup as Record<string, EquipmentLookupRow>;
 
   return (
-    <div className="mx-auto max-w-[2000px] space-y-4">
+    <div className="mx-auto max-w-[1200px] space-y-4">
       <div className="glass-shell flex flex-wrap items-center gap-3 px-4 py-3">
         <button
           type="button"
@@ -174,7 +177,7 @@ export function LoadoutDetailPage() {
           </button>
         ) : null}
         {isOwn ? (
-          <Link className="btn btn-secondary btn-sm" to={APP_PATHS.myBuilds}>
+          <Link className="btn btn-secondary btn-sm" to={buildLoadoutPath(loadoutId!) + '/edit'}>
             {t('loadouts.manage')}
           </Link>
         ) : null}
@@ -218,7 +221,7 @@ export function LoadoutDetailPage() {
   );
 }
 
-function LoadoutBuildSummaryCard({
+export function LoadoutBuildSummaryCard({
   build,
   slotLabel,
   buildHref,
@@ -252,12 +255,15 @@ function LoadoutBuildSummaryCard({
   const warframe = wfLike && equipmentRow ? (equipmentRow as unknown as Warframe) : null;
   const weapon = wpnLike && equipmentRow ? (equipmentRow as unknown as Weapon) : null;
 
+  const { data: shards } = useApi<{ shards: ShardType[] }>(
+    build.equipment_type === 'warframe' ? '/api/archon-shards' : null,
+  );
   const shardBonuses = useMemo(
     () =>
       build.equipment_type === 'warframe'
-        ? extractArchonShardBonuses(build.shardSlots, undefined)
+        ? extractArchonShardBonuses(build.shardSlots, shards?.shards)
         : {},
-    [build.equipment_type, build.shardSlots],
+    [build.equipment_type, build.shardSlots, shards],
   );
 
   const wfCalc = useMemo(() => {
@@ -298,18 +304,7 @@ function LoadoutBuildSummaryCard({
   return (
     <div className="glass-shell flex flex-col gap-3 p-4">
       <div className="flex items-start gap-3">
-        <div className="bg-glass rounded-ui-lg flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden">
-          {build.equipment_image ? (
-            <img
-              src={build.equipment_image}
-              alt=""
-              className="h-full w-full object-cover"
-              draggable={false}
-            />
-          ) : (
-            <span className="text-muted/50 text-xs">?</span>
-          )}
-        </div>
+        <EquipmentThumb build={build} />
         <div className="min-w-0 flex-1">
           <div className="text-muted mb-0.5 text-[10px] font-semibold tracking-wider uppercase">
             {slotLabel}
@@ -390,6 +385,16 @@ function LoadoutBuildSummaryCard({
         </p>
       ) : null}
 
+      <div className="flex flex-wrap gap-1">
+        {slots.map(
+          (s) =>
+            s.mod && (
+              <span key={s.index} className="rounded-ui bg-glass-hover px-2 py-1 text-xs">
+                {s.mod.name}
+              </span>
+            ),
+        )}
+      </div>
       <button
         type="button"
         className="btn btn-accent btn-sm mt-auto self-start"

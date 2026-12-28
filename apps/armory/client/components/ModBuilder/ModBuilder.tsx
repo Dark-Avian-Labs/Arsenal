@@ -33,7 +33,12 @@ import {
   reconcileStoredBuildModSlots,
   type BuildModSlot,
 } from '../../../shared/buildSlotLayout.js';
-import { buildEditPath, buildReadOnlyPath, userBuildsPath } from '../../app/paths';
+import {
+  buildLoadoutPath,
+  buildEditPath,
+  buildReadOnlyPath,
+  userBuildsPath,
+} from '../../app/paths';
 import { useApi } from '../../hooks/useApi';
 import { useBuildFavorites } from '../../hooks/useBuildFavorites';
 import { useBuildStorage } from '../../hooks/useBuildStorage';
@@ -1729,6 +1734,20 @@ export function ModBuilder() {
         }),
       );
 
+      const from = searchParams.get('fromLoadout');
+      if (!buildId && from && /^\d+$/.test(from)) {
+        allowNavigationBypassRef.current = true;
+        navigate(
+          buildLoadoutPath(from) +
+            '/edit?' +
+            new URLSearchParams({
+              slot: searchParams.get('slot') || equipmentType,
+              candidate: saved.id,
+            }),
+          { replace: true },
+        );
+        return;
+      }
       if (saveMode === 'save-as-copy' && saved.id) {
         allowNavigationBypassRef.current = true;
         navigate(buildEditPath(saved.id), { replace: true });
@@ -2157,6 +2176,9 @@ export function ModBuilder() {
                   ) : null}
                 </div>
               </div>
+              {currentBuildId && (
+                <BuildLoadoutsPanel key={currentBuildId} buildId={currentBuildId} editing />
+              )}
             </div>
           )}
           <div
@@ -2289,7 +2311,9 @@ export function ModBuilder() {
               className={readOnly ? 'view-notes' : 'editor-notes min-h-0'}
             />
           ) : null}
-          {readOnly && buildId ? <BuildLoadoutsPanel buildId={buildId} /> : null}
+          {readOnly && buildId ? (
+            <BuildLoadoutsPanel key={buildId} buildId={buildId} editing={false} />
+          ) : null}
         </div>
 
         {!readOnly ? (

@@ -713,3 +713,43 @@ img:not([hidden]) + .asset-fallback {
     padding-inline: 10px;
   }
 }
+.library-row {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 1vw, 16px);
+  padding: 12px clamp(8px, 1.3vw, 18px);
+  border-top: 1px solid var(--color-glass-divider);
+}
+.library-row:hover {
+  background: var(--color-glass-hover);
+}
+#armory-create {
+  position: fixed;
+  inset: auto 16px auto auto;
+  top: 120px;
+  color: var(--color-foreground);
+  background: var(--color-glass);
+  border: 1px solid var(--color-glass-border);
+  border-radius: var(--radius-ui);
+  box-shadow: var(--shadow-panel);
+}
+@supports (top: anchor(bottom)) {
+  #armory-create {
+    position-anchor: --armory-create;
+    top: calc(anchor(bottom) + 6px);
+    right: anchor(right);
+  }
+}
+.library-forma > div {
+  height: auto;
+  min-width: 0;
+  background: none;
+  padding: 0 6px;
+}
+.library-forma img {
+  width: 24px;
+  height: 24px;
+}
+.library-forma span {
+  font-size: 13px;
+}

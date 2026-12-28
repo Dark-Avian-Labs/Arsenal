@@ -555,9 +555,28 @@ loadoutsRouter.post('/loadouts/:id/builds', (req: Request, res: Response) => {
       });
       return;
     }
-    db.prepare(
-      'INSERT OR REPLACE INTO loadout_builds (loadout_id, build_id, slot_type) VALUES (?, ?, ?)',
-    ).run(loadoutId, buildId, slotParsed.data);
+    const expected = req.body.expected_build_id;
+    const linked = db.transaction(() => {
+      if (expected !== undefined) {
+        const existing = db
+          .prepare('SELECT build_id FROM loadout_builds WHERE loadout_id = ? AND slot_type = ?')
+          .get(loadoutId, slotParsed.data) as { build_id: number } | undefined;
+        if (
+          (existing ? String(existing.build_id) : null) !==
+          (expected === null ? null : String(expected))
+        )
+          return false;
+      }
+      db.prepare(
+        'INSERT OR REPLACE INTO loadout_builds (loadout_id, build_id, slot_type) VALUES (?, ?, ?)',
+      ).run(loadoutId, buildId, slotParsed.data);
+      db.prepare("UPDATE loadouts SET updated_at = datetime('now') WHERE id = ?").run(loadoutId);
+      return true;
+    })();
+    if (!linked) {
+      res.status(409).json({ error: 'This slot changed. Reload the loadout before replacing it.' });
+      return;
+    }
     res.json({ success: true });
   } catch (err) {
     sendInternalError(res, 'loadouts.addBuild', err);
@@ -582,9 +601,26 @@ loadoutsRouter.delete('/loadouts/:id/builds/:slotType', (req: Request, res: Resp
       res.status(400).json({ error: 'Invalid slot type' });
       return;
     }
-    db.prepare(
-      'DELETE FROM loadout_builds WHERE loadout_id = ? AND slot_type = ? AND EXISTS (SELECT 1 FROM loadouts WHERE id = ? AND clerk_user_id = ?)',
-    ).run(loadoutId, slotParsed.data, loadoutId, clerkUserId);
+    const expected = req.query.expected_build_id;
+    const previous = typeof expected === 'string' ? parseNumericId(expected) : null;
+    if (expected !== undefined && previous === null) {
+      res.status(400).json({ error: 'Invalid build id' });
+      return;
+    }
+    const removed = db.transaction(() => {
+      const result = db
+        .prepare(
+          'DELETE FROM loadout_builds WHERE loadout_id = ? AND slot_type = ? AND (? IS NULL OR build_id = ?) AND EXISTS (SELECT 1 FROM loadouts WHERE id = ? AND clerk_user_id = ?)',
+        )
+        .run(loadoutId, slotParsed.data, previous, previous, loadoutId, clerkUserId);
+      if (result.changes)
+        db.prepare("UPDATE loadouts SET updated_at = datetime('now') WHERE id = ?").run(loadoutId);
+      return result.changes;
+    })();
+    if (previous !== null && !removed) {
+      res.status(409).json({ error: 'This slot changed. Reload the loadout before removing it.' });
+      return;
+    }
     res.json({ success: true });
   } catch (err) {
     sendInternalError(res, 'loadouts.removeBuild', err);

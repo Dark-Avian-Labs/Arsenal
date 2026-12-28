@@ -181,36 +181,25 @@ export function useLoadoutStorage(options?: { enabled?: boolean }) {
   );
 
   const linkBuild = useCallback(
-    async (loadoutId: string, buildId: string, slotType: string) => {
-      try {
-        const response = await apiFetch(`/api/loadouts/${loadoutId}/builds`, {
-          method: 'POST',
-          body: JSON.stringify({
-            build_id: buildId,
-            slot_type: slotType,
-          }),
-        });
-        if (!response.ok) {
-          const details = await getApiErrorDetails(response);
-          throw new Error(
-            `Failed to link build ${buildId} to loadout ${loadoutId} (${slotType}): ${details}`,
-          );
-        }
-      } catch (error) {
-        if (error instanceof Error) {
-          throw error;
-        }
-        throw new Error(`Failed to link build ${buildId} to loadout ${loadoutId} (${slotType})`);
-      }
+    async (loadoutId: string, buildId: string, slotType: string, previousId?: string) => {
+      const response = await apiFetch(`/api/loadouts/${loadoutId}/builds`, {
+        method: 'POST',
+        body: JSON.stringify({
+          build_id: buildId,
+          slot_type: slotType,
+          expected_build_id: previousId ?? null,
+        }),
+      });
+      if (!response.ok) throw new Error(await getApiErrorDetails(response));
       await refresh();
     },
     [refresh],
   );
 
   const unlinkBuild = useCallback(
-    async (loadoutId: string, slotType: string) => {
+    async (loadoutId: string, slotType: string, previousId: string) => {
       const response = await apiFetch(
-        `/api/loadouts/${loadoutId}/builds/${encodeURIComponent(slotType)}`,
+        `/api/loadouts/${loadoutId}/builds/${encodeURIComponent(slotType)}?expected_build_id=${encodeURIComponent(previousId)}`,
         {
           method: 'DELETE',
         },

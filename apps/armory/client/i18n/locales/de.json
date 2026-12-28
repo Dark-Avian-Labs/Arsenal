@@ -99,9 +99,9 @@
     "loadFailedRetry": "Dieses Loadout konnte nicht geladen werden. Bitte versuch es noch einmal.",
     "loadFailed": "Loadout konnte nicht geladen werden",
     "publicOne": "Öffentliches Loadout",
-    "manage": "Unter „Meine Builds“ verwalten",
+    "manage": "Bearbeiten",
     "loading": "Loadout wird geladen…",
-    "backToMyBuilds": "Zurück zu „Meine Builds“",
+    "backToMyBuilds": "Bibliothek",
     "abilities": "Fähigkeiten:",
     "openForBreakdown": "Öffne den Build für die vollständige Mod-Übersicht",
     "equipmentStillLoading": " (Ausrüstungsdaten werden noch geladen).",
@@ -110,8 +110,8 @@
   },
   "nav": {
     "favorites": "Favoriten",
-    "builds": "Builds",
-    "myBuilds": "Meine Builds",
+    "builds": "Entdecken",
+    "myBuilds": "Bibliothek",
     "addBuild": "Build hinzufügen"
   },
   "favorites": {
@@ -417,5 +417,27 @@
   },
   "legal": {
     "redirecting": "Weiterleitung zu den rechtlichen Informationen für"
+  },
+  "library": {
+    "builds": "Builds",
+    "search": "Build oder Ausrüstung suchen",
+    "all": "Alle Kategorien",
+    "recent": "Zuletzt geändert",
+    "name": "Name",
+    "sort": "Sortieren",
+    "noMatch": "Keine passenden Builds gefunden.",
+    "empty": "Noch keine Loadouts.",
+    "affects": "Betroffene Loadouts",
+    "linkHint": "Änderungen an diesem Build gelten für alle verknüpften Loadouts.",
+    "linked": "Verknüpft",
+    "occupied": "Belegt",
+    "duplicate": "Duplizieren",
+    "swap": "Wechseln",
+    "slot": "Slot auswählen",
+    "private": "Nur öffentliche oder nicht gelistete Builds sind hier möglich.",
+    "replace": "Ersetzt „{{name}}“ nur in diesem Loadout.",
+    "publish": "Diese Builds werden öffentlich und bestehende Freigabelinks werden ungültig.",
+    "copyHint": "Eine private Kopie mit eigenen Kopien aller Builds erstellen?",
+    "unlink": "Verknüpfung lösen"
   }
 }

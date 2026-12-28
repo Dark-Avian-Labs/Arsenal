@@ -20,14 +20,19 @@ import {
 } from '../BuildsCatalog/buildsCatalogUtils';
 
 interface EquipmentGridModalProps {
+  initialTab?: EquipmentPickerTab;
   onSelect: (equipmentType: string, uniqueName: string, displayName: string) => void;
   onClose: () => void;
 }
 
-export function EquipmentGridModal({ onSelect, onClose }: EquipmentGridModalProps) {
+export function EquipmentGridModal({
+  onSelect,
+  onClose,
+  initialTab = 'warframe',
+}: EquipmentGridModalProps) {
   const { t } = useTranslation();
   const locale = useLocale();
-  const [activeTab, setActiveTab] = useState<EquipmentPickerTab>('warframe');
+  const [activeTab, setActiveTab] = useState<EquipmentPickerTab>(initialTab);
   const [items, setItems] = useState<EquipmentItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

@@ -194,13 +194,36 @@ export function Layout() {
               ) : null}
             </nav>
             <button
-              className="btn btn-accent inline-flex items-center text-sm"
               type="button"
-              onClick={() => setShowAddBuild(true)}
+              className="btn btn-accent"
+              popoverTarget="armory-create"
+              style={{ anchorName: '--armory-create' } as React.CSSProperties}
             >
-              <MaterialSymbol name="note_stack_add" style={{ fontSize: 20 }} />
-              {t('nav.addBuild')}
+              <MaterialSymbol name="note_stack_add" />
+              {t('common.create')} <MaterialSymbol name="keyboard_arrow_down" />
             </button>
+            <div
+              popover="auto"
+              id="armory-create"
+              className="glass-modal-surface m-0 p-2"
+              onClick={(e) => e.currentTarget.hidePopover()}
+            >
+              <button
+                className="rounded-ui hover:bg-glass-hover block w-full px-4 py-2 text-left"
+                type="button"
+                onClick={() => setShowAddBuild(true)}
+              >
+                {t('nav.addBuild')}
+              </button>
+              {isLoggedIn && (
+                <Link
+                  className="rounded-ui hover:bg-glass-hover block px-4 py-2"
+                  to={APP_PATHS.myBuilds + '?tab=loadouts&create=1'}
+                >
+                  {t('loadouts.new')}
+                </Link>
+              )}
+            </div>
           </div>
         </div>
       </header>

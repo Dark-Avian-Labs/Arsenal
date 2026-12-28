@@ -36,6 +36,12 @@ export const router = createBrowserRouter([
             path: '/builder/builds/:equipmentType/:equipmentUniqueName',
             element: <BuildsByEquipmentPage />,
           },
+          {
+            path: '/builder/loadouts/:loadoutId/edit',
+            lazy: async () => ({
+              Component: (await import('../components/Loadout/LoadoutEditor')).LoadoutEditor,
+            }),
+          },
           { path: '/builder/loadouts/:loadoutId', element: <LoadoutDetailPage /> },
           { path: APP_PATHS.buildsExplore, element: <BuildsCatalogPage /> },
           { path: APP_PATHS.myBuilds, element: <BuildOverview /> },
