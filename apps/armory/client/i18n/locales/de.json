@@ -272,6 +272,8 @@
     "helpStatus": ": ausgelöste Statuseffekte pro Sekunde."
   },
   "builder": {
+    "equip": "Einsetzen",
+    "pickHint": "Wähle eine Mod als Ersatz.",
     "abilities": "Fähigkeiten",
     "arcanes": "Arcanes",
     "current": "Aktuell:",
@@ -358,8 +360,10 @@
     "leave": "Ohne Speichern verlassen",
     "copyBuildTitle": "Build kopieren",
     "saveAsCopyHint": "Der ursprüngliche Build bleibt unverändert. Diese Änderungen werden als neuer Build gespeichert.",
-    "decreaseSetRank": "Set-Rang verringern",
-    "increaseSetRank": "Set-Rang erhöhen",
+    "rank": "Rang",
+    "setTier": "Set-Stufe",
+    "drain": "Kosten",
+    "preview": "Vorschau",
     "editRiven": "Riven bearbeiten",
     "tauforgedHint": "Tau-geschmiedet (1,5-fache Werte)",
     "removeShard": "Scherbe entfernen",

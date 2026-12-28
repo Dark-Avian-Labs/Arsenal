@@ -8,6 +8,7 @@ import type { FormaCount } from '../../utils/formaCounter';
 import { GlassTooltip } from '../GlassTooltip';
 
 interface CapacityBarProps {
+  previewing?: boolean;
   capacity: {
     baseCapacity: number;
     capacityBonus: number;
@@ -44,6 +45,7 @@ function toolToggleClass(active: boolean, variant: 'success' | 'warning'): strin
 }
 
 export function CapacityBar({
+  previewing,
   capacity,
   formaCost,
   formaMode,
@@ -65,9 +67,11 @@ export function CapacityBar({
 
   return (
     <div className="glass-panel p-3">
-      <div className="mb-2 flex items-center justify-between text-xs">
-        <div className="flex items-center gap-3">
-          <span className="text-muted">{t('builder.capacity')}</span>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-muted">
+            {previewing ? t('builder.preview') : t('builder.capacity')}
+          </span>
           <span className={`font-semibold ${isOverCapacity ? 'text-danger' : 'text-foreground'}`}>
             {used} / {totalAvailable}
           </span>
@@ -78,7 +82,7 @@ export function CapacityBar({
           )}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           {formaCost && formaCost.total > 0 && (
             <div className="flex items-center gap-2">
               {formaCost.regular > 0 && (

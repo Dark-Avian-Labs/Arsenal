@@ -555,3 +555,129 @@ html:not(.dark) .mod-card-foil {
     scroll-behavior: auto !important;
   }
 }
+
+img:not([hidden]) + .asset-fallback {
+  display: none;
+}
+
+.armory-editor {
+  display: grid;
+  grid-template-columns: clamp(218px, 17%, 286px) minmax(0, 1.52fr) minmax(340px, 1fr);
+  border: var(--border-ui) solid var(--color-glass-border);
+  border-radius: var(--radius-ui-lg);
+  background: var(--color-glass);
+  box-shadow: var(--shadow-panel);
+  align-items: start;
+}
+.armory-editor > * {
+  min-width: 0;
+}
+.armory-editor .editor-build {
+  gap: 0;
+  border-inline: 1px solid var(--color-glass-divider);
+  background: var(--color-glass-hover);
+}
+.armory-editor :is(.glass-shell, .glass-panel) {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+.editor-build > :first-child {
+  border-bottom: 1px solid var(--color-glass-divider);
+}
+.editor-build .display-title {
+  font-size: clamp(20px, 1.65vw, 30px);
+  letter-spacing: -0.035em;
+}
+.editor-picker .glass-shell {
+  padding: 16px;
+}
+.mod-controls {
+  background: var(--color-accent-weak);
+  border: 1px solid color-mix(in oklab, var(--color-accent) 25%, transparent);
+  padding: 12px;
+  margin-top: 12px;
+  border-radius: var(--radius-ui);
+  font-size: 12px;
+  display: grid;
+  gap: 8px;
+}
+.mod-controls button {
+  background: var(--color-glass);
+  border: 1px solid var(--color-glass-border);
+  border-radius: var(--radius-ui-sm);
+  padding: 5px 9px;
+  min-height: 32px;
+  font-weight: 550;
+}
+.mod-controls button:hover {
+  border-color: var(--color-accent);
+}
+.mod-steps {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.mod-steps span {
+  min-width: 75px;
+}
+.mod-steps button {
+  padding: 4px;
+  min-width: 28px;
+  max-width: 40px;
+  flex: 1;
+}
+.mod-steps button[aria-pressed='true'] {
+  background: var(--color-accent);
+  color: var(--color-bg-end);
+}
+.armory-editor .editor-stats .flex.justify-between {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+@media (max-width: 1120px) {
+  .armory-editor {
+    grid-template-columns: 215px minmax(0, 1fr);
+  }
+  .editor-picker {
+    grid-column: 1/-1;
+    border-top: 1px solid var(--color-glass-divider);
+  }
+  .armory-editor .editor-build {
+    border-right: none;
+  }
+}
+@media (max-width: 760px) {
+  .armory-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .armory-editor .editor-build {
+    display: contents;
+  }
+  .editor-stats {
+    order: 2;
+  }
+  .editor-notes {
+    order: 3;
+  }
+  .editor-picker {
+    order: 1;
+  }
+  .mod-preview {
+    order: -1;
+    margin: 0 0 12px;
+    padding: 0;
+    border: 0;
+  }
+  .mod-steps span {
+    width: 100%;
+  }
+  .editor-picker .glass-shell {
+    padding: 12px;
+  }
+  #main-content:has(.armory-editor) {
+    padding-inline: 10px;
+  }
+}

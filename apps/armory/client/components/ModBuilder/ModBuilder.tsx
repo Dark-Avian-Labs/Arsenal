@@ -148,6 +148,7 @@ const IncarnonPickerPanel = lazy(() =>
 import { useTranslation } from 'react-i18next';
 
 import {
+  equipMod,
   applySetPieceDelta,
   applySetRankDelta,
   getAbilityName,
@@ -1113,91 +1114,86 @@ export function ModBuilder() {
     autoInstallStanceMod,
   ]);
 
-  const placementOptions = { requiredExaltedStanceName: selectedRequiredExaltedStanceName };
+  const placementOptions = useMemo(
+    () => ({ requiredExaltedStanceName: selectedRequiredExaltedStanceName }),
+    [selectedRequiredExaltedStanceName],
+  );
+  const [hoverMod, setHoverMod] = useState<Mod | null>(null);
+  const [dragTarget, setDragTarget] = useState<number>();
+  const [hoverRank, setHoverRank] = useState<number | null>(null);
+  const targetIndex = useCallback(
+    (mod: Mod) =>
+      activeSlotIndex ??
+      findEmptySlotForMod(slots, mod, {
+        ...placementOptions,
+        activeSlotType,
+        isRivenPlaceholder: mod.unique_name === RIVEN_PLACEHOLDER_UNIQUE,
+      })?.index,
+    [activeSlotIndex, activeSlotType, placementOptions, slots],
+  );
+  const displaySlots = useMemo(() => {
+    if (readOnly || formaMode || rightPanelMode !== 'mods') return hydratedSlots;
+    if (hoverMod) {
+      const index = dragTarget ?? targetIndex(hoverMod);
+      if (index !== undefined) return equipMod(hydratedSlots, index, hoverMod, placementOptions);
+    }
+    if (hoverRank !== null && activeSlotIndex !== undefined) {
+      return hydratedSlots.map((s) =>
+        s.index === activeSlotIndex ? { ...s, rank: hoverRank } : s,
+      );
+    }
+    return hydratedSlots;
+  }, [
+    readOnly,
+    formaMode,
+    rightPanelMode,
+    hydratedSlots,
+    hoverMod,
+    dragTarget,
+    targetIndex,
+    placementOptions,
+    hoverRank,
+    activeSlotIndex,
+  ]);
+  const previewing = displaySlots !== hydratedSlots;
+  useEffect(() => {
+    setHoverMod(null);
+    setDragTarget(undefined);
+    setHoverRank(null);
+  }, [activeSlotIndex, rightPanelMode, slots, formaMode]);
 
   const [searchResetKey, setSearchResetKey] = useState(0);
-  const openRivenEditorForSlotRef = useRef<number | null>(null);
-  const placedNewRivenRef = useRef(false);
-  const showRivenLimitToastRef = useRef(false);
-
-  const getDefaultRivenConfig = useCallback((): RivenConfig => {
-    return {
-      polarity: 'AP_ATTACK',
-      positive: [
-        { stat: '', value: 0, isNegative: false },
-        { stat: '', value: 0, isNegative: false },
-        { stat: '', value: 0, isNegative: false },
-      ],
-      negative: undefined,
-    };
-  }, []);
-
+  const [draftRivenArt, setDraftRivenArt] = useState<string>();
   const handleModDrop = useCallback(
     (slotIndex: number, mod: Mod) => {
       if (readOnly) return;
-      const isRivenPlaceholder = mod.unique_name === RIVEN_PLACEHOLDER_UNIQUE;
-      openRivenEditorForSlotRef.current = null;
-      placedNewRivenRef.current = false;
-      showRivenLimitToastRef.current = false;
-      setSlots((prev) => {
-        const targetSlot = prev.find((s) => s.index === slotIndex);
-        if (!targetSlot) return prev;
-
-        if (isRivenPlaceholder && targetSlot.type !== 'general') return prev;
-        if (!isRivenPlaceholder && !canPlaceModInSlot(mod, targetSlot.type, placementOptions)) {
-          return prev;
-        }
-
-        if (isRivenPlaceholder) {
-          if (targetSlot.mod && isRivenMod(targetSlot.mod)) {
-            openRivenEditorForSlotRef.current = slotIndex;
-            return prev;
-          }
-          const existingRiven = prev.find((s) => s.mod && isRivenMod(s.mod));
-          if (existingRiven && existingRiven.index !== slotIndex) {
-            showRivenLimitToastRef.current = true;
-            return prev;
-          }
-        }
-
-        const currentMods = prev.filter((s) => s.mod && s.index !== slotIndex).map((s) => s.mod!);
-
-        if (!isRivenPlaceholder && isModLockedOut(mod, currentMods)) {
-          return prev;
-        }
-
-        const rivenConfig = getDefaultRivenConfig();
-        const resolvedMod = isRivenPlaceholder ? createRivenMod(rivenConfig, mod.image_path) : mod;
-        if (isRivenPlaceholder) {
-          openRivenEditorForSlotRef.current = slotIndex;
-          placedNewRivenRef.current = true;
-        }
-
-        const updated = prev.map((s) =>
-          s.index === slotIndex
-            ? {
-                ...s,
-                mod: resolvedMod,
-                rank: resolvedMod.fusion_limit ?? 0,
-                setRank: resolvedMod.set_stats ? 1 : undefined,
-                riven_config: isRivenPlaceholder ? rivenConfig : undefined,
-                riven_art_path: isRivenPlaceholder ? mod.image_path : undefined,
-              }
-            : s,
-        );
-        return applySetPieceDelta(prev, updated);
-      });
-      if (showRivenLimitToastRef.current) {
+      setHoverMod(null);
+      if (mod.unique_name !== RIVEN_PLACEHOLDER_UNIQUE) {
+        setSlots((prev) => equipMod(prev, slotIndex, mod, placementOptions));
+        setSearchResetKey((k) => k + 1);
+        return;
+      }
+      const target = slots.find((s) => s.index === slotIndex);
+      if (!target || target.type !== 'general') return;
+      const existing = slots.find((s) => s.mod && isRivenMod(s.mod));
+      if (existing && existing.index !== slotIndex) {
         setRivenToastMessage(t('builder.oneRiven'));
         return;
       }
-      if (openRivenEditorForSlotRef.current !== null) {
-        setEditingRivenSlot(openRivenEditorForSlotRef.current);
-        setDraftRivenSlot(placedNewRivenRef.current ? openRivenEditorForSlotRef.current : null);
-      }
+      setDraftRivenSlot(existing ? null : slotIndex);
+      setDraftRivenArt(mod.image_path ?? undefined);
+      setEditingRivenSlot(slotIndex);
       setSearchResetKey((k) => k + 1);
     },
-    [getDefaultRivenConfig, placementOptions, readOnly],
+    [slots, placementOptions, readOnly, t],
+  );
+
+  const pickMod = useCallback(
+    (mod: Mod) => {
+      const index = targetIndex(mod);
+      if (index !== undefined) handleModDrop(index, mod);
+    },
+    [targetIndex, handleModDrop],
   );
 
   const handleSetRankChange = useCallback(
@@ -1317,8 +1313,8 @@ export function ModBuilder() {
   );
 
   const capacity = useMemo(
-    () => calculateTotalCapacity(hydratedSlots, modCapacityBase, orokinReactor),
-    [hydratedSlots, modCapacityBase, orokinReactor],
+    () => calculateTotalCapacity(displaySlots, modCapacityBase, orokinReactor),
+    [displaySlots, modCapacityBase, orokinReactor],
   );
 
   const formaCost = useMemo<FormaCount>(
@@ -1449,21 +1445,29 @@ export function ModBuilder() {
       if (editingRivenSlot === null) return;
       const rank = config.rivenRank ?? 8;
       setSlots((prev) =>
-        prev.map((slot) => {
-          if (slot.index !== editingRivenSlot) return slot;
-          if (!slot.mod || !isRivenMod(slot.mod)) return slot;
-          return {
-            ...slot,
-            rank,
-            riven_config: config,
-            mod: createRivenMod(config, slot.riven_art_path ?? slot.mod.image_path),
-          };
-        }),
+        applySetPieceDelta(
+          prev,
+          prev.map((slot) => {
+            if (slot.index !== editingRivenSlot) return slot;
+            const art =
+              draftRivenSlot === editingRivenSlot
+                ? draftRivenArt
+                : (slot.riven_art_path ?? slot.mod?.image_path);
+            return {
+              ...slot,
+              rank,
+              setRank: undefined,
+              riven_config: config,
+              riven_art_path: art,
+              mod: createRivenMod(config, art),
+            };
+          }),
+        ),
       );
       setEditingRivenSlot(null);
       setDraftRivenSlot(null);
     },
-    [editingRivenSlot],
+    [editingRivenSlot, draftRivenArt, draftRivenSlot],
   );
 
   const [rivenToastMessage, setRivenToastMessage] = useState<string | null>(null);
@@ -1475,25 +1479,9 @@ export function ModBuilder() {
   }, [rivenToastMessage]);
 
   const handleRivenClose = useCallback(() => {
-    if (editingRivenSlot !== null && draftRivenSlot === editingRivenSlot) {
-      setSlots((prev) =>
-        prev.map((s) =>
-          s.index === editingRivenSlot
-            ? {
-                ...s,
-                mod: undefined,
-                rank: undefined,
-                setRank: undefined,
-                riven_config: undefined,
-                riven_art_path: undefined,
-              }
-            : s,
-        ),
-      );
-    }
     setEditingRivenSlot(null);
     setDraftRivenSlot(null);
-  }, [draftRivenSlot, editingRivenSlot]);
+  }, []);
 
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [saveMode, setSaveMode] = useState<'save' | 'copy' | 'save-as-copy'>('save');
@@ -1904,17 +1892,26 @@ export function ModBuilder() {
 
   return (
     <div
+      onDragEnd={() => {
+        setHoverMod(null);
+        setDragTarget(undefined);
+      }}
       className="mx-auto max-w-[2000px] space-y-6"
       onClick={hasSelection ? handleBackgroundClick : undefined}
     >
-      <div className="flex flex-col gap-6 2xl:flex-row 2xl:items-stretch">
-        <div className="w-full shrink-0 space-y-4 2xl:w-72">
+      <div
+        className={
+          readOnly ? 'flex flex-col gap-6 2xl:flex-row 2xl:items-stretch' : 'armory-editor'
+        }
+      >
+        <div className={readOnly ? 'w-full shrink-0 space-y-4 2xl:w-72' : 'editor-stats space-y-3'}>
           {selectedEquipment && (
             <StatsPanel
+              originalSlots={previewing ? hydratedSlots : undefined}
               equipment={selectedEquipment as Warframe | Weapon}
               type={equipmentType}
               displayName={warframeDisplayName}
-              slots={hydratedSlots}
+              slots={displaySlots}
               shardSlots={equipmentType === 'warframe' ? shardSlots : undefined}
               shardTypes={equipmentType === 'warframe' ? shardTypes : undefined}
               valenceBonus={effectiveValenceBonus}
@@ -2012,14 +2009,14 @@ export function ModBuilder() {
           {selectedEquipment && equipmentType !== 'warframe' && (
             <ElementOutput
               weapon={selectedEquipment as Weapon}
-              slots={hydratedSlots}
+              slots={displaySlots}
               valenceBonus={effectiveValenceBonus}
             />
           )}
         </div>
 
         <div
-          className={`flex min-h-0 w-full flex-col gap-4 ${readOnly ? 'min-w-0 flex-1' : 'shrink-0 2xl:w-[820px]'}`}
+          className={`flex min-h-0 w-full flex-col gap-4 ${readOnly ? 'min-w-0 flex-1' : 'editor-build min-w-0'}`}
         >
           <div className="glass-shell shrink-0 p-4 sm:p-5">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -2165,6 +2162,8 @@ export function ModBuilder() {
                 onDrop={handleModDrop}
                 onSwap={handleModSwap}
                 onRemove={handleModRemove}
+                onRankPreview={setHoverRank}
+                onDragTarget={setDragTarget}
                 onRankChange={handleRankChange}
                 onSetRankChange={handleSetRankChange}
                 onEditRiven={(slotIndex) => {
@@ -2210,6 +2209,7 @@ export function ModBuilder() {
 
           <div className="shrink-0">
             <CapacityBar
+              previewing={previewing}
               capacity={capacity}
               formaCost={formaCost}
               formaMode={formaMode}
@@ -2231,7 +2231,7 @@ export function ModBuilder() {
 
           {selectedEquipment && (
             <div className="glass-shell shrink-0 p-4">
-              <div className="flex min-h-[136px] items-start justify-between gap-3 overflow-visible">
+              <div className="flex min-h-[136px] flex-wrap items-start justify-between gap-3 overflow-visible">
                 {supportsArcanes && (
                   <div className={readOnly ? 'opacity-95' : undefined}>
                     <ArcaneSlots
@@ -2273,14 +2273,14 @@ export function ModBuilder() {
               value={buildDescription}
               onChange={setBuildDescription}
               readOnly={readOnly}
-              className="min-h-0"
+              className="editor-notes min-h-0"
             />
           ) : null}
           {readOnly && buildId ? <BuildLoadoutsPanel buildId={buildId} /> : null}
         </div>
 
         {!readOnly ? (
-          <div className="min-w-0 flex-1">
+          <div className="editor-picker min-w-0 flex-1">
             <div className="glass-shell p-4 sm:p-5">
               <div>
                 <div className={rightPanelMode !== 'mods' ? 'hidden' : ''}>
@@ -2290,16 +2290,7 @@ export function ModBuilder() {
                         active={rightPanelMode === 'mods'}
                         searchResetKey={searchResetKey}
                         equipmentType={equipmentType}
-                        equipment={
-                          selectedEquipment
-                            ? {
-                                unique_name: selectedEquipment.unique_name,
-                                name: selectedEquipment.name,
-                                product_category: (selectedEquipment as Weapon).product_category,
-                                image_path: selectedEquipment.image_path,
-                              }
-                            : undefined
-                        }
+                        equipment={selectedEquipment ?? undefined}
                         equippedMods={equippedMods}
                         targetSlotType={activeSlotType}
                         onModRemove={() => {
@@ -2307,17 +2298,14 @@ export function ModBuilder() {
                             handleModRemove(activeSlotIndex);
                           }
                         }}
-                        onModSelect={(mod) => {
-                          const emptySlot = findEmptySlotForMod(slots, mod, {
-                            ...placementOptions,
-                            activeSlotType: activeSlotType,
-                            isRivenPlaceholder: mod.unique_name === RIVEN_PLACEHOLDER_UNIQUE,
-                          });
-
-                          if (emptySlot) {
-                            handleModDrop(emptySlot.index, mod);
-                          }
-                        }}
+                        onModSelect={pickMod}
+                        onPreview={setHoverMod}
+                        preview={
+                          previewing && hoverMod
+                            ? { mod: hoverMod, remaining: capacity.remaining }
+                            : undefined
+                        }
+                        replacing={hydratedSlots.find((s) => s.index === activeSlotIndex)?.mod}
                       />
                     </Suspense>
                   ) : (
@@ -2524,7 +2512,11 @@ export function ModBuilder() {
             availableStats={getRivenStatsForType(equipmentType, selectedEquipment?.name)}
             weaponType={rivenWeaponType}
             weaponDisposition={rivenDisposition}
-            config={slots.find((s) => s.index === editingRivenSlot)?.riven_config}
+            config={
+              draftRivenSlot === editingRivenSlot
+                ? undefined
+                : slots.find((s) => s.index === editingRivenSlot)?.riven_config
+            }
             onSave={handleRivenSave}
             onClose={handleRivenClose}
           />

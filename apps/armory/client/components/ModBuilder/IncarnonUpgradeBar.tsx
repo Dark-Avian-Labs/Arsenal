@@ -64,13 +64,20 @@ export function IncarnonUpgradeBar({
                 />
               ) : selectedPerk?.imagePath ? (
                 <img
+                  key={selectedPerk.imagePath}
+                  onError={(e) => {
+                    e.currentTarget.hidden = true;
+                  }}
                   src={perkImageUrl(selectedPerk)}
                   alt=""
                   className="invert-on-light h-10 w-10 object-contain"
                   draggable={false}
                 />
-              ) : (
-                <span className="text-foreground text-[10px] font-semibold">EVO{tier.tier}</span>
+              ) : null}
+              {unlocked && (
+                <span className="asset-fallback text-foreground text-[10px] font-semibold">
+                  EVO{tier.tier}
+                </span>
               )}
               <span className="bg-glass text-muted absolute -top-1 -left-1 flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold">
                 {tier.tier}

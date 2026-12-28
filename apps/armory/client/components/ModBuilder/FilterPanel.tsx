@@ -1,4 +1,4 @@
-import { MaterialSymbol } from '@dark-avian-labs/ui';
+import { MaterialSymbol, useLocale } from '@dark-avian-labs/ui';
 import {
   memo,
   useState,
@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { useModCatalog } from '../../hooks/useModCatalog';
 import type { Mod, ModRarity, EquipmentType } from '../../types/warframe';
 import { getModTypesForEquipment, NO_MOD_TYPES_FOR_EQUIPMENT } from '../../utils/equipmentModTypes';
+import { localizedName } from '../../utils/localizedText';
 import { filterCompatibleMods, isModLockedOut, isPostureMod } from '../../utils/modFiltering';
 import { isWeaponExilusMod } from '../../utils/modMetadata';
 import { createRivenPlaceholderMod, getRivenWeaponType } from '../../utils/riven';
@@ -33,6 +34,9 @@ interface FilterPanelProps {
     image_path?: string;
   };
   equippedMods: Mod[];
+  preview?: { mod: Mod; remaining: number };
+  replacing?: Mod;
+  onPreview: (mod: Mod | null) => void;
   onModSelect: (mod: Mod) => void;
   onModRemove?: () => void;
   targetSlotType?: 'general' | 'aura' | 'stance' | 'exilus' | 'posture';
@@ -152,6 +156,9 @@ export function FilterPanel({
   equipmentType,
   equipment,
   equippedMods,
+  preview,
+  replacing,
+  onPreview,
   onModSelect,
   onModRemove,
   targetSlotType,
@@ -159,6 +166,15 @@ export function FilterPanel({
   searchResetKey = 0,
 }: FilterPanelProps) {
   const { t } = useTranslation();
+  const locale = useLocale();
+  const dragging = useRef(false);
+  const [touch, setTouch] = useState(false);
+  const previewMod = useCallback(
+    (mod: Mod | null) => {
+      if (!dragging.current) onPreview(mod);
+    },
+    [onPreview],
+  );
   const [search, setSearch] = useState('');
 
   useEffect(() => {
@@ -168,14 +184,20 @@ export function FilterPanel({
   const [expandMods, setExpandMods] = useState(false);
   const [showLockedOut, setShowLockedOut] = useState(false);
 
+  useEffect(() => {
+    onPreview(null);
+  }, [search, rarity, showLockedOut, expandMods, onPreview]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [cardScale, setCardScale] = useState<number>(0);
+  const [columns, setColumns] = useState(2);
 
   const measure = useCallback(() => {
     if (!scrollRef.current) return;
     const width = scrollRef.current.clientWidth;
     if (width > 0) {
-      setCardScale(width / (4 * DEFAULT_LAYOUT.cardWidth));
+      const count = Math.max(2, Math.round(width / 160));
+      setColumns(count);
+      setCardScale(width / (count * DEFAULT_LAYOUT.cardWidth));
     }
   }, []);
 
@@ -241,9 +263,7 @@ export function FilterPanel({
         (m) => (m.type || '').toUpperCase() === 'STANCE' && isPostureMod(m),
       );
     } else if (targetSlotType === 'exilus') {
-      slotFiltered = compatMods.filter(
-        (m) => isWeaponExilusMod(m) || (m.type || '').toUpperCase() === 'AURA',
-      );
+      slotFiltered = compatMods.filter((m) => isWeaponExilusMod(m));
     } else if (targetSlotType) {
       slotFiltered = compatMods.filter((m) => {
         const t = (m.type || '').toUpperCase();
@@ -260,8 +280,10 @@ export function FilterPanel({
 
     const available: Mod[] = [];
     const locked: Mod[] = [];
+    const others = equippedMods.filter((m) => m !== replacing);
     for (const mod of textFiltered) {
-      if (isModLockedOut(mod, equippedMods)) {
+      if (mod.unique_name === replacing?.unique_name) continue;
+      if (isModLockedOut(mod, others)) {
         locked.push(mod);
       } else {
         available.push(mod);
@@ -275,6 +297,7 @@ export function FilterPanel({
     equipmentType,
     equipment,
     equippedMods,
+    replacing,
     targetSlotType,
     rarity,
     deferredSearch,
@@ -296,7 +319,7 @@ export function FilterPanel({
     [onModSelect],
   );
   const rivenWeaponType = getRivenWeaponType(equipmentType, equipment?.name);
-  const canShowRivenPlaceholder = targetSlotType !== 'stance' && targetSlotType !== 'exilus';
+  const canShowRivenPlaceholder = !targetSlotType || targetSlotType === 'general';
   const rivenArt = useMemo(() => {
     const preferredName = getRivenArtNameForType(equipmentType);
     if (preferredName) {
@@ -311,7 +334,7 @@ export function FilterPanel({
 
   return (
     <div className="mod-builder-side-panel flex min-h-0 flex-col">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-foreground text-lg font-semibold">{t('builder.mods')}</h2>
         <div className="flex items-center gap-3">
           <button
@@ -423,14 +446,25 @@ export function FilterPanel({
         ) : null}
       </div>
 
-      <div ref={scrollRef} className="custom-scroll max-h-[calc(100vh-420px)] overflow-y-auto">
+      <div
+        ref={scrollRef}
+        onDragStartCapture={() => {
+          dragging.current = true;
+        }}
+        onDragEndCapture={() => {
+          dragging.current = false;
+          onPreview(null);
+        }}
+        onPointerDownCapture={(e) => setTouch(e.pointerType === 'touch')}
+        className="custom-scroll max-h-[max(260px,calc(100dvh-420px))] overflow-y-auto"
+      >
         {loading && <p className="text-muted text-sm">{t('builder.loadingMods')}</p>}
         {!loading && displayMods.length === 0 && (
           <p className="text-muted text-sm">
             {allMods.length === 0 ? t('builder.noModsYet') : t('builder.noModsMatch')}
           </p>
         )}
-        <div className="grid grid-cols-4">
+        <div className="grid" style={{ gridTemplateColumns: `repeat(${columns},minmax(0,1fr))` }}>
           {cardScale > 0 && !loading && (displayMods.length > 0 || !!rivenWeaponType) && (
             <>
               {!search && (
@@ -509,6 +543,7 @@ export function FilterPanel({
                     expanded={expandMods}
                     scale={cardScale}
                     umbraSetEquippedCount={umbraSetEquippedCount}
+                    onPreview={previewMod}
                     onPick={handleModPick}
                   />
                 );
@@ -517,6 +552,43 @@ export function FilterPanel({
           )}
         </div>
       </div>
+      {(replacing || preview) && (
+        <div className="mod-preview border-glass-divider mt-2 flex min-h-11 items-center gap-2 border-t pt-2 text-xs">
+          <div className="min-w-0 flex-1">
+            <div className="truncate">
+              {replacing && localizedName(replacing, locale)}
+              {preview && (
+                <span className="text-accent">
+                  {' '}
+                  {replacing ? '→ ' : ''}
+                  {localizedName(preview.mod, locale)}
+                </span>
+              )}
+            </div>
+            {preview ? (
+              <span className={preview.remaining < 0 ? 'text-danger' : 'text-muted'}>
+                {t('builder.preview')} · {preview.remaining} {t('builder.remaining')}
+              </span>
+            ) : (
+              <span className="text-muted">{t('builder.pickHint')}</span>
+            )}
+          </div>
+          {touch && preview && (
+            <>
+              <button type="button" className="btn btn-secondary" onClick={() => onPreview(null)}>
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-accent"
+                onClick={() => handleModPick(preview.mod, false)}
+              >
+                {t('builder.equip')}
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -527,8 +599,10 @@ const ModPickerCard = memo(function ModPickerCard({
   expanded,
   scale,
   umbraSetEquippedCount,
+  onPreview,
   onPick,
 }: {
+  onPreview: (mod: Mod | null) => void;
   mod: Mod;
   locked: boolean;
   expanded: boolean;
@@ -538,7 +612,37 @@ const ModPickerCard = memo(function ModPickerCard({
 }) {
   return (
     <div
-      onClick={() => onPick(mod, locked)}
+      role="button"
+      tabIndex={locked ? -1 : 0}
+      aria-label={mod.name}
+      aria-disabled={locked}
+      onPointerEnter={(e) => {
+        if (!locked && e.pointerType === 'mouse') onPreview(mod);
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === 'mouse') onPreview(null);
+      }}
+      onFocus={() => {
+        if (!locked) onPreview(mod);
+      }}
+      onBlur={(e) => {
+        if (!(e.relatedTarget instanceof Element && e.relatedTarget.closest('.mod-preview')))
+          onPreview(null);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onPick(mod, locked);
+        }
+      }}
+      onClick={(event) => {
+        if (locked) return;
+        if ((event.nativeEvent as PointerEvent).pointerType === 'touch') {
+          onPreview(mod);
+          return;
+        }
+        onPick(mod, locked);
+      }}
       className={`${locked ? 'cursor-not-allowed' : 'cursor-pointer'}`}
       style={{
         contentVisibility: 'auto',

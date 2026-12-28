@@ -188,18 +188,21 @@ export function AbilityBar({
               >
                 {icon ? (
                   <img
+                    key={icon}
                     src={icon}
+                    onError={(e) => {
+                      e.currentTarget.hidden = true;
+                    }}
                     alt=""
                     className="invert-on-light h-10 w-10 rounded object-cover"
                     draggable={false}
                   />
-                ) : (
-                  <span
-                    className={`text-lg font-bold ${isReplaced ? 'text-danger' : 'text-muted/50'}`}
-                  >
-                    {initial}
-                  </span>
-                )}
+                ) : null}
+                <span
+                  className={`asset-fallback text-lg font-bold ${isReplaced ? 'text-danger' : 'text-muted/50'}`}
+                >
+                  {initial}
+                </span>
                 <span
                   className={`absolute -top-1 -left-1 flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold ${
                     isReplaced ? 'bg-danger text-white' : 'bg-glass-active text-muted'

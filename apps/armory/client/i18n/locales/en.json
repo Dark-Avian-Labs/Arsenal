@@ -272,6 +272,8 @@
     "helpStatus": ": status procs applied per second."
   },
   "builder": {
+    "equip": "Equip",
+    "pickHint": "Select a mod to replace this one.",
     "abilities": "Abilities",
     "arcanes": "Arcanes",
     "current": "Current:",
@@ -358,8 +360,10 @@
     "leave": "Leave without saving",
     "copyBuildTitle": "Copy Build",
     "saveAsCopyHint": "The original build stays as it is. These edits are saved as a new build.",
-    "decreaseSetRank": "Decrease set rank",
-    "increaseSetRank": "Increase set rank",
+    "rank": "Rank",
+    "setTier": "Set tier",
+    "drain": "Drain",
+    "preview": "Preview",
     "editRiven": "Edit Riven",
     "tauforgedHint": "Tauforged (1.5x values)",
     "removeShard": "Remove Shard",

@@ -44,7 +44,7 @@ export type ModPreviewDisplay = {
   polarityMatch: ReturnType<typeof polarityMatchForUi>;
 };
 
-function getModPreviewDisplay(
+export function getModPreviewDisplay(
   mod: Mod,
   options?: {
     rank?: number;
