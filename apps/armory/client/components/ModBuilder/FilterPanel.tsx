@@ -34,7 +34,7 @@ interface FilterPanelProps {
     image_path?: string;
   };
   equippedMods: Mod[];
-  preview?: { mod: Mod; remaining: number };
+  preview: Mod | null;
   replacing?: Mod;
   onPreview: (mod: Mod | null) => void;
   onModSelect: (mod: Mod) => void;
@@ -552,41 +552,19 @@ export function FilterPanel({
           )}
         </div>
       </div>
-      {(replacing || preview) && (
-        <div className="mod-preview border-glass-divider mt-2 flex min-h-11 items-center gap-2 border-t pt-2 text-xs">
-          <div className="min-w-0 flex-1">
-            <div className="truncate">
-              {replacing && localizedName(replacing, locale)}
-              {preview && (
-                <span className="text-accent">
-                  {' '}
-                  {replacing ? '→ ' : ''}
-                  {localizedName(preview.mod, locale)}
-                </span>
-              )}
-            </div>
-            {preview ? (
-              <span className={preview.remaining < 0 ? 'text-danger' : 'text-muted'}>
-                {t('builder.preview')} · {preview.remaining} {t('builder.remaining')}
-              </span>
-            ) : (
-              <span className="text-muted">{t('builder.pickHint')}</span>
-            )}
-          </div>
-          {touch && preview && (
-            <>
-              <button type="button" className="btn btn-secondary" onClick={() => onPreview(null)}>
-                {t('common.cancel')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-accent"
-                onClick={() => handleModPick(preview.mod, false)}
-              >
-                {t('builder.equip')}
-              </button>
-            </>
-          )}
+      {touch && preview && (
+        <div className="mod-preview flex items-center gap-2 pt-2 text-xs">
+          <span className="min-w-0 flex-1 truncate">{localizedName(preview, locale)}</span>
+          <button type="button" className="btn btn-secondary" onClick={() => onPreview(null)}>
+            {t('common.cancel')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-accent"
+            onClick={() => handleModPick(preview, false)}
+          >
+            {t('builder.equip')}
+          </button>
         </div>
       )}
     </div>

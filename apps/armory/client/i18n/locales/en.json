@@ -273,7 +273,6 @@
   },
   "builder": {
     "equip": "Equip",
-    "pickHint": "Select a mod to replace this one.",
     "abilities": "Abilities",
     "arcanes": "Arcanes",
     "current": "Current:",
@@ -342,7 +341,6 @@
     "equipmentLoadFailed": "Equipment could not be loaded.",
     "shareImage": "Share build image",
     "openPip": "Open build in Picture-in-Picture",
-    "viewOnly": "View only",
     "readOnlyShared": "Read-only shared build",
     "copyBuild": "Copy build",
     "editAdmin": "Edit build (admin)",

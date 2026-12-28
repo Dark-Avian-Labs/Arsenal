@@ -1644,9 +1644,9 @@ export function ModBuilder() {
   };
 
   const readOnlyActionButtonClass =
-    'btn btn-secondary flex h-9 w-9 shrink-0 items-center justify-center p-0';
+    'btn btn-secondary bg-glass flex h-9 w-9 shrink-0 items-center justify-center p-0';
   const readOnlyAdminEditButtonClass =
-    'btn btn-danger flex h-9 w-9 shrink-0 items-center justify-center p-0';
+    'btn btn-danger bg-glass flex h-9 w-9 shrink-0 items-center justify-center p-0';
 
   const confirmSave = async () => {
     if (!selectedEquipment || !saveMode) return;
@@ -1888,17 +1888,106 @@ export function ModBuilder() {
         setHoverMod(null);
         setDragTarget(undefined);
       }}
-      className="mx-auto max-w-[2000px] space-y-6"
+      className={`mx-auto space-y-5 ${readOnly ? 'max-w-[1200px]' : 'max-w-[2000px]'}`}
       onClick={hasSelection ? handleBackgroundClick : undefined}
     >
-      <div
-        className={
-          readOnly ? 'flex flex-col gap-6 2xl:flex-row 2xl:items-stretch' : 'armory-editor'
-        }
-      >
-        <div className={readOnly ? 'w-full shrink-0 space-y-4 2xl:w-72' : 'editor-stats space-y-3'}>
+      {readOnly && (
+        <header className="arsenal-masthead flex flex-wrap items-center justify-between gap-4 py-0">
+          <div className="flex min-w-0 flex-auto flex-col gap-1 [text-shadow:0_1px_4px_#22254066]">
+            <h1 className="display-title text-[clamp(1.75rem,3vw,2.5rem)] leading-tight tracking-tight [overflow-wrap:anywhere]">
+              {buildName}
+            </h1>
+            <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
+              {selectedEquipment && <span>{warframeDisplayName ?? selectedEquipment.name}</span>}
+              {viewOwnerUserId != null &&
+                (viewOwnerUsername ? (
+                  <Link to={userBuildsPath(viewOwnerUsername)} className="hover:underline">
+                    {t('builds.by')} {viewOwnerUsername}
+                  </Link>
+                ) : buildOwnerUsername === deletedOwnerLabel ? (
+                  <span>
+                    {t('builds.by')} {deletedOwnerLabel}
+                  </span>
+                ) : null)}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {currentBuildId ? (
+              <>
+                {canEditBuild ? (
+                  <button
+                    type="button"
+                    className={
+                      !isBuildOwner ? readOnlyAdminEditButtonClass : readOnlyActionButtonClass
+                    }
+                    onClick={() => navigate(buildEditPath(currentBuildId))}
+                    title={!isBuildOwner ? t('builder.editAdmin') : t('builder.edit')}
+                    aria-label={!isBuildOwner ? t('builder.editAdmin') : t('builder.edit')}
+                  >
+                    <MaterialSymbol name="edit_document" style={{ fontSize: 22 }} />
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className={readOnlyActionButtonClass}
+                  onClick={() => setShowShareModal(true)}
+                  title={t('builder.shareImage')}
+                  aria-label={t('builder.shareImage')}
+                >
+                  <MaterialSymbol name="share" style={{ fontSize: 22 }} />
+                </button>
+                <Show when="signed-in">
+                  <button
+                    type="button"
+                    className={`${readOnlyActionButtonClass}${isFavorited ? ' text-accent' : ''}`}
+                    onClick={() => {
+                      void handleToggleFavorite();
+                    }}
+                    disabled={favoriteBusy}
+                    title={isFavorited ? t('favorites.remove') : t('favorites.add')}
+                    aria-label={isFavorited ? t('favorites.remove') : t('favorites.add')}
+                    aria-pressed={isFavorited}
+                  >
+                    <MaterialSymbol name="favorite" filled={isFavorited} style={{ fontSize: 22 }} />
+                  </button>
+                </Show>
+                <Show when="signed-out">
+                  <SignInButton
+                    mode="modal"
+                    forceRedirectUrl={`${window.location.pathname}${window.location.search}`}
+                  >
+                    <button
+                      type="button"
+                      className={readOnlyActionButtonClass}
+                      title={t('favorites.signIn')}
+                      aria-label={t('favorites.signIn')}
+                    >
+                      <MaterialSymbol name="favorite" style={{ fontSize: 22 }} />
+                    </button>
+                  </SignInButton>
+                </Show>
+                {!isBuildOwner ? (
+                  <button
+                    type="button"
+                    className="btn btn-accent gap-2"
+                    onClick={() => openSaveModal('copy')}
+                    title={t('builder.copyBuild')}
+                    aria-label={t('builder.copyBuild')}
+                  >
+                    <MaterialSymbol name="content_copy" style={{ fontSize: 18 }} />
+                    {t('builder.copyBuild')}
+                  </button>
+                ) : null}
+              </>
+            ) : null}
+          </div>
+        </header>
+      )}
+      <div className={readOnly ? 'armory-view' : 'armory-editor'}>
+        <div className="editor-stats min-w-0 space-y-3">
           {selectedEquipment && (
             <StatsPanel
+              readOnly={readOnly}
               originalSlots={previewing ? hydratedSlots : undefined}
               equipment={selectedEquipment as Warframe | Weapon}
               type={equipmentType}
@@ -1912,15 +2001,17 @@ export function ModBuilder() {
               incarnonSelections={incarnonSelections}
               headerActions={
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    className="btn btn-secondary flex h-9 w-9 shrink-0 items-center justify-center p-0"
-                    onClick={() => setShowShareModal(true)}
-                    title={t('builder.shareImage')}
-                    aria-label={t('builder.shareImage')}
-                  >
-                    <MaterialSymbol name="share" style={{ fontSize: 22 }} />
-                  </button>
+                  {!readOnly && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary flex h-9 w-9 shrink-0 items-center justify-center p-0"
+                      onClick={() => setShowShareModal(true)}
+                      title={t('builder.shareImage')}
+                      aria-label={t('builder.shareImage')}
+                    >
+                      <MaterialSymbol name="share" style={{ fontSize: 22 }} />
+                    </button>
+                  )}
                   {isBuildOwner &&
                   buildVisibility === 'unlisted' &&
                   buildShareToken &&
@@ -2008,268 +2099,194 @@ export function ModBuilder() {
         </div>
 
         <div
-          className={`flex min-h-0 w-full flex-col gap-4 ${readOnly ? 'min-w-0 flex-1' : 'editor-build min-w-0'}`}
+          className={`flex min-h-0 w-full flex-col gap-4 ${readOnly ? 'view-build min-w-0' : 'editor-build min-w-0'}`}
         >
-          <div className="glass-shell shrink-0 p-4 sm:p-5">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="min-w-0 space-y-1">
-                {readOnly ? (
-                  <div className="flex flex-col gap-0.5">
-                    <span className="display-title text-foreground text-[2rem] leading-tight">
-                      {buildName}
-                    </span>
-                    {viewOwnerUserId != null &&
-                      (viewOwnerUsername ? (
-                        <Link
-                          to={userBuildsPath(viewOwnerUsername)}
-                          className="text-muted hover:text-accent w-fit text-sm transition-colors"
-                        >
-                          {t('builds.by')} {viewOwnerUsername}
-                        </Link>
-                      ) : buildOwnerUsername === deletedOwnerLabel ? (
-                        <span className="text-muted text-sm">
-                          {t('builds.by')} {deletedOwnerLabel}
-                        </span>
-                      ) : null)}
-                    <span className="text-muted/70 text-xs">{t('builder.viewOnly')}</span>
-                  </div>
-                ) : (
+          {!readOnly && (
+            <div className="glass-shell shrink-0 p-4 sm:p-5">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
                     <span className="display-title text-foreground text-[2rem]">{buildName}</span>
                     {!canEditBuild && (
                       <span className="text-muted/70 text-xs">{t('builder.readOnlyShared')}</span>
                     )}
                   </div>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {equipmentType !== 'warframe' && (
-                  <button
-                    className="btn btn-secondary text-sm"
-                    onClick={addToCompare}
-                    disabled={readOnly || compareFull}
-                    title={compareFull ? t('compare.max') : t('compare.addCurrent')}
-                  >
-                    {t('compare.title')}
-                  </button>
-                )}
-                {readOnly && currentBuildId ? (
-                  <>
-                    {!isBuildOwner ? (
-                      <button
-                        type="button"
-                        className={readOnlyActionButtonClass}
-                        onClick={() => openSaveModal('copy')}
-                        title={t('builder.copyBuild')}
-                        aria-label={t('builder.copyBuild')}
-                      >
-                        <MaterialSymbol name="content_copy" style={{ fontSize: 22 }} />
-                      </button>
-                    ) : null}
-                    {canEditBuild ? (
-                      <button
-                        type="button"
-                        className={
-                          !isBuildOwner ? readOnlyAdminEditButtonClass : readOnlyActionButtonClass
-                        }
-                        onClick={() => navigate(buildEditPath(currentBuildId))}
-                        title={!isBuildOwner ? t('builder.editAdmin') : t('builder.edit')}
-                        aria-label={!isBuildOwner ? t('builder.editAdmin') : t('builder.edit')}
-                      >
-                        <MaterialSymbol name="edit_document" style={{ fontSize: 22 }} />
-                      </button>
-                    ) : null}
-                    <Show when="signed-in">
-                      <button
-                        type="button"
-                        className={`${readOnlyActionButtonClass}${isFavorited ? ' text-accent' : ''}`}
-                        onClick={() => {
-                          void handleToggleFavorite();
-                        }}
-                        disabled={favoriteBusy}
-                        title={isFavorited ? t('favorites.remove') : t('favorites.add')}
-                        aria-label={isFavorited ? t('favorites.remove') : t('favorites.add')}
-                        aria-pressed={isFavorited}
-                      >
-                        <MaterialSymbol
-                          name="favorite"
-                          filled={isFavorited}
-                          style={{ fontSize: 22 }}
-                        />
-                      </button>
-                    </Show>
-                    <Show when="signed-out">
-                      <SignInButton
-                        mode="modal"
-                        forceRedirectUrl={`${window.location.pathname}${window.location.search}`}
-                      >
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {equipmentType !== 'warframe' && (
+                    <button
+                      className="btn btn-secondary text-sm"
+                      onClick={addToCompare}
+                      disabled={compareFull}
+                      title={compareFull ? t('compare.max') : t('compare.addCurrent')}
+                    >
+                      {t('compare.title')}
+                    </button>
+                  )}
+                  {canEditBuild ? (
+                    <>
+                      <Show when="signed-in">
+                        {currentBuildId ? (
+                          <button
+                            type="button"
+                            className="btn btn-secondary"
+                            onClick={() => openSaveModal('save-as-copy')}
+                          >
+                            {t('builder.saveAsCopy')}
+                          </button>
+                        ) : null}
                         <button
                           type="button"
-                          className={readOnlyActionButtonClass}
-                          title={t('favorites.signIn')}
-                          aria-label={t('favorites.signIn')}
+                          className="btn btn-accent"
+                          onClick={() => openSaveModal('save')}
                         >
-                          <MaterialSymbol name="favorite" style={{ fontSize: 22 }} />
+                          {t('builder.saveBuild')}
                         </button>
-                      </SignInButton>
-                    </Show>
-                  </>
-                ) : null}
-                {!readOnly && canEditBuild ? (
-                  <>
-                    <Show when="signed-in">
-                      {currentBuildId ? (
-                        <button
-                          type="button"
-                          className="btn btn-secondary"
-                          onClick={() => openSaveModal('save-as-copy')}
+                      </Show>
+                      <Show when="signed-out">
+                        <SignInButton
+                          mode="modal"
+                          forceRedirectUrl={`${window.location.pathname}${window.location.search}`}
                         >
-                          {t('builder.saveAsCopy')}
-                        </button>
-                      ) : null}
-                      <button
-                        type="button"
-                        className="btn btn-accent"
-                        onClick={() => openSaveModal('save')}
-                      >
-                        {t('builder.saveBuild')}
-                      </button>
-                    </Show>
-                    <Show when="signed-out">
-                      <SignInButton
-                        mode="modal"
-                        forceRedirectUrl={`${window.location.pathname}${window.location.search}`}
-                      >
-                        <button type="button" className="btn btn-accent">
-                          {t('builder.signInToSave')}
-                        </button>
-                      </SignInButton>
-                    </Show>
-                  </>
-                ) : null}
-              </div>
-            </div>
-          </div>
-
-          <div className="shrink-0">
-            {selectedEquipment ? (
-              <ModSlotGrid
-                slots={hydratedSlots}
-                onDrop={handleModDrop}
-                onSwap={handleModSwap}
-                onRemove={handleModRemove}
-                onRankPreview={setHoverRank}
-                onDragTarget={setDragTarget}
-                onRankChange={handleRankChange}
-                onSetRankChange={handleSetRankChange}
-                onEditRiven={(slotIndex) => {
-                  if (readOnly) return;
-                  const slot = slots.find((s) => s.index === slotIndex);
-                  if (!slot?.mod || !isRivenMod(slot.mod)) return;
-                  setEditingRivenSlot(slotIndex);
-                  setDraftRivenSlot(null);
-                }}
-                activeSlotIndex={readOnly ? undefined : activeSlotIndex}
-                onSlotClick={(slotIndex, slotType) => {
-                  if (readOnly) return;
-                  if (activeSlotIndex === slotIndex) {
-                    setActiveSlotType(undefined);
-                    setActiveSlotIndex(undefined);
-                  } else {
-                    setActiveSlotType(slotType);
-                    setActiveSlotIndex(slotIndex);
-                  }
-                  setRightPanelMode('mods');
-                  setActiveAbilityIndex(null);
-                  setActiveArcaneSlot(null);
-                  setActiveShardSlot(null);
-                  setActiveIncarnonTier(null);
-                }}
-                formaMode={formaMode}
-                onPolarityChange={handlePolarityChange}
-                equipmentType={equipmentType}
-                equipmentName={selectedEquipment.name}
-                readOnly={readOnly}
-              />
-            ) : (
-              <div className="glass-shell empty-state">
-                <h2 className="empty-state__title">{t('builder.preparing')}</h2>
-                <p className="empty-state__body">
-                  {equipmentLoadError
-                    ? t('builder.equipmentLoadError', { equipmentLoadError })
-                    : t('builder.preparingHint')}
-                </p>
-              </div>
-            )}
-          </div>
-
-          <div className="shrink-0">
-            <CapacityBar
-              previewing={previewing}
-              capacity={capacity}
-              formaCost={formaCost}
-              formaMode={formaMode}
-              onFormaToggle={readOnly ? undefined : () => setFormaMode((p) => !p)}
-              orokinReactor={orokinReactor}
-              onOrokinReactorToggle={
-                !readOnly && canEditBuild ? () => setOrokinReactor((p) => !p) : undefined
-              }
-              incarnonEnabled={incarnonEnabled}
-              onIncarnonToggle={
-                !readOnly && canEditBuild && hasIncarnon ? handleIncarnonToggle : undefined
-              }
-              incarnonAvailable={hasIncarnon}
-              buildVisibility={buildVisibility}
-              onBuildVisibilityChange={!readOnly && canEditBuild ? setBuildVisibility : undefined}
-              readOnly={readOnly}
-            />
-          </div>
-
-          {selectedEquipment && (
-            <div className="glass-shell shrink-0 p-4">
-              <div className="flex min-h-[136px] flex-wrap items-start justify-between gap-3 overflow-visible">
-                {supportsArcanes && (
-                  <div className={readOnly ? 'opacity-95' : undefined}>
-                    <ArcaneSlots
-                      readOnly={readOnly}
-                      slotCount={arcaneSlotCount}
-                      slots={arcaneSlots}
-                      activeSlot={activeArcaneSlot}
-                      onSlotClick={handleArcaneSlotClick}
-                      onRankChange={handleArcaneRankChange}
-                      onRemove={handleArcaneRemove}
-                      onDrop={(slotIndex, arcane) => {
-                        setArcaneSlots((prev) => {
-                          const next = [...prev];
-                          next[slotIndex] = { arcane, rank: getMaxRank(arcane) };
-                          return next;
-                        });
-                      }}
-                    />
-                  </div>
-                )}
-                {equipmentType === 'warframe' && (
-                  <div className={readOnly ? 'opacity-95' : undefined}>
-                    <ArchonShardSlots
-                      readOnly={readOnly}
-                      slots={shardSlots}
-                      shards={shardTypes}
-                      activeSlot={activeShardSlot}
-                      onSlotClick={handleShardSlotClick}
-                      onRemove={handleShardRemove}
-                    />
-                  </div>
-                )}
+                          <button type="button" className="btn btn-accent">
+                            {t('builder.signInToSave')}
+                          </button>
+                        </SignInButton>
+                      </Show>
+                    </>
+                  ) : null}
+                </div>
               </div>
             </div>
           )}
+          <div
+            className={readOnly ? 'view-board glass-shell flex flex-col p-1 sm:p-2' : 'contents'}
+          >
+            <div className="shrink-0">
+              {selectedEquipment ? (
+                <ModSlotGrid
+                  slots={hydratedSlots}
+                  onDrop={handleModDrop}
+                  onSwap={handleModSwap}
+                  onRemove={handleModRemove}
+                  onRankPreview={setHoverRank}
+                  onDragTarget={setDragTarget}
+                  onRankChange={handleRankChange}
+                  onSetRankChange={handleSetRankChange}
+                  onEditRiven={(slotIndex) => {
+                    if (readOnly) return;
+                    const slot = slots.find((s) => s.index === slotIndex);
+                    if (!slot?.mod || !isRivenMod(slot.mod)) return;
+                    setEditingRivenSlot(slotIndex);
+                    setDraftRivenSlot(null);
+                  }}
+                  activeSlotIndex={readOnly ? undefined : activeSlotIndex}
+                  onSlotClick={(slotIndex, slotType) => {
+                    if (readOnly) return;
+                    if (activeSlotIndex === slotIndex) {
+                      setActiveSlotType(undefined);
+                      setActiveSlotIndex(undefined);
+                    } else {
+                      setActiveSlotType(slotType);
+                      setActiveSlotIndex(slotIndex);
+                    }
+                    setRightPanelMode('mods');
+                    setActiveAbilityIndex(null);
+                    setActiveArcaneSlot(null);
+                    setActiveShardSlot(null);
+                    setActiveIncarnonTier(null);
+                  }}
+                  formaMode={formaMode}
+                  onPolarityChange={handlePolarityChange}
+                  equipmentType={equipmentType}
+                  equipmentName={selectedEquipment.name}
+                  readOnly={readOnly}
+                />
+              ) : (
+                <div className="glass-shell empty-state">
+                  <h2 className="empty-state__title">{t('builder.preparing')}</h2>
+                  <p className="empty-state__body">
+                    {equipmentLoadError
+                      ? t('builder.equipmentLoadError', { equipmentLoadError })
+                      : t('builder.preparingHint')}
+                  </p>
+                </div>
+              )}
+            </div>
 
+            <div className={readOnly ? 'order-first' : 'shrink-0'}>
+              <CapacityBar
+                previewing={previewing}
+                capacity={capacity}
+                formaCost={formaCost}
+                formaMode={formaMode}
+                onFormaToggle={readOnly ? undefined : () => setFormaMode((p) => !p)}
+                orokinReactor={orokinReactor}
+                onOrokinReactorToggle={
+                  !readOnly && canEditBuild ? () => setOrokinReactor((p) => !p) : undefined
+                }
+                incarnonEnabled={incarnonEnabled}
+                onIncarnonToggle={
+                  !readOnly && canEditBuild && hasIncarnon ? handleIncarnonToggle : undefined
+                }
+                incarnonAvailable={hasIncarnon}
+                buildVisibility={buildVisibility}
+                onBuildVisibilityChange={!readOnly && canEditBuild ? setBuildVisibility : undefined}
+                readOnly={readOnly}
+              />
+            </div>
+
+            {selectedEquipment && (supportsArcanes || equipmentType === 'warframe') && (
+              <div
+                className={
+                  readOnly ? 'border-glass-divider mx-3 border-t py-4' : 'glass-shell shrink-0 p-4'
+                }
+              >
+                <div
+                  className={`flex flex-wrap items-start justify-between gap-3 overflow-visible ${readOnly ? '' : 'min-h-[136px]'}`}
+                >
+                  {supportsArcanes && (
+                    <div className={readOnly ? 'opacity-95' : undefined}>
+                      <ArcaneSlots
+                        readOnly={readOnly}
+                        slotCount={arcaneSlotCount}
+                        slots={arcaneSlots}
+                        activeSlot={activeArcaneSlot}
+                        onSlotClick={handleArcaneSlotClick}
+                        onRankChange={handleArcaneRankChange}
+                        onRemove={handleArcaneRemove}
+                        onDrop={(slotIndex, arcane) => {
+                          setArcaneSlots((prev) => {
+                            const next = [...prev];
+                            next[slotIndex] = { arcane, rank: getMaxRank(arcane) };
+                            return next;
+                          });
+                        }}
+                      />
+                    </div>
+                  )}
+                  {equipmentType === 'warframe' && (
+                    <div className={readOnly ? 'opacity-95' : undefined}>
+                      <ArchonShardSlots
+                        readOnly={readOnly}
+                        slots={shardSlots}
+                        shards={shardTypes}
+                        activeSlot={activeShardSlot}
+                        onSlotClick={handleShardSlotClick}
+                        onRemove={handleShardRemove}
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
           {selectedEquipment ? (
             <BuildDescriptionPanel
               value={buildDescription}
               onChange={setBuildDescription}
               readOnly={readOnly}
-              className="editor-notes min-h-0"
+              className={readOnly ? 'view-notes' : 'editor-notes min-h-0'}
             />
           ) : null}
           {readOnly && buildId ? <BuildLoadoutsPanel buildId={buildId} /> : null}
@@ -2296,11 +2313,7 @@ export function ModBuilder() {
                         }}
                         onModSelect={pickMod}
                         onPreview={setHoverMod}
-                        preview={
-                          previewing && hoverMod
-                            ? { mod: hoverMod, remaining: capacity.remaining }
-                            : undefined
-                        }
+                        preview={previewing ? hoverMod : null}
                         replacing={hydratedSlots.find((s) => s.index === activeSlotIndex)?.mod}
                       />
                     </Suspense>

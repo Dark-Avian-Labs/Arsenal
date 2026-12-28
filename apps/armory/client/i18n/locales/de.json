@@ -273,7 +273,6 @@
   },
   "builder": {
     "equip": "Einsetzen",
-    "pickHint": "Wähle eine Mod als Ersatz.",
     "abilities": "Fähigkeiten",
     "arcanes": "Arcanes",
     "current": "Aktuell:",
@@ -342,7 +341,6 @@
     "equipmentLoadFailed": "Die Ausrüstung konnte nicht geladen werden.",
     "shareImage": "Build-Bild teilen",
     "openPip": "Build im Bild-im-Bild-Modus öffnen",
-    "viewOnly": "Nur ansehen",
     "readOnlyShared": "Geteilter Build (nur lesen)",
     "copyBuild": "Build kopieren",
     "editAdmin": "Build bearbeiten (Admin)",

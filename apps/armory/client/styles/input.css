@@ -560,6 +560,37 @@ img:not([hidden]) + .asset-fallback {
   display: none;
 }
 
+.armory-view {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.armory-view .view-notes {
+  flex: none;
+  padding: clamp(16px, 2vw, 24px);
+}
+.view-notes > h3 {
+  font-size: 1.125rem;
+}
+.view-notes > div {
+  min-height: 0;
+  font-size: 1rem;
+}
+@media (max-width: 960px) {
+  .armory-view {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .armory-view .view-build {
+    display: contents;
+  }
+  .armory-view .view-board {
+    order: -1;
+  }
+  .armory-view .editor-stats {
+    order: 0;
+  }
+}
 .armory-editor {
   display: grid;
   grid-template-columns: clamp(218px, 17%, 286px) minmax(0, 1.52fr) minmax(340px, 1fr);
@@ -577,6 +608,7 @@ img:not([hidden]) + .asset-fallback {
   border-inline: 1px solid var(--color-glass-divider);
   background: var(--color-glass-hover);
 }
+.view-board .glass-panel,
 .armory-editor :is(.glass-shell, .glass-panel) {
   border: 0;
   background: transparent;

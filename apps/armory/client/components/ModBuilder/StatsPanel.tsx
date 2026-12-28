@@ -43,6 +43,7 @@ interface StatsPanelProps {
   incarnonEnabled?: boolean;
   incarnonData?: IncarnonData | null;
   incarnonSelections?: IncarnonSelection[];
+  readOnly?: boolean;
   headerActions?: ReactNode;
 }
 
@@ -59,6 +60,7 @@ export function StatsPanel({
   incarnonEnabled = false,
   incarnonData = null,
   incarnonSelections,
+  readOnly,
   headerActions,
 }: StatsPanelProps) {
   const { t } = useTranslation();
@@ -77,6 +79,7 @@ export function StatsPanel({
       {isAvatar ? (
         <AvatarStats
           avatar={equipment as AvatarEquipment}
+          readOnly={readOnly}
           compact={type === 'companion'}
           displayName={displayName}
           abilities={type === 'warframe' ? abilities : undefined}
@@ -102,6 +105,7 @@ export function StatsPanel({
 
 function AvatarStats({
   avatar,
+  readOnly,
   compact,
   displayName,
   abilities,
@@ -111,6 +115,7 @@ function AvatarStats({
   shardTypes,
 }: {
   avatar: AvatarEquipment;
+  readOnly?: boolean;
   compact: boolean;
   displayName?: string;
   abilities?: ReactNode;
@@ -337,12 +342,17 @@ function AvatarStats({
       )}
 
       {passiveText && (
-        <div className="border-glass-divider mt-3 border-t pt-2">
-          <div className="text-muted text-[10px] font-semibold uppercase">{t('stats.passive')}</div>
+        <details
+          open={!readOnly || passiveText.length < 200}
+          className="border-glass-divider mt-3 border-t pt-2"
+        >
+          <summary className="text-muted cursor-pointer text-[10px] font-semibold uppercase">
+            {t('stats.passive')}
+          </summary>
           <div className="text-muted mt-1 text-xs leading-relaxed">
             <PassiveText text={passiveText} />
           </div>
-        </div>
+        </details>
       )}
 
       {abilities && <div className="border-glass-divider mt-3 border-t pt-2">{abilities}</div>}
