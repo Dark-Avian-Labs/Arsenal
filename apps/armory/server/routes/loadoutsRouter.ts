@@ -10,6 +10,7 @@ import {
   resolveShareTokenForVisibility,
 } from '../visibilityTokens.ts';
 import {
+  notePublicBuildsCatalogChanged,
   BUILD_SELECT_LIST,
   COPY_PREFIX,
   LOADOUT_SELECT_LIST,
@@ -278,6 +279,7 @@ loadoutsRouter.put('/loadouts/:id', (req: Request, res: Response) => {
     db.prepare(
       "UPDATE loadouts SET name = ?, visibility = ?, description = ?, share_token = ?, updated_at = datetime('now') WHERE id = ? AND clerk_user_id = ?",
     ).run(nextName, nextVisibility, nextDescription, nextShareToken, parsedId, clerkUserId);
+    notePublicBuildsCatalogChanged();
     res.json({
       success: true,
       name: nextName,
@@ -343,6 +345,7 @@ loadoutsRouter.post('/loadouts/:id/publish', (req: Request, res: Response) => {
       }
       throw e;
     }
+    notePublicBuildsCatalogChanged();
     res.json({ success: true });
   } catch (err) {
     sendInternalError(res, 'loadouts.publish', err);
@@ -373,6 +376,7 @@ loadoutsRouter.delete('/loadouts/:id', (req: Request, res: Response) => {
       db.prepare('DELETE FROM loadout_builds WHERE loadout_id = ?').run(id);
       db.prepare('DELETE FROM loadouts WHERE id = ? AND clerk_user_id = ?').run(id, clerkUserId);
     })();
+    notePublicBuildsCatalogChanged();
     res.json({ success: true });
   } catch (err) {
     sendInternalError(res, 'loadouts.delete', err);
@@ -577,6 +581,7 @@ loadoutsRouter.post('/loadouts/:id/builds', (req: Request, res: Response) => {
       res.status(409).json({ error: 'This slot changed. Reload the loadout before replacing it.' });
       return;
     }
+    notePublicBuildsCatalogChanged();
     res.json({ success: true });
   } catch (err) {
     sendInternalError(res, 'loadouts.addBuild', err);
@@ -621,6 +626,7 @@ loadoutsRouter.delete('/loadouts/:id/builds/:slotType', (req: Request, res: Resp
       res.status(409).json({ error: 'This slot changed. Reload the loadout before removing it.' });
       return;
     }
+    notePublicBuildsCatalogChanged();
     res.json({ success: true });
   } catch (err) {
     sendInternalError(res, 'loadouts.removeBuild', err);

@@ -1,232 +1,152 @@
-import { apiFetch } from '@dark-avian-labs/ui';
 import { useLocale } from '@dark-avian-labs/ui';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import { buildEquipmentBuildsListPath } from '../../app/paths';
+import { useApi } from '../../hooks/useApi';
 import type { EquipmentType } from '../../types/warframe';
 import { localizedName } from '../../utils/localizedText';
 import { normalizeEquipmentName } from '../../utils/specialItems';
 import { CatalogSkeleton } from '../ui/skeletons';
+import { ExploreResults } from './BuildsByEquipmentPage';
 import {
   catalogKeyForItem,
-  CATEGORY_API,
   HIDDEN_EMPTY_TABS,
   loadEquipmentItemsForTab,
-  EQUIPMENT_PICKER_GRID_CLASS,
-  EQUIPMENT_PICKER_TILE_BUTTON_CLASS,
-  EQUIPMENT_PICKER_TILE_INTERACTIVE_CLASS,
-  EQUIPMENT_PICKER_TILE_SIZE_CLASS,
   TAB_LABELS,
   TAB_ORDER,
   type EquipmentItem,
-  type EquipmentPickerTab,
 } from './buildsCatalogUtils';
 
-type CatalogEntry = {
-  equipment_type: string;
+export type CatalogEntry = {
+  equipment_type: EquipmentType;
   equipment_unique_name: string;
   build_count: number;
+  loadout_count: number;
 };
+const categories = TAB_ORDER.filter(
+  (key) => key === 'companion_weapon' || !HIDDEN_EMPTY_TABS.has(key),
+);
 
 export function BuildsCatalogPage() {
   const { t } = useTranslation();
-  const locale = useLocale();
-  const navigate = useNavigate();
-  const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
-  const [catalogLoading, setCatalogLoading] = useState(true);
-  const [catalogError, setCatalogError] = useState<string | null>(null);
-
-  const [activeTab, setActiveTab] = useState<EquipmentPickerTab>('warframe');
-  const [items, setItems] = useState<EquipmentItem[]>([]);
-  const [itemsLoading, setItemsLoading] = useState(false);
-  const [itemsError, setItemsError] = useState<string | null>(null);
-  const [failedImageKeys, setFailedImageKeys] = useState<Record<string, true>>({});
-
-  const handleImageError = useCallback((catalogKey: string) => {
-    setFailedImageKeys((prev) => (prev[catalogKey] ? prev : { ...prev, [catalogKey]: true }));
-  }, []);
-
-  const visibleTabs = TAB_ORDER.filter(
-    (tab) => tab === 'companion_weapon' || !HIDDEN_EMPTY_TABS.has(tab),
+  const [params] = useSearchParams();
+  const tab = params.get('tab');
+  const view = tab === 'loadouts' || tab === 'latest' ? tab : 'equipment';
+  const { data, error, loading } = useApi<{ entries: CatalogEntry[] }>(
+    view === 'latest' ? null : '/api/builds/catalog',
   );
-
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      try {
-        const res = await apiFetch('/api/builds/catalog');
-        if (!res.ok) {
-          throw new Error(t('catalog.loadFailed'));
-        }
-        const body = (await res.json()) as { entries?: CatalogEntry[] };
-        if (!alive) return;
-        setCatalog(Array.isArray(body.entries) ? body.entries : []);
-        setCatalogError(null);
-      } catch (e) {
-        if (!alive) return;
-        setCatalogError(e instanceof Error ? e.message : t('catalog.loadFailed'));
-      } finally {
-        if (alive) setCatalogLoading(false);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  const countByKey = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const e of catalog) {
-      m.set(
-        catalogKeyForItem(e.equipment_type as EquipmentType, e.equipment_unique_name),
-        e.build_count,
-      );
-    }
-    return m;
-  }, [catalog]);
-
-  useEffect(() => {
-    if (!CATEGORY_API[activeTab]) {
-      setItems([]);
-      setItemsError(null);
-      setItemsLoading(false);
-      return;
-    }
-
-    setItemsLoading(true);
-    setItemsError(null);
-    let alive = true;
-    void (async () => {
-      try {
-        const list = await loadEquipmentItemsForTab(activeTab);
-        if (!alive) return;
-        setItems(list);
-      } catch (e) {
-        if (!alive) return;
-        setItemsError(e instanceof Error ? e.message : t('catalog.equipmentLoadFailed'));
-      } finally {
-        if (alive) setItemsLoading(false);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [activeTab]);
-
-  useEffect(() => {
-    setFailedImageKeys({});
-  }, [activeTab]);
-
-  const resolveEquipmentType = useCallback(
-    (item: EquipmentItem): EquipmentType => {
-      return (item.selection_type ?? activeTab) as EquipmentType;
-    },
-    [activeTab],
-  );
-
-  const withBuilds = useMemo(() => {
-    return items.filter((item) => {
-      const eqType = resolveEquipmentType(item);
-      const key = catalogKeyForItem(eqType, item.unique_name);
-      return (countByKey.get(key) ?? 0) > 0;
-    });
-  }, [items, countByKey, resolveEquipmentType]);
-
-  const handleSelect = (item: EquipmentItem) => {
-    const eqType = resolveEquipmentType(item);
-    navigate(buildEquipmentBuildsListPath(eqType, item.unique_name, item.name));
-  };
-
   return (
-    <div className="mx-auto max-w-[2000px]">
-      <div className="tabs" role="tablist" aria-label={t('catalog.categories')}>
-        {visibleTabs.map((t) => {
-          const tabId = `builds-catalog-tab-${t}`;
-          const panelId = `builds-catalog-panel-${t}`;
-          return (
-            <button
-              key={t}
-              id={tabId}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === t}
-              aria-controls={panelId}
-              onClick={() => {
-                setActiveTab(t);
-              }}
-              className={`tab ${activeTab === t ? 'active' : ''}`}
-            >
-              {TAB_LABELS[t]}
-            </button>
-          );
-        })}
-      </div>
-
-      <div
-        id={`builds-catalog-panel-${activeTab}`}
-        role="tabpanel"
-        aria-labelledby={`builds-catalog-tab-${activeTab}`}
-      >
-        {catalogLoading ? (
-          <CatalogSkeleton chrome={false} label={t('catalog.loading')} />
-        ) : catalogError ? (
-          <div className="flex h-40 items-center justify-center">
-            <p className="text-danger text-sm">{catalogError}</p>
-          </div>
-        ) : itemsLoading ? (
-          <CatalogSkeleton chrome={false} label={t('catalog.loadingEquipment')} />
-        ) : itemsError ? (
-          <div className="flex h-40 items-center justify-center">
-            <p className="text-danger text-sm">{itemsError}</p>
-          </div>
-        ) : withBuilds.length === 0 ? (
-          <div className="flex h-40 items-center justify-center">
-            <p className="text-muted text-sm">{t('catalog.emptyCategory')}</p>
-          </div>
-        ) : (
-          <div className={EQUIPMENT_PICKER_GRID_CLASS}>
-            {withBuilds.map((item) => {
-              const eqType = resolveEquipmentType(item);
-              const key = catalogKeyForItem(eqType, item.unique_name);
-              const n = countByKey.get(key) ?? 0;
-              return (
-                <button
-                  key={item.unique_name}
-                  type="button"
-                  onClick={() => handleSelect(item)}
-                  className={`${EQUIPMENT_PICKER_TILE_INTERACTIVE_CLASS} ${EQUIPMENT_PICKER_TILE_BUTTON_CLASS}`}
-                  aria-label={t('catalog.viewBuildsFor', {
-                    name: normalizeEquipmentName(localizedName(item, locale)),
-                  })}
-                >
-                  <div
-                    className={`bg-glass relative flex items-center justify-center overflow-hidden ${EQUIPMENT_PICKER_TILE_SIZE_CLASS}`}
-                  >
-                    {item.image_path && !failedImageKeys[key] ? (
-                      <img
-                        src={`/images${item.image_path}`}
-                        alt=""
-                        className="h-full w-full object-contain p-2 transition-transform duration-200 group-hover:scale-105"
-                        onError={() => handleImageError(key)}
-                      />
-                    ) : (
-                      <span className="text-muted/50 text-[10px]">?</span>
-                    )}
-                    <span className="absolute top-2 right-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white">
-                      {n}
-                    </span>
-                    <span className="text-shadow-soft absolute inset-x-0 bottom-0 truncate bg-black/35 px-3 py-2 text-[11px] tracking-[0.12em] text-white uppercase">
-                      {normalizeEquipmentName(localizedName(item, locale))}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
+    <div className="mx-auto max-w-[1200px] space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="display-title text-3xl tracking-tight sm:text-4xl">{t('nav.builds')}</h1>
+        <nav className="explore-switch">
+          {['equipment', 'loadouts', 'latest'].map((key) => (
+            <Link aria-current={key === view ? 'page' : undefined} key={key} to={'?tab=' + key}>
+              {t('explore.' + key)}
+            </Link>
+          ))}
+        </nav>
+      </header>
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : loading ? (
+        <CatalogSkeleton chrome={false} label={t('catalog.loading')} />
+      ) : view === 'equipment' ? (
+        <Equipment entries={data?.entries ?? []} />
+      ) : (
+        <ExploreResults key={view} view={view} entries={data?.entries ?? []} />
+      )}
     </div>
+  );
+}
+function Equipment({ entries }: { entries: CatalogEntry[] }) {
+  const { t } = useTranslation();
+  const locale = useLocale();
+  const [params] = useSearchParams();
+  const category = categories.find((key) => key === params.get('category')) ?? 'warframe';
+  const [items, setItems] = useState<EquipmentItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    setError(false);
+    void loadEquipmentItemsForTab(category)
+      .then((rows) => {
+        if (alive) setItems(rows);
+      })
+      .catch(() => {
+        if (alive) setError(true);
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [category]);
+  const counts = new Map(
+    entries.map((e) => [catalogKeyForItem(e.equipment_type, e.equipment_unique_name), e]),
+  );
+  const cards = items.flatMap((item) => {
+    const type = (item.selection_type ?? category) as EquipmentType;
+    const entry = counts.get(catalogKeyForItem(type, item.unique_name));
+    if (!entry) return [];
+    const name = normalizeEquipmentName(localizedName(item, locale));
+    const path =
+      buildEquipmentBuildsListPath(type, item.unique_name, item.name) + '&category=' + category;
+    return [
+      <Link key={item.unique_name} to={path} className="loadout-tile glass-shell group text-center">
+        <div className="loadout-art">
+          <span aria-hidden className="loadout-initials">
+            {name.slice(0, 2).toUpperCase()}
+          </span>
+          {item.image_path && (
+            <img
+              loading="lazy"
+              alt=""
+              src={'/images' + item.image_path}
+              onError={(e) => (e.currentTarget.hidden = true)}
+            />
+          )}
+        </div>
+        <div className="p-3">
+          <h2 className="group-hover:text-accent font-semibold">{name}</h2>
+          <p className="text-muted mt-1 text-xs">
+            {t('explore.buildCount', { count: entry.build_count })}
+            {entry.loadout_count > 0 &&
+              ' · ' + t('explore.loadoutCount', { count: entry.loadout_count })}
+          </p>
+        </div>
+      </Link>,
+    ];
+  });
+  return (
+    <>
+      <nav className="explore-switch flex-wrap" aria-label={t('catalog.categories')}>
+        {categories.map((key) => (
+          <Link
+            key={key}
+            aria-current={category === key ? 'page' : undefined}
+            to={'?category=' + key}
+          >
+            {TAB_LABELS[key]}
+          </Link>
+        ))}
+      </nav>
+      {loading ? (
+        <CatalogSkeleton chrome={false} label={t('catalog.loadingEquipment')} />
+      ) : error ? (
+        <p role="alert">{t('catalog.equipmentLoadFailed')}</p>
+      ) : cards.length ? (
+        <div className="explore-equipment grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          {cards}
+        </div>
+      ) : (
+        <p className="glass-shell p-8 text-center">{t('catalog.emptyCategory')}</p>
+      )}
+    </>
   );
 }

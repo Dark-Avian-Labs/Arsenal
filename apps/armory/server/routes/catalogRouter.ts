@@ -265,6 +265,17 @@ catalogRouter.get('/search', (req: Request, res: Response) => {
         }))
       : [];
 
+    if (req.query.community === '1') {
+      const library = getUserDb();
+      const matches = (table: 'builds' | 'loadouts') =>
+        library
+          .prepare(
+            `SELECT id,name FROM ${table} WHERE visibility='public' AND instr(lower(name),?)>0 ORDER BY updated_at DESC,id DESC LIMIT ?`,
+          )
+          .all(term, Math.min(limit, 8));
+      res.json({ equipment, users, builds: matches('builds'), loadouts: matches('loadouts') });
+      return;
+    }
     res.json({ equipment, users });
   } catch (err) {
     sendInternalError(res, 'search.query', err);

@@ -12,7 +12,7 @@ import { extractArchonShardBonuses } from '../../utils/archonShardBonuses';
 import {
   type EquipmentLookupRow,
   formatLoadoutSlotTypeLabel,
-  getSlotTypeForBuild,
+  displaySlot,
   loadoutRows,
 } from '../../utils/buildCatalogCategory';
 import { calculateWeaponDps } from '../../utils/damageCalc';
@@ -138,12 +138,7 @@ export function LoadoutDetailPage() {
   const rows = loadoutRows(
     entries.map((entry) => {
       const build = enrichBuildFromCatalog(entry.build, lookupRows);
-      const slot = getSlotTypeForBuild(build, lookupRows);
-      return {
-        build,
-        slot_type:
-          slot?.startsWith('special_') || slot === 'companion_weapon' ? slot : entry.slot_type,
-      };
+      return { build, slot_type: displaySlot(entry.slot_type, build, lookupRows) };
     }),
   );
   const columns = Math.min(5, Math.max(2, ...rows.map((row) => row.length)));

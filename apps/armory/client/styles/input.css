@@ -809,3 +809,79 @@ img:not([hidden]) + .asset-fallback {
     height: 150px;
   }
 }
+
+.explore-switch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--color-surface-400);
+  border: 1px solid var(--color-glass-border);
+  border-radius: var(--radius-ui-lg);
+  font-size: 14px;
+}
+.explore-switch > * {
+  padding: 8px 12px;
+  border-radius: var(--radius-ui);
+  color: var(--color-muted);
+}
+.explore-switch > :hover {
+  background: var(--color-surface-300);
+  color: var(--color-foreground);
+}
+.explore-switch :is([aria-current='page'], [aria-pressed='true']) {
+  background: var(--color-accent-weak);
+  color: var(--color-accent);
+}
+.explore-equipment .loadout-art {
+  height: clamp(115px, 12vw, 165px);
+}
+.explore-equipment .loadout-art img {
+  padding: 8px;
+}
+.explore-link {
+  overflow-wrap: anywhere;
+}
+.explore-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.library-row:has(.explore-link:hover) .explore-link {
+  color: var(--color-accent);
+}
+@media (max-width: 640px) {
+  .explore-switch {
+    font-size: 13px;
+    max-width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .explore-switch > * {
+    padding: 8px;
+  }
+}
+.explore-kit > :first-child {
+  background:
+    radial-gradient(ellipse at 30% 65%, var(--color-accent-weak), transparent 80%),
+    var(--color-glass-hover);
+  min-height: 114px;
+}
+.explore-kit > :first-child > span {
+  width: 21%;
+  height: 72px;
+  background: none;
+}
+.explore-kit > :first-child > span:first-child {
+  width: 31%;
+  height: 96px;
+  font-size: 26px;
+}
+.explore-kit img {
+  background-color: var(--color-surface-300);
+  border-radius: var(--radius-ui);
+}
+.explore-kit:has(.explore-link:hover) {
+  border-color: var(--color-accent);
+}

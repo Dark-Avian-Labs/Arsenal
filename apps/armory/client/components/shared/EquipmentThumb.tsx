@@ -1,5 +1,9 @@
 import type { StoredBuild } from '../../types/warframe';
-export function EquipmentThumb({ build }: { build: StoredBuild }) {
+export function EquipmentThumb({
+  build,
+}: {
+  build: Pick<StoredBuild, 'equipment_name' | 'equipment_image'>;
+}) {
   return (
     <span
       className="rounded-ui bg-glass-hover text-accent relative grid size-12 shrink-0 place-items-center overflow-hidden font-semibold"

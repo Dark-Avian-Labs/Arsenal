@@ -186,7 +186,7 @@
   "search": {
     "failed": "Suche fehlgeschlagen",
     "noRoute": "Für „{{name}}“ gibt es noch keinen Build-Pfad.",
-    "label": "Ausrüstung und Nutzer durchsuchen",
+    "label": "Ausrüstung, Builds, Loadouts und Autoren suchen",
     "clear": "Suche leeren",
     "results": "Suchergebnisse",
     "searching": "Suche läuft…",
@@ -440,5 +440,22 @@
     "publish": "Diese Builds werden öffentlich und bestehende Freigabelinks werden ungültig.",
     "copyHint": "Eine private Kopie mit eigenen Kopien aller Builds erstellen?",
     "unlink": "Verknüpfung lösen"
+  },
+  "explore": {
+    "pageHint": "Seite {{page}} · Filter und Sortierung gelten für diese Seite.",
+    "equipment": "Ausrüstung",
+    "loadouts": "Loadouts",
+    "latest": "Neueste",
+    "recent": "Zuletzt aktualisierte Builds",
+    "includes": "+ Ausrüstung filtern",
+    "max": "Max. Forma",
+    "noRiven": "Ohne Riven",
+    "fewest": "Wenigste Forma",
+    "buildCount_one": "{{count}} Build",
+    "buildCount_other": "{{count}} Builds",
+    "loadoutCount_one": "{{count}} Loadout",
+    "loadoutCount_other": "{{count}} Loadouts",
+    "prev": "Zurück",
+    "next": "Weiter"
   }
 }

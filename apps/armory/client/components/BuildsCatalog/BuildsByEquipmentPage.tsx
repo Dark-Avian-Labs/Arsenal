@@ -1,363 +1,415 @@
-import { MaterialSymbol } from '@dark-avian-labs/ui';
-import { apiFetch } from '@dark-avian-labs/ui';
+import { MaterialSymbol, SelectDropdown, useAuth, useLocale } from '@dark-avian-labs/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 
 import { APP_PATHS, buildLoadoutPath, buildReadOnlyPath, userBuildsPath } from '../../app/paths';
-import { EQUIPMENT_TYPE_LABELS, type EquipmentType, type StoredBuild } from '../../types/warframe';
+import { useApi } from '../../hooks/useApi';
+import { useBuildFavorites } from '../../hooks/useBuildFavorites';
+import { EQUIPMENT_TYPE_LABELS, type StoredBuild } from '../../types/warframe';
+import { displaySlot, loadoutRows } from '../../utils/buildCatalogCategory';
 import { getUsedFormaCost } from '../../utils/buildFormaCost';
-import type { FormaCount } from '../../utils/formaCounter';
 import { loadEquipmentLookup, type EquipmentPolaritySource } from '../../utils/loadEquipmentLookup';
+import { pickLocalizedText } from '../../utils/localizedText';
 import { resolveEquipmentDisplayName } from '../../utils/resolveEquipmentDisplayName';
+import { isRivenMod } from '../../utils/riven';
+import { EquipmentThumb } from '../shared/EquipmentThumb';
 import { FormaMetricChips } from '../shared/FormaMetricChips';
 import { EquipmentBuildsSkeleton } from '../ui/skeletons';
+import type { CatalogEntry } from './BuildsCatalogPage';
+import { TAB_LABELS, TAB_ORDER } from './buildsCatalogUtils';
 
-type BuildListItem = {
-  id: number;
-  name: string;
-  equipment_type: string;
-  equipment_unique_name: string;
-  equipment_name: string;
-  equipment_image?: string;
-  slots?: StoredBuild['slots'];
-  updated_at: string;
-  owner_user_id: string;
-  owner_username: string | null;
-  owner_deleted?: boolean;
-};
-
-const DELETED_USER_LABEL = '[Deleted User]';
-
-function OwnerAttribution({
-  owner_username,
-  owner_deleted,
-}: {
-  owner_username: string | null;
-  owner_deleted?: boolean;
-}) {
-  const { t } = useTranslation();
-  if (owner_deleted || owner_username === DELETED_USER_LABEL) {
-    return <span>{DELETED_USER_LABEL}</span>;
-  }
-  if (owner_username) {
-    return (
-      <Link
-        to={userBuildsPath(owner_username)}
-        className="hover:text-accent transition-colors"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {t('builds.by')} {owner_username}
-      </Link>
-    );
-  }
-  return <span>{t('builds.anotherUser')}</span>;
-}
-
-type LoadoutListItem = {
+type Author = { owner_username: string | null; owner_deleted: boolean };
+type Build = Omit<StoredBuild, 'id'> & Author & { id: number; is_favorited: boolean };
+type Loadout = Author & {
   id: string;
   name: string;
-  owner_user_id: string;
-  owner_username: string | null;
-  owner_deleted?: boolean;
-  visibility: string;
   updated_at: string;
-  is_own: boolean;
+  builds: {
+    id: number;
+    name: string;
+    slot_type: string;
+    equipment_unique_name: string;
+    equipment_type: StoredBuild['equipment_type'];
+  }[];
 };
-
-const VALID_EQUIPMENT_TYPE_ROUTE = new Set<string>([
-  ...(Object.keys(EQUIPMENT_TYPE_LABELS) as EquipmentType[]),
-  'companion_weapon',
-]);
-
-function parseEquipmentTypeParam(raw: string | undefined): EquipmentType | 'companion_weapon' | '' {
-  if (raw == null || raw === '') return '';
-  let decoded: string;
-  try {
-    decoded = decodeURIComponent(raw);
-  } catch {
-    return '';
-  }
-  if (!VALID_EQUIPMENT_TYPE_ROUTE.has(decoded)) return '';
-  return decoded as EquipmentType | 'companion_weapon';
-}
-
-function toStoredBuildForForma(build: BuildListItem): StoredBuild {
-  return {
-    id: String(build.id),
-    name: build.name,
-    equipment_type: build.equipment_type as EquipmentType,
-    equipment_unique_name: build.equipment_unique_name,
-    equipment_name: build.equipment_name,
-    equipment_image: build.equipment_image,
-    slots: Array.isArray(build.slots) ? build.slots : [],
-    created_at: build.updated_at,
-    updated_at: build.updated_at,
-  } as StoredBuild;
+function Owner({ entry }: { entry: Author }) {
+  const { t } = useTranslation();
+  return entry.owner_username && !entry.owner_deleted ? (
+    <Link to={userBuildsPath(entry.owner_username)} className="hover:text-accent relative">
+      {t('builds.by')} {entry.owner_username}
+    </Link>
+  ) : (
+    <span>{entry.owner_username || t('builds.anotherUser')}</span>
+  );
 }
 
 export function BuildsByEquipmentPage() {
   const { t } = useTranslation();
-  const { equipmentType: equipmentTypeParam, equipmentUniqueName: equipmentUniqueParam } =
-    useParams<{
-      equipmentType: string;
-      equipmentUniqueName: string;
-    }>();
-  const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
-
-  const equipmentType = parseEquipmentTypeParam(equipmentTypeParam);
-
-  const [builds, setBuilds] = useState<BuildListItem[]>([]);
-  const [loadouts, setLoadouts] = useState<LoadoutListItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [equipmentLabel, setEquipmentLabel] = useState<string>('');
-  const [equipmentLookup, setEquipmentLookup] = useState<Record<string, EquipmentPolaritySource>>(
-    {},
+  const { equipmentType = '', equipmentUniqueName = '' } = useParams();
+  if (
+    !equipmentUniqueName ||
+    (!Object.hasOwn(EQUIPMENT_TYPE_LABELS, equipmentType) && equipmentType !== 'companion_weapon')
+  )
+    return <p>{t('catalog.invalidPath')}</p>;
+  return (
+    <ExploreResults
+      key={equipmentUniqueName}
+      view="by-equipment"
+      type={equipmentType}
+      unique={equipmentUniqueName}
+    />
   );
+}
 
-  const decodedUnique = useMemo(
-    () => (equipmentUniqueParam ? decodeURIComponent(equipmentUniqueParam) : ''),
-    [equipmentUniqueParam],
-  );
-
-  const queryName = searchParams.get('name');
-
+export function ExploreResults({
+  view,
+  entries = [],
+  type = '',
+  unique = '',
+}: {
+  view: 'by-equipment' | 'latest' | 'loadouts';
+  entries?: CatalogEntry[];
+  type?: string;
+  unique?: string;
+}) {
+  const { t } = useTranslation();
+  const locale = useLocale();
+  const { auth } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const [lookup, setLookup] = useState<Record<string, EquipmentPolaritySource>>({});
   useEffect(() => {
     let alive = true;
-
-    void loadEquipmentLookup().then((nextLookup) => {
-      if (alive) setEquipmentLookup(nextLookup);
+    void loadEquipmentLookup().then((next) => {
+      if (alive) setLookup(next);
     });
-
     return () => {
       alive = false;
     };
   }, []);
-
-  useEffect(() => {
-    if (!equipmentType || !decodedUnique) return;
-
-    let alive = true;
-    void (async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const qs = new URLSearchParams({
-          equipment_type: equipmentType,
-          equipment_unique_name: decodedUnique,
-          limit: '500',
-        });
-        const res = await apiFetch(`/api/builds/by-equipment?${qs.toString()}`);
-        if (!res.ok) {
-          throw new Error(t('builds.loadFailedRetry'));
-        }
-        const body = (await res.json()) as {
-          builds?: BuildListItem[];
-          loadouts?: LoadoutListItem[];
-        };
-        if (!alive) return;
-        const rows = Array.isArray(body.builds) ? body.builds : [];
-        const lo = Array.isArray(body.loadouts) ? body.loadouts : [];
-        setBuilds(rows);
-        setLoadouts(lo);
-        if (rows.length > 0 && rows[0].equipment_name) {
-          setEquipmentLabel(rows[0].equipment_name);
-        } else {
-          setEquipmentLabel('');
-        }
-      } catch (e) {
-        if (!alive) return;
-        setError(e instanceof Error ? e.message : t('builds.loadFailedRetry'));
-      } finally {
-        if (alive) setLoading(false);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [equipmentType, decodedUnique]);
-
-  const displayName = useMemo(
-    () =>
-      resolveEquipmentDisplayName(decodedUnique, {
-        queryName,
-        catalogName: equipmentLookup[decodedUnique]?.name ?? null,
-        storedName: equipmentLabel,
-      }),
-    [decodedUnique, queryName, equipmentLookup, equipmentLabel],
-  );
-
-  const usedFormaByBuildId = useMemo(() => {
-    const counts: Record<number, FormaCount> = {};
-    for (const build of builds) {
-      counts[build.id] = getUsedFormaCost(toStoredBuildForForma(build), equipmentLookup);
-    }
-    return counts;
-  }, [builds, equipmentLookup]);
-
-  if (!equipmentType || !decodedUnique) {
-    return (
-      <div className="mx-auto max-w-[2000px]">
-        <div className="glass-shell p-6">
-          <p className="text-muted text-sm">{t('catalog.invalidPath')}</p>
-          <Link className="text-accent mt-3 inline-block text-sm" to={APP_PATHS.buildsExplore}>
-            {t('catalog.backToBuilds')}
-          </Link>
-        </div>
-      </div>
-    );
+  const equipment = view === 'by-equipment';
+  const lists = view === 'loadouts' || (equipment && params.get('tab') === 'loadouts');
+  const selected = params.getAll('item');
+  const page = Math.max(0, Number.parseInt(params.get('page') || '0', 10) || 0);
+  const limit = equipment ? 500 : 100;
+  const qs = new URLSearchParams({ limit: String(limit), offset: String(page * limit) });
+  if (equipment) {
+    qs.set('equipment_type', type);
+    qs.set('equipment_unique_name', unique);
   }
-
-  const hasAny = builds.length > 0 || loadouts.length > 0;
-
+  if (view === 'loadouts') for (const item of selected) qs.append('item', item);
+  const { data, loading, error } = useApi<{
+    builds: Build[];
+    loadouts: Loadout[];
+    moreBuilds: boolean;
+    moreLoadouts: boolean;
+  }>('/api/builds/' + view + '?' + qs);
+  const [max, setMax] = useState('');
+  const [incarnon, setIncarnon] = useState(false);
+  const [noRiven, setNoRiven] = useState(false);
+  const [sort, setSort] = useState('recent');
+  const [favorites, setFavorites] = useState<Record<number, boolean>>({});
+  const [favError, setFavError] = useState('');
+  const { favoriteBusy, toggleFavorite } = useBuildFavorites();
+  const builds = useMemo(
+    () =>
+      data?.builds.map((b) => ({
+        ...b,
+        forma: getUsedFormaCost({ ...b, id: String(b.id) }, lookup),
+        riven: b.slots.some((s) => s.riven_config || isRivenMod(s.mod)),
+      })) ?? [],
+    [data, lookup],
+  );
+  const filteredPage = page > 0 || data?.moreBuilds;
+  const available = builds.filter(
+    (b) =>
+      (!max || b.forma.total <= Number(max)) &&
+      (!incarnon || b.incarnonEnabled) &&
+      (!noRiven || !b.riven),
+  );
+  if (sort === 'forma') available.sort((a, b) => a.forma.total - b.forma.total);
+  if (sort === 'name') available.sort((a, b) => a.name.localeCompare(b.name));
+  const name = (key: string, storedName?: string) =>
+    resolveEquipmentDisplayName(key, {
+      catalogName: pickLocalizedText(lookup[key]?.name, lookup[key]?.name_de, locale),
+      storedName: storedName || key.split('/').pop(),
+    });
+  const thumb = (key: string, storedName?: string) => ({
+    equipment_name: name(key, storedName),
+    equipment_image: lookup[key]?.image_path ? '/images' + lookup[key].image_path : undefined,
+  });
+  const category =
+    TAB_ORDER.find((k) => k === params.get('category')) ?? TAB_ORDER.find((k) => k === type);
+  const display = name(unique, params.get('name') ?? builds[0]?.equipment_name);
+  const options = entries
+    .filter((e) => e.loadout_count && !selected.includes(e.equipment_unique_name))
+    .map((e) => ({ label: name(e.equipment_unique_name), value: e.equipment_unique_name }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+  function changeItems(items: string[]) {
+    setParams({ tab: 'loadouts', item: items });
+  }
+  if (loading) return <EquipmentBuildsSkeleton label={t('catalog.loading')} />;
+  if (error || !data) return <p role="alert">{error ?? t('catalog.loadFailed')}</p>;
+  const hasNext = lists ? data.moreLoadouts : data.moreBuilds;
+  const count = lists ? data.loadouts.length : data.builds.length;
   return (
-    <div className="mx-auto max-w-[2000px] space-y-4">
-      <div className="glass-shell flex flex-wrap items-center gap-3 px-4 py-3">
-        <button
-          type="button"
-          className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui-lg inline-flex h-9 w-9 items-center justify-center border text-lg transition-[color,background-color,border-color] duration-200"
-          onClick={() => navigate(APP_PATHS.buildsExplore)}
-          aria-label={t('catalog.backToCategories')}
-        >
-          <MaterialSymbol name="arrow_back" style={{ fontSize: 22 }} />
-        </button>
-        <div className="min-w-0">
-          <h1 className="text-foreground truncate text-lg font-semibold">{displayName}</h1>
-          <p className="text-muted text-xs">
-            {builds.length} build{builds.length === 1 ? '' : 's'}
-            {loadouts.length > 0 ? (
-              <>
-                {' '}
-                · {loadouts.length} loadout{loadouts.length === 1 ? '' : 's'}
-              </>
-            ) : null}
-          </p>
-        </div>
-      </div>
-
-      {loadouts.length > 0 ? (
-        <div className="glass-shell overflow-hidden">
-          <div className="border-glass-divider bg-glass-hover/50 border-b px-4 py-2.5">
-            <h2 className="text-muted text-sm font-semibold tracking-wider uppercase">
-              {t('loadouts.title')}
+    <div className="mx-auto max-w-[1200px] space-y-4">
+      {equipment && (
+        <header className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <Link
+              className="btn btn-secondary bg-surface-400 mb-1 inline-flex items-center gap-1 text-sm"
+              to={APP_PATHS.buildsExplore + '?category=' + (category ?? 'warframe')}
+            >
+              <MaterialSymbol name="arrow_back" />
+              {t('nav.builds')}
+            </Link>
+            <h1 className="display-title my-2 text-3xl tracking-tight break-words sm:text-4xl">
+              {display}
+            </h1>
+            <p className="text-sm">
+              {category && TAB_LABELS[category]}
+              {lookup[unique]?.mastery_req != null && ' · MR ' + lookup[unique].mastery_req}
+            </p>
+          </div>
+          {lookup[unique]?.image_path && (
+            <img
+              className="h-28 w-1/3 object-contain drop-shadow-lg sm:h-36"
+              src={'/images' + lookup[unique].image_path}
+              alt=""
+              onError={(e) => (e.currentTarget.hidden = true)}
+            />
+          )}
+        </header>
+      )}
+      <section className="glass-shell">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+          {equipment ? (
+            <nav className="explore-switch">
+              {[false, true].map((list) => (
+                <button
+                  key={String(list)}
+                  aria-pressed={lists === list}
+                  onClick={() => {
+                    const next = new URLSearchParams(params);
+                    next.delete('page');
+                    next.set('tab', list ? 'loadouts' : 'builds');
+                    setParams(next);
+                  }}
+                >
+                  {list ? t('loadouts.title') : t('library.builds')}{' '}
+                  <span className="ml-1 opacity-70">
+                    {list ? data.loadouts.length : builds.length}
+                  </span>
+                </button>
+              ))}
+            </nav>
+          ) : (
+            <h2 className="text-lg font-semibold">
+              {lists ? t('loadouts.public') : t('explore.recent')}
             </h2>
-          </div>
-          <div className="divide-glass-divider divide-y">
-            {loadouts.map((l) => (
-              <button
-                key={l.id}
-                type="button"
-                onClick={() => navigate(buildLoadoutPath(l.id))}
-                className="hover:bg-glass-hover flex w-full items-center gap-5 px-4 py-5 text-left transition-[background-color] duration-200"
-              >
-                <div className="bg-glass rounded-ui flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden">
-                  <MaterialSymbol name="layers" style={{ fontSize: 36 }} className="text-muted" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-foreground truncate text-base font-medium">{l.name}</div>
-                  <div className="text-muted flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
-                    <span className="truncate">
-                      <OwnerAttribution
-                        owner_username={l.owner_username}
-                        owner_deleted={l.owner_deleted}
-                      />
-                    </span>
-                    {l.visibility === 'public' ? (
-                      <span className="text-success/90 text-xs font-semibold uppercase">
-                        {t('visibility.public')}
-                      </span>
-                    ) : null}
-                    {l.is_own ? (
-                      <span className="text-accent text-xs font-semibold uppercase">
-                        {t('catalog.yours')}
-                      </span>
-                    ) : null}
-                    <span className="text-muted/50">
-                      {new Date(l.updated_at).toLocaleDateString()}
-                    </span>
+          )}
+          {lists ? (
+            !equipment && (
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                {selected.map((item) => (
+                  <button
+                    key={item}
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => changeItems(selected.filter((x) => x !== item))}
+                  >
+                    {name(item)} ×
+                  </button>
+                ))}
+                {options.length > 0 && selected.length < 16 && (
+                  <SelectDropdown
+                    placement="floating"
+                    className="w-56 max-w-full"
+                    value=""
+                    options={options}
+                    placeholder={t('explore.includes')}
+                    buttonAriaLabel={t('explore.includes')}
+                    onChange={(v) => changeItems([...selected, v])}
+                  />
+                )}
+              </div>
+            )
+          ) : (
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <label>
+                {t('explore.max')}{' '}
+                <input
+                  className="form-input w-16"
+                  type="number"
+                  placeholder="∞"
+                  min="0"
+                  max="99"
+                  value={max}
+                  onChange={(e) => setMax(e.target.value)}
+                />
+              </label>
+              {(!equipment || builds.some((b) => b.riven)) && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={noRiven}
+                    onChange={(e) => setNoRiven(e.target.checked)}
+                  />{' '}
+                  {t('explore.noRiven')}
+                </label>
+              )}
+              {(!equipment || builds.some((b) => b.incarnonEnabled)) && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={incarnon}
+                    onChange={(e) => setIncarnon(e.target.checked)}
+                  />{' '}
+                  Incarnon
+                </label>
+              )}
+              <SelectDropdown
+                className="w-40"
+                value={sort}
+                buttonAriaLabel={t('library.sort')}
+                onChange={setSort}
+                options={[
+                  { value: 'recent', label: t('library.recent') },
+                  { value: 'forma', label: t('explore.fewest') },
+                  { value: 'name', label: t('library.name') },
+                ]}
+              />
+            </div>
+          )}
+        </div>
+        {!lists && filteredPage && (
+          <p className="text-muted px-4 pb-3 text-xs">
+            {t('explore.pageHint', { page: page + 1 })}
+          </p>
+        )}
+        {favError && (
+          <p role="alert" className="text-danger p-3">
+            {favError}
+          </p>
+        )}
+        {!(lists ? count : available.length) && (
+          <p className="text-muted p-8 text-center">{t('library.noMatch')}</p>
+        )}
+        {lists ? (
+          <div className="grid gap-3 px-4 pb-4 md:grid-cols-2 xl:grid-cols-3">
+            {data.loadouts.map((l) => {
+              const members = loadoutRows(
+                l.builds.map((b) => ({
+                  ...b,
+                  slot_type: displaySlot(
+                    b.slot_type,
+                    { ...b, equipment_name: lookup[b.equipment_unique_name]?.name ?? '' },
+                    lookup,
+                  ),
+                })),
+              ).flat();
+              const matching = members.find((b) => b.equipment_unique_name === unique);
+              return (
+                <article
+                  className="explore-kit rounded-ui border-glass-border relative min-w-0 overflow-hidden border"
+                  key={l.id}
+                >
+                  <div className="flex items-center justify-evenly gap-1 p-3">
+                    {members.slice(0, 4).map((b) => (
+                      <EquipmentThumb key={b.id} build={thumb(b.equipment_unique_name)} />
+                    ))}
                   </div>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      <div className="glass-shell overflow-hidden">
-        <div className="border-glass-divider bg-glass-hover/50 border-b px-4 py-2.5">
-          <h2 className="text-muted text-sm font-semibold tracking-wider uppercase">
-            {t('nav.builds')}
-          </h2>
-        </div>
-        {loading ? (
-          <EquipmentBuildsSkeleton chrome={false} label={t('builds.loading')} />
-        ) : error ? (
-          <div className="flex h-48 items-center justify-center">
-            <p className="text-danger text-sm">{error}</p>
-          </div>
-        ) : !hasAny ? (
-          <div className="flex h-48 items-center justify-center">
-            <p className="text-muted text-sm">{t('catalog.noneFound')}</p>
-          </div>
-        ) : builds.length === 0 ? (
-          <div className="flex h-32 items-center justify-center">
-            <p className="text-muted text-sm">{t('catalog.noIndividual')}</p>
+                  <div className="p-4">
+                    <Link
+                      className="explore-link text-lg font-semibold"
+                      to={buildLoadoutPath(l.id)}
+                    >
+                      {l.name}
+                    </Link>
+                    <div className="text-muted text-xs">
+                      <Owner entry={l} />
+                    </div>
+                    <p className="text-muted mt-2 text-sm break-words">
+                      {members.map((b) => name(b.equipment_unique_name)).join(' · ')}
+                    </p>
+                    {matching && (
+                      <Link
+                        className="text-accent relative mt-3 block text-sm hover:underline"
+                        to={buildReadOnlyPath(String(matching.id))}
+                      >
+                        {display} · {matching.name} →
+                      </Link>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
           </div>
         ) : (
-          <div className="divide-glass-divider divide-y">
-            {builds.map((b) => (
-              <button
-                key={b.id}
-                type="button"
-                onClick={() => navigate(buildReadOnlyPath(String(b.id)))}
-                className="hover:bg-glass-hover flex w-full items-center gap-5 px-4 py-5 text-left transition-[background-color] duration-200"
-              >
-                <div className="bg-glass rounded-ui flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden">
-                  {b.equipment_image ? (
-                    <img
-                      src={b.equipment_image}
-                      alt=""
-                      className="h-full w-full object-cover"
-                      draggable={false}
-                    />
-                  ) : (
-                    <span className="text-muted/50 text-sm">?</span>
-                  )}
-                </div>
+          available.map((b) => {
+            const saved = favorites[b.id] ?? b.is_favorited;
+            return (
+              <div className="library-row relative" key={b.id}>
+                {!equipment && (
+                  <EquipmentThumb build={thumb(b.equipment_unique_name, b.equipment_name)} />
+                )}
                 <div className="min-w-0 flex-1">
-                  <div className="text-foreground truncate text-base font-medium">{b.name}</div>
-                  <div className="text-muted flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
-                    <span className="truncate">
-                      <OwnerAttribution
-                        owner_username={b.owner_username}
-                        owner_deleted={b.owner_deleted}
-                      />
-                    </span>
-                    <span className="text-muted/50">
-                      {new Date(b.updated_at).toLocaleDateString()}
-                    </span>
+                  <Link className="explore-link font-semibold" to={buildReadOnlyPath(String(b.id))}>
+                    {b.name}
+                  </Link>
+                  <div className="text-muted mt-1 flex flex-wrap gap-x-2 text-xs">
+                    {!equipment && <span>{name(b.equipment_unique_name, b.equipment_name)}</span>}
+                    <Owner entry={b} />
+                    <span>{new Date(b.updated_at).toLocaleDateString()}</span>
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <FormaMetricChips
-                    usedFormaCost={
-                      usedFormaByBuildId[b.id] ?? {
-                        regular: 0,
-                        universal: 0,
-                        umbra: 0,
-                        stance: 0,
-                        total: 0,
-                      }
-                    }
-                  />
+                <div className="text-accent text-right text-xs">
+                  {b.incarnonEnabled && <div>Incarnon</div>}
+                  {b.riven && <div>Riven</div>}
                 </div>
+                <div className="library-forma hidden sm:flex">
+                  <FormaMetricChips usedFormaCost={b.forma} />
+                </div>
+                <span className="text-xs sm:hidden">{b.forma.total} Forma</span>
+                {auth.status === 'authenticated' && (
+                  <button
+                    className="text-muted hover:text-accent aria-pressed:text-accent relative p-2"
+                    aria-pressed={saved}
+                    aria-label={saved ? t('favorites.remove') : t('favorites.add')}
+                    disabled={favoriteBusy}
+                    onClick={async () => {
+                      setFavError('');
+                      if (await toggleFavorite(String(b.id), saved))
+                        setFavorites((prev) => ({ ...prev, [b.id]: !saved }));
+                      else setFavError(t(saved ? 'favorites.removeFailed' : 'favorites.addFailed'));
+                    }}
+                  >
+                    <MaterialSymbol name="favorite" filled={saved} />
+                  </button>
+                )}
+              </div>
+            );
+          })
+        )}
+        {(page > 0 || hasNext) && (
+          <div className="flex justify-center gap-3 p-3">
+            {[-1, 1].map((delta) => (
+              <button
+                key={delta}
+                className="btn btn-secondary"
+                disabled={delta < 0 ? !page : !hasNext}
+                onClick={() => {
+                  const next = new URLSearchParams(params);
+                  next.set('page', String(page + delta));
+                  setParams(next);
+                }}
+              >
+                {t(delta < 0 ? 'explore.prev' : 'explore.next')}
               </button>
             ))}
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

@@ -5,7 +5,13 @@ import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
-import { buildEquipmentBuildsListPath, buildNewPath, userBuildsPath } from '../../app/paths';
+import {
+  buildLoadoutPath,
+  buildReadOnlyPath,
+  buildEquipmentBuildsListPath,
+  buildNewPath,
+  userBuildsPath,
+} from '../../app/paths';
 import { localizedName } from '../../utils/localizedText';
 
 type EquipmentSearchResult = {
@@ -18,6 +24,7 @@ type EquipmentSearchResult = {
   equipment_type?: string;
 };
 
+type Match = { id: number; name: string };
 type UserSearchResult = {
   kind: 'user';
   username: string;
@@ -46,6 +53,10 @@ export function SearchBar() {
   const searchResultsId = 'armory-search-results';
   const [query, setQuery] = useState('');
   const [equipment, setEquipment] = useState<EquipmentSearchResult[]>([]);
+  const [community, setCommunity] = useState<{ builds: Match[]; loadouts: Match[] }>({
+    builds: [],
+    loadouts: [],
+  });
   const [users, setUsers] = useState<UserSearchResult[]>([]);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -72,6 +83,7 @@ export function SearchBar() {
         setLoading(false);
         setEquipment([]);
         setUsers([]);
+        setCommunity({ builds: [], loadouts: [] });
         setSearchError(null);
         setOpen(false);
         return;
@@ -83,12 +95,18 @@ export function SearchBar() {
       setLoading(true);
       setSearchError(null);
       try {
-        const response = await apiFetch(`/api/search?q=${encodeURIComponent(term)}&limit=20`, {
-          signal: controller.signal,
-        });
+        const response = await apiFetch(
+          `/api/search?q=${encodeURIComponent(term)}&limit=20&community=1`,
+          {
+            signal: controller.signal,
+          },
+        );
+        if (!response.ok) throw Error(t('search.failed'));
         const body = (await response.json()) as {
           equipment?: EquipmentSearchResult[];
           users?: UserSearchResult[];
+          builds?: Match[];
+          loadouts?: Match[];
           items?: EquipmentSearchResult[];
         };
         if (controller.signal.aborted) return;
@@ -102,7 +120,8 @@ export function SearchBar() {
           : [];
         setEquipment(equip);
         setUsers(userRows);
-        setOpen(equip.length > 0 || userRows.length > 0);
+        setCommunity({ builds: body.builds ?? [], loadouts: body.loadouts ?? [] });
+        setOpen(true);
       } catch (e) {
         if (controller.signal.aborted || (e instanceof DOMException && e.name === 'AbortError')) {
           return;
@@ -111,6 +130,7 @@ export function SearchBar() {
         setSearchError(t('search.failed'));
         setEquipment([]);
         setUsers([]);
+        setCommunity({ builds: [], loadouts: [] });
         setOpen(true);
       } finally {
         if (abortControllerRef.current === controller) {
@@ -129,9 +149,13 @@ export function SearchBar() {
   }, []);
 
   const closeSearch = () => {
+    debouncedSearchRef.current.cancel();
+    abortControllerRef.current?.abort();
+    setLoading(false);
     setQuery('');
     setEquipment([]);
     setUsers([]);
+    setCommunity({ builds: [], loadouts: [] });
     setSearchError(null);
     setOpen(false);
   };
@@ -158,7 +182,11 @@ export function SearchBar() {
     closeSearch();
   };
 
-  const hasResults = equipment.length > 0 || users.length > 0;
+  const hasResults =
+    equipment.length > 0 ||
+    users.length > 0 ||
+    community.builds.length > 0 ||
+    community.loadouts.length > 0;
 
   return (
     <div ref={wrapperRef} className="relative">
@@ -177,6 +205,9 @@ export function SearchBar() {
           aria-controls={searchResultsId}
           aria-autocomplete="list"
           value={query}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setOpen(false);
+          }}
           onChange={(e) => {
             setQuery(e.target.value);
             debouncedSearchRef.current(e.target.value);
@@ -212,6 +243,33 @@ export function SearchBar() {
             <div className="text-muted p-3 text-center text-sm">{t('search.noMatches')}</div>
           ) : (
             <div className="custom-scroll max-h-80 overflow-y-auto">
+              {(['builds', 'loadouts'] as const).map(
+                (kind) =>
+                  community[kind].length > 0 && (
+                    <div key={kind}>
+                      <div className="bg-surface-modal text-muted sticky top-0 px-3 py-1.5 text-xs font-semibold">
+                        {kind === 'builds' ? t('library.builds') : t('loadouts.title')}
+                      </div>
+                      {community[kind].map((row) => (
+                        <button
+                          type="button"
+                          className="hover:bg-glass-hover block w-full truncate px-3 py-2 text-left text-sm"
+                          key={row.id}
+                          onClick={() => {
+                            navigate(
+                              (kind === 'builds' ? buildReadOnlyPath : buildLoadoutPath)(
+                                String(row.id),
+                              ),
+                            );
+                            closeSearch();
+                          }}
+                        >
+                          {row.name}
+                        </button>
+                      ))}
+                    </div>
+                  ),
+              )}
               {equipment.length > 0 ? (
                 <div>
                   <div className="bg-surface-modal/95 text-muted/60 sticky top-0 px-3 py-1.5 text-[10px] font-semibold tracking-wider uppercase backdrop-blur">

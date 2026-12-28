@@ -186,7 +186,7 @@
   "search": {
     "failed": "Search failed",
     "noRoute": "No build route is available yet for \"{{name}}\".",
-    "label": "Search equipment and users",
+    "label": "Search equipment, builds, loadouts and authors",
     "clear": "Clear search",
     "results": "Search results",
     "searching": "Searching…",
@@ -440,5 +440,22 @@
     "publish": "These builds will become public and their unlisted links will expire.",
     "copyHint": "Create a private loadout with independent copies of all linked builds?",
     "unlink": "Unlink"
+  },
+  "explore": {
+    "pageHint": "Page {{page}} · Filters and sorting apply to this page.",
+    "equipment": "Equipment",
+    "loadouts": "Loadouts",
+    "latest": "Latest",
+    "recent": "Recently updated builds",
+    "includes": "+ Include equipment",
+    "max": "Max Forma",
+    "noRiven": "No Riven",
+    "fewest": "Fewest Forma",
+    "buildCount_one": "{{count}} build",
+    "buildCount_other": "{{count}} builds",
+    "loadoutCount_one": "{{count}} loadout",
+    "loadoutCount_other": "{{count}} loadouts",
+    "prev": "Previous",
+    "next": "Next"
   }
 }

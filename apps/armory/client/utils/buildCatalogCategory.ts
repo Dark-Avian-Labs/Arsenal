@@ -36,7 +36,7 @@ export function getBuildPickerCategory<T extends EquipmentLookupRow>(
 }
 
 export function getSlotTypeForBuild<T extends EquipmentLookupRow>(
-  build: StoredBuild,
+  build: Pick<StoredBuild, 'equipment_name' | 'equipment_type' | 'equipment_unique_name'>,
   equipmentLookup?: Record<string, T>,
 ): string | null {
   if (matchesSpecialItemType(build.equipment_name, build.equipment_type)) {
@@ -93,6 +93,15 @@ export function formatLoadoutSlotTypeLabel(slotType: string): string {
     return EQUIPMENT_TYPE_LABELS[slotType as EquipmentType];
   }
   return slotType;
+}
+
+export function displaySlot(
+  stored: string,
+  build: Pick<StoredBuild, 'equipment_name' | 'equipment_type' | 'equipment_unique_name'>,
+  lookup: Record<string, EquipmentLookupRow>,
+) {
+  const slot = getSlotTypeForBuild(build, lookup);
+  return slot?.startsWith('special_') || slot === 'companion_weapon' ? slot : stored;
 }
 
 const frameSlots = [

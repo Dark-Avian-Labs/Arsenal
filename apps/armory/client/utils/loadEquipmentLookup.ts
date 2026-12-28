@@ -1,6 +1,9 @@
 import type { EquipmentLookupRow } from './buildCatalogCategory';
 
 export type EquipmentPolaritySource = EquipmentLookupRow & {
+  image_path?: string;
+  name_de?: string;
+  mastery_req?: number;
   artifact_slots?: string;
   polarities?: string;
   aura_polarity?: string;
