@@ -665,22 +665,12 @@ export function Epic7Page() {
         <div className="table-container">
           <div className="table-scroll">
             {!visibleRows.length && <p className="collection-empty">{t('collection.empty')}</p>}
-            <table className="epic7-table" style={{ tableLayout: 'fixed' }}>
-              {tab === 'heroes' ? (
-                <colgroup>
-                  <col style={{ width: 'auto' }} />
-                  <col style={{ width: '200px' }} />
-                  <col style={{ width: '150px' }} />
-                  {editMode ? <col style={{ width: '120px' }} /> : null}
-                </colgroup>
-              ) : (
-                <colgroup>
-                  <col style={{ width: 'auto' }} />
-                  <col style={{ width: '200px' }} />
-                  <col style={{ width: '150px' }} />
-                  {editMode ? <col style={{ width: '120px' }} /> : null}
-                </colgroup>
-              )}
+            <table
+              className="epic7-table"
+              style={{
+                gridTemplateColumns: `minmax(0, 1fr) 200px 150px${editMode ? ' 120px' : ''}`,
+              }}
+            >
               <thead>
                 {tab === 'heroes' ? (
                   <tr>

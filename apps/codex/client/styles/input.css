@@ -216,7 +216,43 @@
   .collection-fill .table-container table.wf-advanced {
     min-width: 1100px;
   }
+  /* Share horizontal movement and column widths, but scroll only the rows vertically. */
+  .collection-fill table {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .collection-fill :is(thead, tbody, tr) {
+    grid-template-columns: inherit;
+  }
+  .collection-fill :is(thead, tbody) {
+    scrollbar-gutter: stable;
+  }
+  .collection-fill thead {
+    position: static;
+    flex: none;
+    overflow: hidden;
+    background: var(--color-surface-thead);
+    border-bottom: 1px solid var(--color-glass-border);
+  }
+  .collection-fill tbody {
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .collection-fill tr {
+    display: grid;
+    align-items: center;
+  }
+  .collection-fill tr > :is(th, td) {
+    width: auto;
+    min-width: 0;
+  }
+  .collection-fill td[colspan] {
+    grid-column: 1 / -1;
+  }
   .collection-fill thead th {
+    background: none;
+    border: 0;
     font-size: 13px;
     font-weight: 550;
     padding-block: 10px;
@@ -224,22 +260,13 @@
   .collection-fill tbody td {
     padding-block: 9px;
   }
-  @media (min-width: 741px) {
-    .wor-table th:nth-last-child(3) {
-      width: 200px;
-    }
-    .wor-table th.status-cell {
-      width: 110px;
-    }
-  }
   @media (max-width: 900px) {
     .table-container .wf-standard {
       min-width: 340px;
-      col:first-child {
-        width: 100px !important;
-      }
-      col:not(:first-child) {
-        width: 78px !important;
+      tr {
+        grid-template-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(78px, 0.78fr);
       }
       :is(td, th) {
         padding-inline: 3px;
@@ -298,10 +325,6 @@
   @media (max-width: 740px) {
     .collection-fill .table-container :is(.wor-table, .epic7-table) {
       min-width: 0;
-      display: block;
-      colgroup {
-        display: none;
-      }
       thead {
         position: absolute;
         clip-path: inset(50%);
@@ -309,20 +332,13 @@
         height: 1px;
         overflow: hidden;
       }
-      tbody {
-        display: block;
-      }
       tr {
-        display: grid;
         grid-template-columns: auto auto 1fr auto auto;
-        align-items: center;
         gap: 4px;
         height: auto;
         padding: 8px;
       }
       tbody td {
-        width: auto;
-        height: auto;
         padding: 0;
       }
       .item-name {
@@ -403,7 +419,7 @@
     height: auto;
     max-height: none;
     overflow-x: auto;
-    overflow-y: auto;
+    overflow-y: hidden;
   }
 
   .btn-primary,
@@ -494,21 +510,22 @@
     overflow-y: auto;
   }
 
-  .table-scroll::-webkit-scrollbar {
-    width: 8px;
-  }
-
-  .table-scroll::-webkit-scrollbar-track {
-    background: var(--color-glass);
-  }
-
-  .table-scroll::-webkit-scrollbar-thumb {
-    background: var(--color-glass-active);
-    border-radius: 4px;
-  }
-
-  .table-scroll::-webkit-scrollbar-thumb:hover {
-    background: oklch(100% 0 0 / 0.15);
+  .table-scroll,
+  .collection-fill thead,
+  .collection-fill tbody {
+    &::-webkit-scrollbar {
+      width: 8px;
+    }
+    &::-webkit-scrollbar-track {
+      background: var(--color-glass);
+    }
+    &::-webkit-scrollbar-thumb {
+      background: var(--color-glass-active);
+      border-radius: 4px;
+    }
+    &::-webkit-scrollbar-thumb:hover {
+      background: oklch(100% 0 0 / 0.15);
+    }
   }
 
   table {
@@ -1327,10 +1344,6 @@
     background: var(--color-rarity-red);
   }
 
-  .wor-table .icon-cell {
-    width: 72px;
-  }
-
   .wor-table .icon-cell img {
     display: block;
     margin-inline: auto;
@@ -1354,10 +1367,6 @@
   .wor-faction-icons img,
   .wor-faction-icons .material-symbol {
     margin-inline: 0;
-  }
-
-  .wor-table .icon-cell:has(.wor-faction-icons) {
-    width: 96px;
   }
 
   .wor-artifact-hero-icon {
@@ -1410,12 +1419,7 @@
   }
 
   .epic7-table tbody tr {
-    height: 63px;
-  }
-
-  .epic7-table tbody td {
-    height: 63px;
-    vertical-align: middle;
+    min-height: 63px;
   }
 
   .no-account-msg {

@@ -676,7 +676,12 @@ export function WorPage() {
                     ? visibleArtifacts
                     : visibleDemons
               ).length && <p className="collection-empty">{t('collection.empty')}</p>}
-            <table className="wor-table" style={{ tableLayout: 'fixed' }}>
+            <table
+              className="wor-table"
+              style={{
+                gridTemplateColumns: `minmax(0, 1fr) ${tab === 'heroes' ? '72px 96px' : tab === 'artifacts' ? '72px' : ''} 200px 110px 150px`,
+              }}
+            >
               <thead>
                 <tr>
                   <th>{t('wor.table.name')}</th>

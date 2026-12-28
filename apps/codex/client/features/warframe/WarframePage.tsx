@@ -639,6 +639,16 @@ export function WarframePage() {
 
   const effectiveMarketLinks = marketLinks && (!advancedMode || isArcanesSheet);
   const inlineMarketLayout = effectiveMarketLinks && (hasDualVariantColumns || isArcanesSheet);
+  const separateMarket = effectiveMarketLinks && !inlineMarketLayout;
+  const columns = advancedMode
+    ? isArcanesSheet
+      ? effectiveMarketLinks
+        ? '248px'
+        : '128px'
+      : '64px repeat(6, 128px)'
+    : data.columns
+        .map(({ name }) => (name === 'Helminth' ? '150px' : inlineMarketLayout ? '248px' : '200px'))
+        .join(' ');
   const activePanelId =
     worksheetId === null ? 'warframe-panel-empty' : `warframe-panel-${worksheetId}`;
 
@@ -743,43 +753,10 @@ export function WarframePage() {
             )}
             <table
               className={advancedMode ? 'wf-advanced' : 'wf-standard'}
-              style={{ tableLayout: 'fixed' }}
+              style={{
+                gridTemplateColumns: `minmax(0, 1fr) ${columns}${separateMarket ? ' 96px' : ''}`,
+              }}
             >
-              <colgroup>
-                <col style={{ width: 'auto' }} />
-                {advancedMode ? (
-                  isArcanesSheet ? (
-                    <col style={{ width: effectiveMarketLinks ? '248px' : '128px' }} />
-                  ) : (
-                    <>
-                      <col style={{ width: '64px' }} />
-                      <col style={{ width: '128px' }} />
-                      <col style={{ width: '128px' }} />
-                      <col style={{ width: '128px' }} />
-                      <col style={{ width: '128px' }} />
-                      <col style={{ width: '128px' }} />
-                      <col style={{ width: '128px' }} />
-                    </>
-                  )
-                ) : (
-                  data.columns.map((column) => (
-                    <col
-                      key={`col-${column.id}`}
-                      style={{
-                        width:
-                          column.name === 'Helminth'
-                            ? '150px'
-                            : inlineMarketLayout && column.name !== 'Helminth'
-                              ? '248px'
-                              : '200px',
-                      }}
-                    />
-                  ))
-                )}
-                {effectiveMarketLinks && !inlineMarketLayout ? (
-                  <col style={{ width: '96px' }} />
-                ) : null}
-              </colgroup>
               <thead>
                 <tr>
                   <th>{t('warframe.table.name')}</th>
@@ -809,7 +786,7 @@ export function WarframePage() {
                       </th>
                     ))
                   )}
-                  {effectiveMarketLinks && !inlineMarketLayout ? (
+                  {separateMarket ? (
                     <th className="text-center">{t('warframe.table.market')}</th>
                   ) : null}
                 </tr>

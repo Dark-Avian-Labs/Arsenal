@@ -1513,3 +1513,11 @@ html:not(.dark) .invert-on-light {
     animation: none;
   }
 }
+
+/* Match the profile trigger when the selected option sits directly over it. */
+:is(#ui-style-select-listbox, #locale-select-listbox).select-dropdown-menu--attached {
+  padding: 0;
+  .select-dropdown-item {
+    @apply text-sm;
+  }
+}
