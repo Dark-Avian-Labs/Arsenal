@@ -22,8 +22,6 @@
     "incomplete": "Incomplete",
     "complete": "Complete",
     "progress": "{{count}} of {{total}} complete",
-    "cards": "Cards",
-    "table": "Table",
     "empty": "No matches. Try another filter or search."
   },
   "search": {

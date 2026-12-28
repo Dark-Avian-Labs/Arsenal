@@ -22,8 +22,6 @@
     "incomplete": "Unvollständig",
     "complete": "Vollständig",
     "progress": "{{count}} von {{total}} vollständig",
-    "cards": "Karten",
-    "table": "Tabelle",
     "empty": "Keine Treffer. Ändere die Filter oder die Suche."
   },
   "search": {

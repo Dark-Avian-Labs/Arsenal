@@ -31,7 +31,6 @@ export function WarframePage() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Completion>('all');
   const [savingFilter, setSavingFilter] = useState(false);
-  const [cards, setCards] = useState(false);
   const hideCompleted = filter === 'incomplete';
   const [marketLinks, setMarketLinks] = useState(false);
   const [advancedMode, setAdvancedMode] = useState(false);
@@ -700,11 +699,6 @@ export function WarframePage() {
             onChange={setSearch}
           />
           <div className="stats-bar-actions">
-            {!advancedMode && (
-              <button type="button" onClick={() => setCards(!cards)}>
-                {cards ? t('collection.table') : t('collection.cards')}
-              </button>
-            )}
             {advancedMode ? (
               <button
                 type="button"
@@ -742,7 +736,7 @@ export function WarframePage() {
         role="tabpanel"
         aria-labelledby={worksheetId === null ? undefined : `warframe-tab-${worksheetId}`}
       >
-        <div className={`table-container${cards && !advancedMode ? ' wf-checklist' : ''}`}>
+        <div className="table-container">
           <div className="table-scroll">
             {!loading && !rows.length && (
               <p className="collection-empty">{t('collection.empty')}</p>
@@ -839,7 +833,6 @@ export function WarframePage() {
                     onHoldStart={startHoldStep}
                     onHoldStop={stopHoldStep}
                     updateAdvancedProgressLocal={updateAdvancedProgressLocal}
-                    checklist={cards && !advancedMode}
                   />
                 ))}
               </tbody>

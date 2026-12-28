@@ -210,10 +210,10 @@
   .collection-fill .table-container::before {
     content: none;
   }
-  .collection-fill .table-container:not(.wf-checklist) :is(.wor-table, .epic7-table) {
+  .collection-fill .table-container :is(.wor-table, .epic7-table) {
     min-width: 740px;
   }
-  .collection-fill .table-container:not(.wf-checklist) table.wf-advanced {
+  .collection-fill .table-container table.wf-advanced {
     min-width: 1100px;
   }
   .collection-fill thead th {
@@ -233,7 +233,7 @@
     }
   }
   @media (max-width: 900px) {
-    .table-container:not(.wf-checklist) .wf-standard {
+    .table-container .wf-standard {
       min-width: 340px;
       col:first-child {
         width: 100px !important;
@@ -296,7 +296,7 @@
     }
   }
   @media (max-width: 740px) {
-    .collection-fill .table-container:not(.wf-checklist) :is(.wor-table, .epic7-table) {
+    .collection-fill .table-container :is(.wor-table, .epic7-table) {
       min-width: 0;
       display: block;
       colgroup {
@@ -1608,92 +1608,6 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-}
-
-.wf-checklist thead,
-.wf-checklist colgroup {
-  display: none;
-}
-
-.table-container.wf-checklist,
-html.ui-acrylic .table-container.wf-checklist {
-  background: var(--color-surface-500);
-  padding: 8px;
-  box-shadow: none;
-  /* -webkit- first: the CSS minifier treats the two as one property and keeps the last declaration. */
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-.table-container.wf-checklist::before {
-  content: none;
-}
-
-.wf-checklist table,
-.wf-checklist tbody {
-  display: block;
-  width: 100%;
-}
-
-.wf-checklist tbody {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-  gap: 0.5rem;
-  padding: 0;
-}
-
-.wf-checklist tr {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.45rem 0.65rem;
-  min-width: 0;
-  padding: 0.7rem 0.8rem;
-  border: var(--border-ui) solid var(--color-glass-border);
-  border-radius: var(--radius-ui);
-  background: var(--color-glass);
-}
-
-.wf-checklist tr.warframe-completed-row {
-  background:
-    linear-gradient(
-      color-mix(in oklab, var(--color-success) 18%, transparent),
-      color-mix(in oklab, var(--color-success) 18%, transparent)
-    ),
-    var(--color-glass);
-}
-
-.wf-checklist tr.warframe-completed-row:hover {
-  background:
-    linear-gradient(
-      color-mix(in oklab, var(--color-success) 26%, transparent),
-      color-mix(in oklab, var(--color-success) 26%, transparent)
-    ),
-    var(--color-glass);
-}
-
-.wf-checklist .item-name {
-  flex: 1 0 100%;
-  padding: 0;
-}
-
-.wf-checklist td {
-  width: auto;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.wf-checklist .status-cell {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.15rem;
-}
-
-.wf-check__label {
-  color: var(--color-muted);
-  font-size: 0.7rem;
 }
 
 .name-with-mark {
