@@ -246,7 +246,7 @@ export function GearTab({
                     aria-label={tool.label}
                     onClick={() => onWorkshop(piece.id, tool.id)}
                   >
-                    {tool.icon ? <img width={30} height={30} src={tool.icon} alt="" /> : 'T2/3'}
+                    <img width={30} height={30} src={tool.icon} alt="" />
                   </button>
                 ))}
               </div>

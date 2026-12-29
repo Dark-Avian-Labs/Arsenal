@@ -60,7 +60,7 @@ export const REROLL_TOOLS: {
   {
     id: 'evolution_gem',
     label: 'Evolution Gem',
-    icon: '',
+    icon: '/materials/evolution-gem.webp',
     hint: 'Preview T2 and T3 outcomes within the same gear category.',
   },
   {

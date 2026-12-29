@@ -55,7 +55,6 @@ function material(id: RerollToolId) {
 }
 function Icon({ id }: { id: Choice }) {
   if (id === 'saved') return <MaterialSymbol name="favorite" filled />;
-  if (id === 'evolution_gem') return <span className="font-semibold">T2/3</span>;
   return <img src={material(id).icon} alt="" />;
 }
 
