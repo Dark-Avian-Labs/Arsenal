@@ -89,18 +89,12 @@ html.ui-acrylic .table-container {
   flex-shrink: 0;
 }
 
-html .filter-group .user-menu-select-trigger {
-  height: auto;
-  border: none;
-  background: transparent;
-  padding: 4px 0;
-  border-radius: 0;
-}
-
-html .filter-group .user-menu-select-trigger:hover,
-html .filter-group .user-menu-select-trigger:focus-visible {
-  border: none;
-  background: transparent;
+/* The selected option covers the trigger in attached menus. */
+.select-dropdown-menu--attached {
+  padding: 0;
+  .select-dropdown-item {
+    @apply gap-2 text-sm;
+  }
 }
 
 .filter-icon {
@@ -1304,12 +1298,6 @@ html .gear-piece-card.glass-surface {
   padding-inline: 4px;
   gap: 0;
   justify-content: space-between;
-}
-.inventory-filters .user-menu-select-trigger {
-  font-size: 13px;
-}
-.inventory-filters .filter-group:focus-within {
-  border-color: var(--color-accent);
 }
 .inventory-layout {
   display: grid;

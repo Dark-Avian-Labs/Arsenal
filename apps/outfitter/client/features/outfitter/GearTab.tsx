@@ -1,3 +1,4 @@
+import { SelectDropdown } from '@dark-avian-labs/ui';
 import {
   cycleTriFilter,
   matchesTriFilter,
@@ -21,7 +22,6 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FilterIconButton } from '../../components/ui/FilterIconButton';
-import { FieldSelect } from './FieldSelect';
 import { gearSubstats, StatGauge, GearMainStat, GearTile, type GearView } from './GearTile';
 import { Inventory } from './Inventory';
 
@@ -99,9 +99,8 @@ export function GearTab({
               </FilterIconButton>
             ))}
           </div>
-          <FieldSelect
-            label={t('filters.set')}
-            inline
+          <SelectDropdown
+            buttonAriaLabel={t('filters.set')}
             value={setFilter}
             options={[
               { value: '', label: t('filters.allSets') },
@@ -113,9 +112,8 @@ export function GearTab({
             ]}
             onChange={setSetFilter}
           />
-          <FieldSelect
-            label={t('filters.main')}
-            inline
+          <SelectDropdown
+            buttonAriaLabel={t('filters.main')}
             value={mainFilter}
             options={[
               { value: '', label: t('filters.anyMain') },
@@ -123,9 +121,8 @@ export function GearTab({
             ]}
             onChange={setMainFilter}
           />
-          <FieldSelect
-            label={t('filters.sub')}
-            inline
+          <SelectDropdown
+            buttonAriaLabel={t('filters.sub')}
             value={subFilter}
             options={[
               { value: '', label: t('filters.anySub') },
@@ -133,9 +130,8 @@ export function GearTab({
             ]}
             onChange={setSubFilter}
           />
-          <FieldSelect
-            label={t('filters.rating')}
-            inline
+          <SelectDropdown
+            buttonAriaLabel={t('filters.rating')}
             value={ratingFilter}
             options={[
               { value: '', label: t('inventory.rank') },
@@ -143,9 +139,8 @@ export function GearTab({
             ]}
             onChange={setRatingFilter}
           />
-          <FieldSelect
-            label={t('filters.rule')}
-            inline
+          <SelectDropdown
+            buttonAriaLabel={t('filters.rule')}
             value={ruleFilter}
             options={[
               { value: '', label: t('filters.allRules') },
@@ -154,9 +149,8 @@ export function GearTab({
             ]}
             onChange={setRuleFilter}
           />
-          <FieldSelect
-            inline
-            label={t('inventory.sort')}
+          <SelectDropdown
+            buttonAriaLabel={t('inventory.sort')}
             value={sort}
             onChange={setSort}
             options={[

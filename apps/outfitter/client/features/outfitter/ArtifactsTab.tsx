@@ -1,8 +1,8 @@
+import { SelectDropdown } from '@dark-avian-labs/ui';
 import { CLASS_DISPLAY_NAMES, outOfRangeArtifactLabels } from '@shared/catalog';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { FieldSelect } from './FieldSelect';
 import { Inventory } from './Inventory';
 import { ArtifactPortrait, artifactStatLines } from './tabShared';
 import type { ArtifactView } from './types';
@@ -97,9 +97,8 @@ export function ArtifactsTab({
             aria-label={t('inventory.search')}
             placeholder={t('inventory.search')}
           />
-          <FieldSelect
-            inline
-            label={t('filters.class')}
+          <SelectDropdown
+            buttonAriaLabel={t('filters.class')}
             value={group}
             onChange={setGroup}
             options={[
