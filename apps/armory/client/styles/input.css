@@ -577,6 +577,7 @@ img:not([hidden]) + .asset-fallback {
   min-width: 0;
 }
 .armory-editor .editor-build {
+  border-radius: 0 0 var(--radius-ui-lg) var(--radius-ui-lg);
   gap: 0;
   border-inline: 1px solid var(--color-glass-divider);
   background: var(--color-glass-hover);
