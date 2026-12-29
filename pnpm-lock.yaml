@@ -250,14 +250,14 @@ catalogs:
       specifier: ^9.0.0
       version: 9.0.0
     html-to-image:
-      specifier: ^2.3.32
-      version: 2.3.32
+      specifier: ^2.3.48
+      version: 2.3.48
     i18next:
       specifier: ^27.2.17
       version: 27.2.17
     knip:
-      specifier: ^6.58.0
-      version: 6.58.0
+      specifier: ^6.59.0
+      version: 6.59.0
     oxfmt:
       specifier: ^0.84.0
       version: 0.84.0
@@ -313,7 +313,7 @@ importers:
         version: 5.1.2(vitest@5.1.2)
       knip:
         specifier: 'catalog:'
-        version: 6.58.0
+        version: 6.59.0
       oxfmt:
         specifier: 'catalog:'
         version: 0.84.0
@@ -404,7 +404,7 @@ importers:
         version: 21.0.4
       html-to-image:
         specifier: 'catalog:'
-        version: 2.3.32
+        version: 2.3.48
       i18next:
         specifier: 'catalog:'
         version: 27.2.17(typescript@7.1.2)
@@ -2825,8 +2825,8 @@ packages:
   html-parse-stringify@4.0.1:
     resolution: {integrity: sha512-0zHsZJrK7S3K2aucXWL6ycoYJ/iNtIcFHC/nYQgFklPtrv5LpJctIiSCroWZWeuoXvuyFdzp6KzjJQ+OT5MfFw==}
 
-  html-to-image@2.3.32:
-    resolution: {integrity: sha512-LZR2/Py1i7Q6gqzmUC2TFHMHEbOMpQYhPUTk3vjYPN6Nkl2aVyiG9zprUfkYxd+qtexFYQHb8C5RBy3kRwCdJw==}
+  html-to-image@2.3.48:
+    resolution: {integrity: sha512-pplq3z70I7SFqtNnSCAz1TZgL68lhF6rmXhDnf3gnfdC35rM6GHbhxK+5djd7kI7GxF8pVIMx/uHvm7xlvDrVg==}
 
   htmlparser2@10.1.0:
     resolution: {integrity: sha512-VTZkM9GWRAtEpveh7MSF6SjjrpNVNNVJfFup7xTY3UpFtm67foy9HDVXneLtFVt4pMz5kZtgNcvCniNFb1hlEQ==}
@@ -2914,8 +2914,8 @@ packages:
   json-parse-even-better-errors@2.3.1:
     resolution: {integrity: sha512-xyFwyhro/JEof6Ghe2iz2NcXoj2sloNsWr/XsERDK/oiPCfaNhl5ONfp+jQdAZRQQ0IJWNzH9zIZF7li91kh2w==}
 
-  knip@6.58.0:
-    resolution: {integrity: sha512-8nsR2coSp3AS4uFclRFVX5DOAS3Fi9SFhPUj3ztW2M+xKzfVP7xXqx9drWlcOFj9hLACQt6rhVtmcjCiiGIHpg==}
+  knip@6.59.0:
+    resolution: {integrity: sha512-go++yOJs8hIFiCAz/XqazSyreUFOhv/daDOVhSqv6eL3P0ZI6iSHqRq7NneMVmuflP3HnZoOlCGoR++1ZzE9qw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
@@ -5061,7 +5061,7 @@ snapshots:
 
   html-parse-stringify@4.0.1: {}
 
-  html-to-image@2.3.32: {}
+  html-to-image@2.3.48: {}
 
   htmlparser2@10.1.0:
     dependencies:
@@ -5132,7 +5132,7 @@ snapshots:
 
   json-parse-even-better-errors@2.3.1: {}
 
-  knip@6.58.0:
+  knip@6.59.0:
     dependencies:
       formatly: 0.14.1
       get-tsconfig: 4.14.8
