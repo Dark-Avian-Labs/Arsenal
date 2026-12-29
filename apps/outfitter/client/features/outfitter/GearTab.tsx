@@ -16,8 +16,10 @@ import {
   outOfRangeGearLabels,
 } from '@shared/catalog';
 import { GEAR_RANKS, KEEP_RULES, rateGear } from '@shared/gearRating';
+import { REROLL_TOOLS, suggestReroll, type RerollToolId } from '@shared/gearReroll';
 import { compareInventoryGear, compareRatedGear } from '@shared/gearSort';
 import { ALL_SETS, SET_BY_KEY, setsSortedByTier } from '@shared/sets';
+import { availableTools } from '@shared/workshop';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -30,8 +32,10 @@ export function GearTab({
   onAdd,
   onEdit,
   onDelete,
+  onWorkshop,
 }: {
   gear: GearView[];
+  onWorkshop: (id: number, tool: RerollToolId) => void;
   onDelete: (id: number) => Promise<void>;
   onAdd: () => void;
   onEdit: (piece: GearView) => void;
@@ -190,6 +194,9 @@ export function GearTab({
       }}
       renderDetails={(piece) => {
         const set = SET_BY_KEY[piece.set_key];
+        const suggested = suggestReroll(piece);
+        const tools = availableTools(piece);
+        const saved = piece.workshop_plan ? JSON.parse(piece.workshop_plan).tool : null;
         const exclusive =
           piece.exclusive_hero_name ??
           (piece.exclusive_faction && FACTION_DISPLAY_NAMES[piece.exclusive_faction as FactionKey]);
@@ -224,6 +231,26 @@ export function GearTab({
               </strong>
               <span className="text-sm">{piece.rating.ruleName ?? t('filters.noRule')}</span>
             </div>
+            {(tools.length > 0 || saved) && (
+              <div className="gear-workshop">
+                <button
+                  className="text-accent text-sm font-semibold"
+                  onClick={() => onWorkshop(piece.id, saved ?? suggested[0]?.tool ?? tools[0])}
+                >
+                  {saved ? t('workshop.saved') : t('tabs.reroll')} →
+                </button>
+                {REROLL_TOOLS.filter((tool) => tools.includes(tool.id)).map((tool) => (
+                  <button
+                    key={tool.id}
+                    title={tool.label}
+                    aria-label={tool.label}
+                    onClick={() => onWorkshop(piece.id, tool.id)}
+                  >
+                    {tool.icon ? <img width={30} height={30} src={tool.icon} alt="" /> : 'T2/3'}
+                  </button>
+                ))}
+              </div>
+            )}
             {exclusive && (
               <p className="text-sm">
                 {t('wearer.exclusive')} · {exclusive}

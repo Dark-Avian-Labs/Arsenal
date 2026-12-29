@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next';
 import { factionIconSrc } from './worIcons';
 
 export type GearView = {
+  workshop_plan?: string | null;
   id: number;
   slot: GearSlot;
   set_key: string;

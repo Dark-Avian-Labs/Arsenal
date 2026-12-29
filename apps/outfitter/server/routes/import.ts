@@ -90,14 +90,20 @@ function applyGear(
 ): void {
   const db = getAppDb();
   if (mode === 'skip') return;
-  if (mode === 'restore') q.deleteAccountGear(db, accountId);
+  const saved = new Map<string, string>();
+  if (mode === 'restore') {
+    for (const piece of q.listGear(db, accountId)) {
+      if (piece.game_uid && piece.workshop_plan) saved.set(piece.game_uid, piece.workshop_plan);
+    }
+    q.deleteAccountGear(db, accountId);
+  }
   const idByUid = new Map<string, number>();
   for (const row of rows) {
     if (row.match_id == null) {
-      idByUid.set(
-        row.game_uid,
-        q.insertGear(db, accountId, { ...row.write, game_uid: row.game_uid }),
-      );
+      const id = q.insertGear(db, accountId, { ...row.write, game_uid: row.game_uid });
+      idByUid.set(row.game_uid, id);
+      const plan = saved.get(row.game_uid);
+      if (plan) q.saveWorkshopPlan(db, accountId, id, plan);
       continue;
     }
     q.updateGear(db, accountId, row.match_id, row.write);

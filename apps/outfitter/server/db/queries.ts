@@ -48,6 +48,7 @@ export type HeroWithStats = CatalogHeroRow & {
 };
 
 export type GearPieceRow = {
+  workshop_plan: string | null;
   id: number;
   account_id: number;
   slot: GearSlot;
@@ -788,4 +789,16 @@ export function equipArtifact(
     }
   });
   transaction();
+}
+
+export function saveWorkshopPlan(
+  db: SqliteDatabase,
+  accountId: number,
+  id: number,
+  plan: string | null,
+) {
+  const result = db
+    .prepare('UPDATE gear_pieces SET workshop_plan=? WHERE account_id=? AND id=?')
+    .run(plan, accountId, id);
+  if (!result.changes) throw notFound('Gear not found');
 }

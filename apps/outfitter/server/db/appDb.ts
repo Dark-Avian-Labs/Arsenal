@@ -126,6 +126,7 @@ export function createAppSchema(db: SqliteDatabase): void {
       ON artifact_pieces(account_id, equipped_hero_slug)
       WHERE equipped_hero_slug IS NOT NULL;
   `);
+  ensureColumn(db, 'gear_pieces', 'workshop_plan', 'TEXT');
   ensureColumn(db, 'gear_pieces', 'game_uid', 'TEXT');
   ensureColumn(db, 'artifact_pieces', 'game_uid', 'TEXT');
   db.exec(`

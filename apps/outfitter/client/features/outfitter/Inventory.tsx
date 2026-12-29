@@ -7,6 +7,9 @@ import type { ArtifactView } from './types';
 
 export function Inventory<T extends GearView | ArtifactView>({
   kind,
+  initialId,
+  toolbar,
+  empty,
   items,
   total,
   filters,
@@ -17,21 +20,24 @@ export function Inventory<T extends GearView | ArtifactView>({
   renderTile,
   renderDetails,
 }: {
-  kind: 'gear' | 'artifacts';
+  kind: 'gear' | 'artifacts' | 'reroll';
+  initialId?: number;
+  toolbar?: ReactNode;
+  empty?: string;
   items: T[];
   total: number;
   filters: ReactNode;
   reset: () => void;
-  onAdd: () => void;
+  onAdd?: () => void;
   onEdit: (item: T) => void;
-  onDelete: (id: number) => Promise<void>;
+  onDelete?: (id: number) => Promise<void>;
   renderTile: (item: T) => ReactNode;
   renderDetails: (item: T) => ReactNode;
 }) {
   const { t } = useTranslation();
   const [equipped, setEquipped] = useState('');
   const [expanded, setExpanded] = useState(false);
-  const [selected, setSelected] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number | null>(initialId ?? null);
   const [mobile, setMobile] = useState(() => matchMedia('(max-width: 840px)').matches);
   useEffect(() => {
     const media = matchMedia('(max-width: 840px)');
@@ -54,7 +60,7 @@ export function Inventory<T extends GearView | ArtifactView>({
   );
   const tiles = useMemo(() => shown.map(renderTile), [shown, renderTile]);
   const active = shown.find((item) => item.id === selected) ?? (mobile ? undefined : shown[0]);
-  const form = kind === 'gear' ? 'gearForm' : 'artifactForm';
+  const form = kind === 'artifacts' ? 'artifactForm' : 'gearForm';
   const resetButton = (
     <button
       className="text-muted hover:text-accent px-2 text-sm"
@@ -97,18 +103,20 @@ export function Inventory<T extends GearView | ArtifactView>({
           <MaterialSymbol name="edit_document" />
           {t(form + '.editTitle')}
         </button>
-        <button
-          className="btn btn-secondary hover:text-danger"
-          disabled={busy}
-          title={t('common.delete')}
-          aria-label={t('common.delete')}
-          onClick={() => {
-            setError('');
-            setConfirm(active);
-          }}
-        >
-          <MaterialSymbol name="delete" />
-        </button>
+        {onDelete && (
+          <button
+            className="btn btn-secondary hover:text-danger"
+            disabled={busy}
+            title={t('common.delete')}
+            aria-label={t('common.delete')}
+            onClick={() => {
+              setError('');
+              setConfirm(active);
+            }}
+          >
+            <MaterialSymbol name="delete" />
+          </button>
+        )}
       </div>
       {error && (
         <p role="alert" className="text-danger text-sm">
@@ -136,10 +144,13 @@ export function Inventory<T extends GearView | ArtifactView>({
               </button>
             )}
             {!mobile && resetButton}
-            <button className="btn btn-accent" onClick={onAdd}>
-              {t('common.add')}
-            </button>
+            {onAdd && (
+              <button className="btn btn-accent" onClick={onAdd}>
+                {t('common.add')}
+              </button>
+            )}
           </div>
+          {toolbar}
           {(!mobile || expanded) && (
             <div className="inventory-filters">
               {filters}
@@ -159,14 +170,14 @@ export function Inventory<T extends GearView | ArtifactView>({
         </section>
         {shown.length === 0 ? (
           <p className="glass-shell text-muted p-8 text-center">
-            {total ? t('inventory.noMatch') : t('inventory.empty')}
+            {total ? t('inventory.noMatch') : (empty ?? t('inventory.empty'))}
           </p>
         ) : (
           <div className="glass-shell inventory-grid">
             {shown.map((item, i) => (
               <button
                 type="button"
-                className={kind === 'gear' ? 'gear-stamp' : 'artifact-stamp'}
+                className={kind === 'artifacts' ? 'artifact-stamp' : 'gear-stamp'}
                 key={item.id}
                 aria-pressed={item === active}
                 title={item.equipped_hero_name ?? undefined}
@@ -193,7 +204,11 @@ export function Inventory<T extends GearView | ArtifactView>({
         </Modal>
       ) : (
         active && (
-          <aside aria-labelledby="inspector-name" className="inventory-side glass-shell">
+          <aside
+            key={active.id}
+            aria-labelledby="inspector-name"
+            className="inventory-side glass-shell"
+          >
             {inspector}
           </aside>
         )
@@ -205,7 +220,7 @@ export function Inventory<T extends GearView | ArtifactView>({
         confirmLabel={t('common.delete')}
         onCancel={() => setConfirm(null)}
         onConfirm={async () => {
-          if (!confirm || busy) return;
+          if (!confirm || busy || !onDelete) return;
           setConfirm(null);
           setBusy(true);
           try {

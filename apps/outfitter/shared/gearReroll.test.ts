@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { GearPrefix, GearSlot, GearStatKey } from './catalog.ts';
 import { rateGear } from './gearRating.ts';
-import { suggestReroll, type RerollableGear } from './gearReroll.ts';
+import { fitForTool, suggestReroll, type RerollableGear } from './gearReroll.ts';
 
 function piece(
   slot: GearSlot,
@@ -208,4 +208,25 @@ describe('suggestReroll', () => {
     expect(rateGear(junk).ruleName).toBeNull();
     expect(suggestReroll(junk).some((entry) => entry.toSet != null)).toBe(false);
   });
+});
+
+it.each([
+  [30, 89, 40, 70],
+  [30, 89, 32, 330],
+])('finds the unwanted fourth line even on a top-rated piece', (crit, speed, damage, def) => {
+  const gear = piece(
+    'bangle',
+    'cataclysm',
+    'atkBonus',
+    [
+      { stat: 'critRate', value: crit },
+      { stat: 'atkSpd', value: speed },
+      { stat: 'critDmg', value: damage },
+      { stat: 'def', value: def },
+    ],
+    'ancient',
+  );
+  const gem = suggestReroll(gear).find((s) => s.tool === 'transmutation_gem')!;
+  expect(gem?.fromStat).toBe('def');
+  expect(fitForTool(gear, gem).ideal).toBe(true);
 });

@@ -1,4 +1,6 @@
 import { apiFetch, i18n } from '@dark-avian-labs/ui';
+import type { RerollToolId } from '@shared/gearReroll';
+import type { Plan } from '@shared/workshop';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -20,6 +22,7 @@ type Tab = 'gear' | 'artifacts' | 'reroll' | 'equipment' | 'outfit';
 export function OutfitterPage() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>('gear');
+  const [focus, setFocus] = useState<{ id: number; tool: RerollToolId } | undefined>();
   const [accounts, setAccounts] = useState<GameAccount[]>([]);
   const [currentAccountId, setCurrentAccountId] = useState<number | null>(null);
   const [heroes, setHeroes] = useState<HeroRow[]>([]);
@@ -166,6 +169,18 @@ export function OutfitterPage() {
     await reload();
   }
 
+  async function savePlan(id: number, plan: Plan | null) {
+    const response = await apiFetch('/api/gear/' + id + '/shortlist', {
+      method: 'PUT',
+      body: JSON.stringify({ plan }),
+    });
+    if (!response.ok) throw new Error(t('workshop.failed'));
+    setGear((previous) =>
+      previous.map((g) =>
+        g.id === id ? { ...g, workshop_plan: plan ? JSON.stringify(plan) : null } : g,
+      ),
+    );
+  }
   const shownTab = loading ? null : tab;
 
   return (
@@ -178,9 +193,11 @@ export function OutfitterPage() {
               id={`outfitter-tab-${item}`}
               type="button"
               role="tab"
-
               aria-selected={tab === item}
-              onClick={() => setTab(item)}
+              onClick={() => {
+                setFocus(undefined);
+                setTab(item);
+              }}
             >
               {t(`tabs.${item}`)}
             </button>
@@ -210,6 +227,11 @@ export function OutfitterPage() {
           key={currentAccountId}
           onDelete={(id) => deleteItem('gear', id)}
           gear={gear}
+          onWorkshop={(id, tool) => {
+            setFocus({ id, tool });
+            setTab('reroll');
+            window.scrollTo(0, 0);
+          }}
           onAdd={() => openGear(null)}
           onEdit={openGear}
         />
@@ -223,7 +245,15 @@ export function OutfitterPage() {
           onEdit={openArtifact}
         />
       ) : null}
-      {shownTab === 'reroll' ? <RerollTab gear={gear} onOpenGear={openGear} /> : null}
+      {shownTab === 'reroll' ? (
+        <RerollTab
+          key={currentAccountId}
+          gear={gear}
+          focus={focus}
+          onOpenGear={openGear}
+          onSave={savePlan}
+        />
+      ) : null}
       {shownTab === 'equipment' ? (
         <EquipmentTab heroes={heroes} gear={gear} artifacts={artifacts} onSaved={reload} />
       ) : null}

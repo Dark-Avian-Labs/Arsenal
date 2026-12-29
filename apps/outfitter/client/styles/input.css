@@ -659,83 +659,6 @@ html:not(.dark) .gear-tile__overlay--class.invert-on-light {
   color: var(--color-muted);
 }
 
-.reroll-page {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.reroll-tool {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
-}
-
-.reroll-tool img {
-  width: 48px;
-  height: 48px;
-  object-fit: contain;
-  flex-shrink: 0;
-}
-
-.reroll-tool h2 {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.reroll-tool p {
-  margin: 0.15rem 0 0;
-  font-size: 0.8rem;
-  color: var(--color-muted);
-}
-
-.reroll-table col.col-action {
-  width: calc(32ch + 28px + 1.5rem);
-}
-
-.reroll-table .col-action {
-  font-size: 0.85rem;
-  overflow: hidden;
-}
-
-.reroll-action {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  min-width: 0;
-}
-
-.reroll-action span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.reroll-action img {
-  width: 28px;
-  height: 28px;
-  object-fit: contain;
-}
-
-.reroll-warn {
-  margin-top: 0.25rem;
-  font-size: 0.75rem;
-  color: var(--color-warning);
-}
-
-.reroll-row--warn td {
-  background: color-mix(in oklab, var(--color-warning) 10%, transparent);
-}
-
-.reroll-target {
-  outline: 1px solid var(--color-accent);
-  outline-offset: 2px;
-  border-radius: var(--radius-ui-sm);
-}
-
 html .gear-hover-card.glass-surface {
   position: fixed;
 
@@ -1462,5 +1385,134 @@ html .gear-piece-card.glass-surface {
   }
   .inventory-art {
     padding: 14px;
+  }
+}
+
+.gear-workshop,
+.workshop-tools,
+.workshop-action,
+.workshop-caption,
+.workshop-rank {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gear-workshop {
+  flex-wrap: wrap;
+}
+.gear-workshop button:first-child {
+  margin-right: auto;
+}
+.gear-workshop button:hover {
+  color: var(--color-accent);
+  background: var(--color-accent-weak);
+  border-radius: var(--radius-ui);
+}
+.workshop .inventory-layout {
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 26vw, 420px);
+}
+.workshop .inventory-layout:not(:has(.inventory-side)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.workshop-tools {
+  margin: 12px 0;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+}
+.workshop-tools button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  background: var(--color-glass-hover);
+  border: 1px solid transparent;
+  border-radius: var(--radius-ui);
+  color: var(--color-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  padding: 7px 0;
+}
+.workshop-tools button > :first-child {
+  height: 38px;
+  display: grid;
+  place-items: center;
+  object-fit: contain;
+  font-size: 16px;
+}
+.workshop-tools button svg {
+  width: 24px;
+}
+.workshop-tools button[aria-pressed='true'],
+.workshop-tools button:hover {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+  background: var(--color-accent-weak);
+}
+.workshop-caption {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.workshop-caption h2 {
+  font-size: 16px;
+  margin: 0 0 3px;
+}
+.workshop-caption input {
+  accent-color: var(--color-accent);
+}
+.workshop-rank {
+  font-size: 13px;
+  color: var(--color-muted);
+  min-height: 21px;
+}
+.workshop-rank img {
+  height: 20px;
+}
+.workshop-action img {
+  width: 32px;
+}
+.workshop-action {
+  font-size: 14px;
+}
+.workshop .inventory-detail {
+  gap: 11px;
+}
+.workshop .inventory-art {
+  padding: 14px;
+}
+.workshop .inventory-detail h2 {
+  font-size: 18px;
+}
+.workshop .inventory-rolls {
+  gap: 10px;
+  padding-block: 12px;
+}
+.workshop .inventory-rolls input {
+  display: block;
+  margin: 6px 0;
+}
+.workshop .inventory-filters {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 1100px) {
+  .workshop-tools {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .workshop-tools button {
+    flex-direction: row;
+  }
+  .workshop .inventory-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 840px) {
+  .workshop-tools button {
+    flex-direction: column;
+    gap: 0;
+    padding: 4px 0;
+  }
+  .workshop-tools button > :first-child {
+    height: 30px;
   }
 }

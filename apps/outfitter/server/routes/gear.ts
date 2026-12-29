@@ -2,6 +2,7 @@ import { requireAuthApi } from '@dark-avian-labs/server-kit';
 import { Router } from 'express';
 
 import { parseGearBody } from '../../shared/schemas.ts';
+import { workshopPlanSchema } from '../../shared/workshop.ts';
 import { getAppDb } from '../db/appDb.ts';
 import * as q from '../db/queries.ts';
 import { requireAccountId } from '../http/account.ts';
@@ -106,6 +107,22 @@ gearRouter.delete(
       return;
     }
     q.deleteGear(getAppDb(), accountId, gearId);
+    json(res, { ok: true });
+  }),
+);
+
+gearRouter.put(
+  '/:id/shortlist',
+  asyncHandler((req, res) => {
+    const accountId = requireAccountId(req, res);
+    if (accountId == null) return;
+    const id = Number(req.params.id);
+    const parsed = workshopPlanSchema.nullable().safeParse(req.body?.plan);
+    if (!Number.isSafeInteger(id) || id < 1 || !parsed.success) {
+      sendError(res, 'Invalid workshop plan.');
+      return;
+    }
+    q.saveWorkshopPlan(getAppDb(), accountId, id, parsed.data ? JSON.stringify(parsed.data) : null);
     json(res, { ok: true });
   }),
 );
