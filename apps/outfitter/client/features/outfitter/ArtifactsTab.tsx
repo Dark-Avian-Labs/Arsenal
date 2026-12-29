@@ -1,8 +1,9 @@
 import { CLASS_DISPLAY_NAMES, outOfRangeArtifactLabels } from '@shared/catalog';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { AnchoredHover, WearerMark } from './GearTile';
+import { FieldSelect } from './FieldSelect';
+import { Inventory } from './Inventory';
 import { ArtifactPortrait, artifactStatLines } from './tabShared';
 import type { ArtifactView } from './types';
 import { classIconSrc } from './worIcons';
@@ -13,6 +14,7 @@ function ArtifactMark({ row }: { row: ArtifactView }) {
     return (
       <img
         className="gear-tile__overlay gear-tile__overlay--tl object-top"
+        onError={(e) => (e.currentTarget.hidden = true)}
         src={row.exclusive_hero_portrait}
         alt={row.exclusive_hero_name ?? t('wearer.exclusive')}
       />
@@ -34,8 +36,10 @@ export function ArtifactsTab({
   artifacts,
   onAdd,
   onEdit,
+  onDelete,
 }: {
   artifacts: ArtifactView[];
+  onDelete: (id: number) => Promise<void>;
   onAdd: () => void;
   onEdit: (row: ArtifactView) => void;
 }) {
@@ -50,95 +54,115 @@ export function ArtifactsTab({
     [artifacts],
   );
 
+  const [query, setQuery] = useState('');
+  const [group, setGroup] = useState('');
+  const filtered = artifactsByName.filter(
+    (row) =>
+      (!group || group === row.class) &&
+      [row.name, row.exclusive_hero_name, row.equipped_hero_name]
+        .join(' ')
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  const portrait = (row: ArtifactView, size: number) => (
+    <ArtifactPortrait
+      title={row.name}
+      src={row.portrait_path}
+      size={size}
+      promotion={row.promotion}
+      rarity={row.rarity}
+      starRating={row.star_rating}
+      mark={<ArtifactMark row={row} />}
+    />
+  );
   return (
-    <>
-      <div className="filter-bar">
-        <div className="stats-bar-actions ml-auto">
-          <button
-            type="button"
-            className="stats-bar-toggle"
-            onClick={() => {
-              onAdd();
-            }}
-          >
-            {t('common.add')}
-          </button>
-        </div>
-      </div>
-      <div className="artifact-stamps">
-        {artifactsByName.map((row) => {
-          const illegalLabels = outOfRangeArtifactLabels(row);
-          return (
-            <button
-              key={row.id}
-              type="button"
-              className={`artifact-stamp${illegalLabels.length > 0 ? ' artifact-stamp--illegal' : ''}`}
-              title={
-                illegalLabels.length > 0
-                  ? t('common.outOfRange', { labels: illegalLabels.join(', ') })
-                  : row.name
-              }
-              onClick={() => {
-                onEdit(row);
-              }}
-            >
-              <AnchoredHover
-                captureClick={false}
-                className="artifact-stamp__body"
-                card={
-                  <>
-                    <div className="gear-hover-card__icon">
-                      <ArtifactPortrait
-                        src={row.portrait_path}
-                        size={72}
-                        promotion={row.promotion}
-                        rarity={row.rarity}
-                        starRating={row.star_rating}
-                        mark={<ArtifactMark row={row} />}
-                      />
-                      {row.equipped_hero_name || row.equipped_hero_portrait ? (
-                        <WearerMark
-                          label={t('wearer.equippedOn')}
-                          name={row.equipped_hero_name}
-                          portrait={row.equipped_hero_portrait}
-                        />
-                      ) : null}
-                    </div>
-                    <div className="artifact-stat-lines">
-                      {artifactStatLines(row).map((line) => (
-                        <span
-                          key={line.key}
-                          className={
-                            line.illegal ? 'artifact-stat-lines__line is-illegal' : undefined
-                          }
-                        >
-                          {line.text}
-                        </span>
-                      ))}
-                    </div>
-                  </>
-                }
-              >
-                <ArtifactPortrait
-                  src={row.portrait_path}
-                  size={96}
-                  title={row.name}
-                  promotion={row.promotion}
-                  rarity={row.rarity}
-                  starRating={row.star_rating}
-                  mark={<ArtifactMark row={row} />}
-                />
-                <span className="artifact-stamp__name" title={row.name}>
-                  {row.name}
-                </span>
-              </AnchoredHover>
-            </button>
-          );
-        })}
-        {artifacts.length === 0 ? (
-          <p className="text-muted text-sm">{t('artifacts.empty')}</p>
-        ) : null}
-      </div>
-    </>
+    <Inventory
+      kind="artifacts"
+      items={filtered}
+      total={artifacts.length}
+      onAdd={onAdd}
+      onEdit={onEdit}
+      onDelete={onDelete}
+      reset={() => {
+        setQuery('');
+        setGroup('');
+      }}
+      filters={
+        <>
+          <input
+            type="search"
+            className="form-input"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label={t('inventory.search')}
+            placeholder={t('inventory.search')}
+          />
+          <FieldSelect
+            inline
+            label={t('filters.class')}
+            value={group}
+            onChange={setGroup}
+            options={[
+              { value: '', label: t('inventory.classes') },
+              ...Object.entries(CLASS_DISPLAY_NAMES)
+                .filter(([key]) => artifacts.some((row) => row.class === key))
+                .map(([value, label]) => ({ value, label })),
+            ]}
+          />
+        </>
+      }
+      renderTile={(row) => (
+        <>
+          <span className="gear-stamp__face">
+            {portrait(row, 88)}
+            {row.equipped_hero_portrait && (
+              <img
+                className="gear-tile__overlay gear-tile__overlay--br object-top"
+                onError={(e) => (e.currentTarget.hidden = true)}
+                src={row.equipped_hero_portrait}
+                alt={row.equipped_hero_name ?? t('wearer.equipped')}
+              />
+            )}
+          </span>
+          <span className="artifact-stamp__name">{row.name}</span>
+          <span className="text-muted text-xs">
+            {t('artifactForm.level')} {row.level}
+          </span>
+          {!!outOfRangeArtifactLabels(row).length && (
+            <span className="inventory-warning">
+              {t('common.outOfRange', { labels: outOfRangeArtifactLabels(row).join(', ') })}
+            </span>
+          )}
+        </>
+      )}
+      renderDetails={(row) => (
+        <>
+          <div className="inventory-art">{portrait(row, 116)}</div>
+          <div className="text-center">
+            <h2 id="inspector-name">{row.name}</h2>
+            <p className="text-muted text-sm">
+              {t('artifactForm.level')} {row.level} · {t('artifactForm.promotion')} {row.promotion}
+            </p>
+          </div>
+          <div className="inventory-rolls">
+            {artifactStatLines(row).map((line) => (
+              <strong key={line.key} className={line.illegal ? 'text-danger' : ''}>
+                {line.text}
+              </strong>
+            ))}
+          </div>
+          {row.class && (
+            <p className="text-sm">
+              {t('filters.class')} · {CLASS_DISPLAY_NAMES[row.class]}
+            </p>
+          )}
+          {row.exclusive_hero_name && (
+            <p className="text-sm">
+              {t('wearer.exclusive')} · {row.exclusive_hero_name}
+            </p>
+          )}
+        </>
+      )}
+    />
   );
 }

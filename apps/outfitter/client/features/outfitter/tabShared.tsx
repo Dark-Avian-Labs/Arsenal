@@ -153,7 +153,20 @@ export function ArtifactPortrait({
       title={title}
     >
       <div className="gear-tile__clip">
-        {src ? <img className="gear-tile__art" src={src} alt="" /> : null}
+        {src ? (
+          <img
+            key={src}
+            className="gear-tile__art"
+            src={src}
+            alt=""
+            onError={(e) => (e.currentTarget.hidden = true)}
+          />
+        ) : null}
+        {title && (
+          <span aria-hidden className="artifact-initials">
+            {title.slice(0, 2).toUpperCase()}
+          </span>
+        )}
       </div>
       {mark}
       <div className="artifact-pips" style={{ fontSize: pip, color }} aria-hidden>

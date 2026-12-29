@@ -8,27 +8,31 @@ import {
   GEAR_SLOTS,
   GEAR_STAT_LABELS,
   SLOT_LABELS,
-  formatMainStatText,
+  FACTION_DISPLAY_NAMES,
+  type FactionKey,
   gearEmptySlotSrc,
   gearSetBadgeSrc,
   outOfRangeGearLabels,
 } from '@shared/catalog';
 import { GEAR_RANKS, KEEP_RULES, rateGear } from '@shared/gearRating';
-import { compareInventoryGear } from '@shared/gearSort';
+import { compareInventoryGear, compareRatedGear } from '@shared/gearSort';
 import { ALL_SETS, SET_BY_KEY, setsSortedByTier } from '@shared/sets';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FilterIconButton } from '../../components/ui/FilterIconButton';
 import { FieldSelect } from './FieldSelect';
-import { GearMainStat, GearTile, type GearView } from './GearTile';
+import { gearSubstats, StatGauge, GearMainStat, GearTile, type GearView } from './GearTile';
+import { Inventory } from './Inventory';
 
 export function GearTab({
   gear,
   onAdd,
   onEdit,
+  onDelete,
 }: {
   gear: GearView[];
+  onDelete: (id: number) => Promise<void>;
   onAdd: () => void;
   onEdit: (piece: GearView) => void;
 }) {
@@ -40,11 +44,13 @@ export function GearTab({
   const [ratingFilter, setRatingFilter] = useState('');
   const [ruleFilter, setRuleFilter] = useState('');
 
+  const [sort, setSort] = useState('');
+  const rated = useMemo(() => gear.map((piece) => ({ ...piece, rating: rateGear(piece) })), [gear]);
   const filteredGear = useMemo(
     () =>
-      gear
-        .map((piece) => ({ piece, rating: rateGear(piece) }))
-        .filter(({ piece, rating }) => {
+      rated
+        .filter((piece) => {
+          const { rating } = piece;
           if (!matchesTriFilter(piece.slot, slotFilter)) return false;
           if (setFilter && piece.set_key !== setFilter) return false;
           if (mainFilter && piece.main_stat !== mainFilter) return false;
@@ -57,137 +63,186 @@ export function GearTab({
           if (ruleFilter && ruleFilter !== 'none' && rating.ruleName !== ruleFilter) return false;
           return true;
         })
-        .sort((left, right) => compareInventoryGear(left.piece, right.piece)),
-    [gear, mainFilter, ratingFilter, ruleFilter, setFilter, slotFilter, subFilter],
+        .sort(sort === 'rank' ? compareRatedGear : compareInventoryGear),
+    [rated, sort, mainFilter, ratingFilter, ruleFilter, setFilter, slotFilter, subFilter],
   );
 
   return (
-    <>
-      <div className="filter-bar">
-        <div className="filter-group">
-          <span className="filter-label">{t('filters.type')}:</span>
-          {GEAR_SLOTS.map((slot) => (
-            <FilterIconButton
-              key={slot}
-              state={triFilterState(slotFilter, slot)}
-              label={SLOT_LABELS[slot]}
-              onClick={() => setSlotFilter((previous) => cycleTriFilter(previous, slot))}
-            >
-              <img src={gearEmptySlotSrc(slot)} alt="" />
-            </FilterIconButton>
-          ))}
-        </div>
-        <FieldSelect
-          className="min-w-[12rem]"
-          label={t('filters.set')}
-          inline
-          value={setFilter}
-          options={[
-            { value: '', label: t('filters.allSets') },
-            ...setsSortedByTier(ALL_SETS).map((set) => ({
-              value: set.key,
-              label: set.name,
-              iconSrc: gearSetBadgeSrc(set.key),
-            })),
-          ]}
-          onChange={setSetFilter}
-        />
-        <FieldSelect
-          className="min-w-[12rem]"
-          label={t('filters.main')}
-          inline
-          value={mainFilter}
-          options={[
-            { value: '', label: t('filters.anyMain') },
-            ...Object.entries(GEAR_STAT_LABELS).map(([value, label]) => ({ value, label })),
-          ]}
-          onChange={setMainFilter}
-        />
-        <FieldSelect
-          className="min-w-[12rem]"
-          label={t('filters.sub')}
-          inline
-          value={subFilter}
-          options={[
-            { value: '', label: t('filters.anySub') },
-            ...Object.entries(GEAR_STAT_LABELS).map(([value, label]) => ({ value, label })),
-          ]}
-          onChange={setSubFilter}
-        />
-        <FieldSelect
-          className="min-w-[8rem]"
-          label={t('filters.rating')}
-          inline
-          value={ratingFilter}
-          options={[
-            { value: '', label: t('common.all') },
-            ...GEAR_RANKS.map((rank) => ({ value: rank, label: rank })),
-          ]}
-          onChange={setRatingFilter}
-        />
-        <FieldSelect
-          className="min-w-[16rem]"
-          label={t('filters.rule')}
-          inline
-          value={ruleFilter}
-          options={[
-            { value: '', label: t('filters.allRules') },
-            { value: 'none', label: t('filters.noRule') },
-            ...KEEP_RULES.map((rule) => ({ value: rule.name, label: rule.name })),
-          ]}
-          onChange={setRuleFilter}
-        />
-        <div className="stats-bar-actions ml-auto">
-          <button
-            type="button"
-            className="stats-bar-toggle"
-            onClick={() => {
-              onAdd();
-            }}
-          >
-            {t('common.add')}
-          </button>
-        </div>
-      </div>
-      <div className="gear-stamps">
-        {filteredGear.map(({ piece, rating }) => {
-          const setName = SET_BY_KEY[piece.set_key]?.name ?? piece.set_key;
-          const mainLabel = formatMainStatText(piece.main_stat, piece.main_value, piece.main_bonus);
-          const illegalLabels = outOfRangeGearLabels(piece);
-          return (
-            <button
-              key={piece.id}
-              type="button"
-              className={`gear-stamp${illegalLabels.length > 0 ? ' gear-stamp--illegal' : ''}`}
-              title={
-                illegalLabels.length > 0
-                  ? t('common.outOfRange', { labels: illegalLabels.join(', ') })
-                  : mainLabel
-              }
-              onClick={() => {
-                onEdit(piece);
-              }}
-            >
-              <span className="gear-stamp__face">
-                <GearTile gear={piece} size={88} showEquipped captureClick={false} />
-                <span className="gear-rating__rank gear-stamp__rank" data-rank={rating.rank}>
-                  {rating.rank}
-                </span>
+    <Inventory
+      kind="gear"
+      items={filteredGear}
+      total={gear.length}
+      onAdd={onAdd}
+      onEdit={onEdit}
+      onDelete={onDelete}
+      reset={() => {
+        setSlotFilter({});
+        setSetFilter('');
+        setMainFilter('');
+        setSubFilter('');
+        setRatingFilter('');
+        setRuleFilter('');
+        setSort('');
+      }}
+      filters={
+        <>
+          <div className="filter-group">
+            <span className="filter-label">{t('filters.type')}:</span>
+            {GEAR_SLOTS.map((slot) => (
+              <FilterIconButton
+                key={slot}
+                state={triFilterState(slotFilter, slot)}
+                label={SLOT_LABELS[slot]}
+                onClick={() => setSlotFilter((previous) => cycleTriFilter(previous, slot))}
+              >
+                <img src={gearEmptySlotSrc(slot)} alt="" />
+              </FilterIconButton>
+            ))}
+          </div>
+          <FieldSelect
+            label={t('filters.set')}
+            inline
+            value={setFilter}
+            options={[
+              { value: '', label: t('filters.allSets') },
+              ...setsSortedByTier(ALL_SETS).map((set) => ({
+                value: set.key,
+                label: set.name,
+                iconSrc: gearSetBadgeSrc(set.key),
+              })),
+            ]}
+            onChange={setSetFilter}
+          />
+          <FieldSelect
+            label={t('filters.main')}
+            inline
+            value={mainFilter}
+            options={[
+              { value: '', label: t('filters.anyMain') },
+              ...Object.entries(GEAR_STAT_LABELS).map(([value, label]) => ({ value, label })),
+            ]}
+            onChange={setMainFilter}
+          />
+          <FieldSelect
+            label={t('filters.sub')}
+            inline
+            value={subFilter}
+            options={[
+              { value: '', label: t('filters.anySub') },
+              ...Object.entries(GEAR_STAT_LABELS).map(([value, label]) => ({ value, label })),
+            ]}
+            onChange={setSubFilter}
+          />
+          <FieldSelect
+            label={t('filters.rating')}
+            inline
+            value={ratingFilter}
+            options={[
+              { value: '', label: t('inventory.rank') },
+              ...GEAR_RANKS.map((rank) => ({ value: rank, label: rank })),
+            ]}
+            onChange={setRatingFilter}
+          />
+          <FieldSelect
+            label={t('filters.rule')}
+            inline
+            value={ruleFilter}
+            options={[
+              { value: '', label: t('filters.allRules') },
+              { value: 'none', label: t('filters.noRule') },
+              ...KEEP_RULES.map((rule) => ({ value: rule.name, label: rule.name })),
+            ]}
+            onChange={setRuleFilter}
+          />
+          <FieldSelect
+            inline
+            label={t('inventory.sort')}
+            value={sort}
+            onChange={setSort}
+            options={[
+              { value: '', label: t('inventory.bag') },
+              { value: 'rank', label: t('inventory.best') },
+            ]}
+          />
+        </>
+      }
+      renderTile={(piece) => {
+        const illegal = outOfRangeGearLabels(piece);
+        return (
+          <>
+            <span className="gear-stamp__face">
+              <GearTile gear={piece} size={88} hover={false} />
+              <span className="gear-rating__rank gear-stamp__rank" data-rank={piece.rating.rank}>
+                {piece.rating.rank}
               </span>
-              <span className="gear-stamp__caption gear-stamp__set" title={setName}>
-                {setName}
+            </span>
+            <span className="gear-stamp__caption gear-stamp__set">
+              {SET_BY_KEY[piece.set_key]?.name ?? piece.set_key}
+            </span>
+            <span className="gear-stamp__caption gear-stamp__main">
+              <GearMainStat
+                stat={piece.main_stat}
+                value={piece.main_value}
+                bonus={piece.main_bonus}
+              />
+            </span>
+            {!!illegal.length && (
+              <span className="inventory-warning">
+                {t('common.outOfRange', { labels: illegal.join(', ') })}
               </span>
-              <span className="gear-stamp__caption gear-stamp__main" title={mainLabel}>
+            )}
+          </>
+        );
+      }}
+      renderDetails={(piece) => {
+        const set = SET_BY_KEY[piece.set_key];
+        const exclusive =
+          piece.exclusive_hero_name ??
+          (piece.exclusive_faction && FACTION_DISPLAY_NAMES[piece.exclusive_faction as FactionKey]);
+        return (
+          <>
+            <div className="inventory-art">
+              <GearTile gear={piece} size={116} hover={false} showEquipped={false} />
+            </div>
+            <div className="text-center">
+              <h2 id="inspector-name">{set?.name ?? piece.set_key}</h2>
+              <p className="text-muted text-sm capitalize">
+                {SLOT_LABELS[piece.slot]}
+                {set && ' · T' + set.tier}
+                {piece.prefix !== 'none' && ' · ' + piece.prefix}
+              </p>
+            </div>
+            <div className="inventory-rolls">
+              <strong className="text-lg">
                 <GearMainStat
                   stat={piece.main_stat}
                   value={piece.main_value}
                   bonus={piece.main_bonus}
                 />
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </>
+              </strong>
+              {gearSubstats(piece).map((entry) => (
+                <StatGauge key={entry.stat} {...entry} />
+              ))}
+            </div>
+            <div className="flex items-center gap-3">
+              <strong className="gear-rating__rank text-2xl" data-rank={piece.rating.rank}>
+                {piece.rating.rank}
+              </strong>
+              <span className="text-sm">{piece.rating.ruleName ?? t('filters.noRule')}</span>
+            </div>
+            {exclusive && (
+              <p className="text-sm">
+                {t('wearer.exclusive')} · {exclusive}
+              </p>
+            )}
+            {!!outOfRangeGearLabels(piece).length && (
+              <p className="text-danger text-sm">
+                {t('common.outOfRange', { labels: outOfRangeGearLabels(piece).join(', ') })}
+              </p>
+            )}
+          </>
+        );
+      }}
+    />
   );
 }

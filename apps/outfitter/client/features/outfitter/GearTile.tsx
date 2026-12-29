@@ -135,6 +135,7 @@ function GearTileFace({
   const overlay = gear.exclusive_hero_portrait ? (
     <img
       className="gear-tile__overlay gear-tile__overlay--tl object-top"
+      onError={(e) => (e.currentTarget.hidden = true)}
       src={gear.exclusive_hero_portrait}
       alt={gear.exclusive_hero_name ?? t('wearer.exclusive')}
     />

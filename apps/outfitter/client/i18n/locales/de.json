@@ -64,6 +64,20 @@
     "loadFailed": "Katalogstatus konnte nicht geladen werden",
     "importFailed": "Katalogimport fehlgeschlagen"
   },
+  "inventory": {
+    "best": "Beste zuerst",
+    "rank": "Alle Wertungen",
+    "filters": "Filter",
+    "classes": "Alle Klassen",
+    "wear": "Alle Status",
+    "free": "Nicht ausgerüstet",
+    "reset": "Zurücksetzen",
+    "sort": "Sortieren",
+    "bag": "Inventar",
+    "noMatch": "Keine Treffer. Ändere die Filter.",
+    "empty": "Noch keine Einträge. Füge einen Gegenstand hinzu oder importiere dein Inventar.",
+    "search": "Artefakt oder Held"
+  },
   "filters": {
     "type": "Typ",
     "set": "Set",

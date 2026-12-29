@@ -121,16 +121,25 @@ export function OutfitterPage() {
     await reload();
   }
 
-  async function deleteGear(): Promise<void> {
-    if (!editingGear) return;
-    const response = await apiFetch(`/api/gear/${editingGear.id}`, { method: 'DELETE' });
-    if (!response.ok) {
-      setFormError(t('page.errors.deleteGear'));
-      return;
-    }
-    setGearFormOpen(false);
-    setEditingGear(null);
+  async function deleteItem(kind: 'gear' | 'artifacts', id: number): Promise<void> {
+    const response = await apiFetch('/api/' + kind + '/' + id, { method: 'DELETE' });
+    if (!response.ok)
+      throw new Error(t(kind === 'gear' ? 'page.errors.deleteGear' : 'page.errors.deleteArtifact'));
     await reload();
+  }
+  async function deleteEditing(kind: 'gear' | 'artifacts', id: number) {
+    try {
+      await deleteItem(kind, id);
+      if (kind === 'gear') {
+        setGearFormOpen(false);
+        setEditingGear(null);
+      } else {
+        setArtifactFormOpen(false);
+        setEditingArtifact(null);
+      }
+    } catch {
+      setFormError(t(kind === 'gear' ? 'page.errors.deleteGear' : 'page.errors.deleteArtifact'));
+    }
   }
 
   async function saveArtifact(draft: ArtifactDraft): Promise<void> {
@@ -157,31 +166,19 @@ export function OutfitterPage() {
     await reload();
   }
 
-  async function deleteArtifact(): Promise<void> {
-    if (!editingArtifact) return;
-    const response = await apiFetch(`/api/artifacts/${editingArtifact.id}`, { method: 'DELETE' });
-    if (!response.ok) {
-      setFormError(t('page.errors.deleteArtifact'));
-      return;
-    }
-    setArtifactFormOpen(false);
-    setEditingArtifact(null);
-    await reload();
-  }
-
   const shownTab = loading ? null : tab;
 
   return (
     <div>
-      <div className="tabs items-center">
-        <div className="flex min-w-0 flex-wrap gap-1" role="tablist" aria-label={t('tabs.label')}>
+      <div className="outfitter-nav">
+        <div className="outfitter-switch" role="tablist" aria-label={t('tabs.label')}>
           {(['gear', 'artifacts', 'reroll', 'equipment', 'outfit'] as const).map((item) => (
             <button
               key={item}
               id={`outfitter-tab-${item}`}
               type="button"
               role="tab"
-              className={`tab ${tab === item ? 'active' : ''}`}
+
               aria-selected={tab === item}
               onClick={() => setTab(item)}
             >
@@ -189,7 +186,7 @@ export function OutfitterPage() {
             </button>
           ))}
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="outfitter-actions flex items-center gap-2">
           <button
             type="button"
             className="header-link"
@@ -208,11 +205,19 @@ export function OutfitterPage() {
         <p className="text-muted text-sm">{t('page.noAccounts')}</p>
       ) : null}
 
-      {shownTab === 'gear' ? (
-        <GearTab gear={gear} onAdd={() => openGear(null)} onEdit={openGear} />
+      {shownTab === 'gear' && currentAccountId != null ? (
+        <GearTab
+          key={currentAccountId}
+          onDelete={(id) => deleteItem('gear', id)}
+          gear={gear}
+          onAdd={() => openGear(null)}
+          onEdit={openGear}
+        />
       ) : null}
-      {shownTab === 'artifacts' ? (
+      {shownTab === 'artifacts' && currentAccountId != null ? (
         <ArtifactsTab
+          key={currentAccountId}
+          onDelete={(id) => deleteItem('artifacts', id)}
           artifacts={artifacts}
           onAdd={() => openArtifact(null)}
           onEdit={openArtifact}
@@ -233,7 +238,7 @@ export function OutfitterPage() {
         error={formError}
         onClose={() => setGearFormOpen(false)}
         onSave={saveGear}
-        onDelete={editingGear ? deleteGear : undefined}
+        onDelete={editingGear ? () => deleteEditing('gear', editingGear.id) : undefined}
       />
 
       <ArtifactFormModal
@@ -244,7 +249,9 @@ export function OutfitterPage() {
         error={formError}
         onClose={() => setArtifactFormOpen(false)}
         onSave={saveArtifact}
-        onDelete={editingArtifact ? deleteArtifact : undefined}
+        onDelete={
+          editingArtifact ? () => deleteEditing('artifacts', editingArtifact.id) : undefined
+        }
       />
     </div>
   );

@@ -64,6 +64,20 @@
     "loadFailed": "Could not load catalog status",
     "importFailed": "Catalog import failed"
   },
+  "inventory": {
+    "best": "Best rated",
+    "rank": "Any rating",
+    "filters": "Filters",
+    "classes": "All classes",
+    "wear": "Any status",
+    "free": "Unequipped",
+    "reset": "Reset",
+    "sort": "Sort",
+    "bag": "Inventory",
+    "noMatch": "No matches. Try changing the filters.",
+    "empty": "Nothing here yet. Add an item or import your inventory.",
+    "search": "Artifact or hero"
+  },
   "filters": {
     "type": "Type",
     "set": "Set",

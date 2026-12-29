@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { compareInventoryGear } from './gearSort.ts';
+import { compareInventoryGear, compareRatedGear } from './gearSort.ts';
 import { ALL_SETS, INVENTORY_SET_KEYS, setsForSlot, setsSortedByTier } from './sets.ts';
 
 describe('set ordering and slot filtering', () => {
@@ -44,4 +44,16 @@ describe('compareInventoryGear', () => {
       'none:calamity:weapon',
     ]);
   });
+});
+
+it('orders the highest ratings first and breaks ties in inventory order', () => {
+  const piece = {
+    set_key: 'greyfang',
+    slot: 'weapon',
+    prefix: 'none',
+    rating: { rank: 'SS', ruleName: null },
+  } as const;
+  const variant = { ...piece, prefix: 'variant' } as const;
+  const best = { ...piece, rating: { rank: 'SSS', ruleName: null } } as const;
+  expect([piece, variant, best].sort(compareRatedGear)).toEqual([best, variant, piece]);
 });

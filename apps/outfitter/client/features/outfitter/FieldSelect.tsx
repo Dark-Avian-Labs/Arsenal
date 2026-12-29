@@ -17,6 +17,7 @@ export function FieldSelect({
 }) {
   const select = (
     <SelectDropdown
+      buttonAriaLabel={label}
       value={value}
       options={options}
       onChange={onChange}
