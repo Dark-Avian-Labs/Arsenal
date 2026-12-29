@@ -63,14 +63,6 @@ html.ui-acrylic .table-container {
   }
 }
 
-.filter-bar {
-  display: flex;
-  gap: 16px;
-  margin-bottom: 10px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
 .filter-group {
   display: flex;
   gap: 4px;
@@ -788,7 +780,7 @@ html .gear-hover-card.glass-surface {
   flex-direction: column;
   gap: 0.2rem;
   margin: 0;
-  min-width: 16rem;
+  min-width: min(16rem, 100%);
 }
 
 .outfit-result-stats__row {
@@ -799,44 +791,46 @@ html .gear-hover-card.glass-surface {
   line-height: 1.4;
 }
 
+.outfit-change {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-ui);
+}
 .outfit-result-stats dt {
   margin: 0;
   color: var(--color-muted);
 }
 
-.outfit-result-stats dt::after {
-  content: ':';
-}
-
 .outfit-result-stats dd {
   display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
   margin: 0;
-  font-family: var(--font-mono);
 }
-
-.outfit-result-stats__base {
-  color: var(--color-foreground);
-  text-align: left;
-}
-
-.outfit-result-stats__bonus {
-  margin-left: auto;
-  color: var(--color-success);
+.outfit-result-stats dd strong {
+  min-width: 4rem;
   text-align: right;
+  font-weight: 600;
+}
+.outfit-result-stats dd span {
+  font-size: 12px;
+}
+@media (min-width: 64rem) {
+  .btn.outfit-back {
+    display: none;
+  }
+}
+.outfit-current {
+  padding: 16px;
+  margin-bottom: 16px;
 }
 
 .outfit-result-gear {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-}
-
-.equipment-wall {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
-  gap: 0.85rem 0.65rem;
 }
 
 .equipment-figure {
@@ -908,9 +902,119 @@ html .gear-hover-card.glass-surface {
   left: 75%;
 }
 
-.equipment-figure:hover .equipment-card {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+.equipment-card__set[data-complete='false'] {
+  opacity: 0.55;
+  filter: grayscale(1) drop-shadow(0 1px 2px #000);
+}
+.equipment-missing {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  color: white;
+  background: #101217e6;
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.hero-emblem {
+  position: absolute;
+  top: 36%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0.48;
+  max-width: 42%;
+}
+.equipment-card__art:not([hidden]) + .hero-emblem,
+.equipment-card__art[hidden] {
+  display: none;
+}
+.equipment .inventory-grid button {
+  padding: 6px;
+  gap: 6px;
+}
+.equipment .inventory-filters:has(.filter-icon) {
+  display: flex;
+  flex-wrap: wrap;
+}
+.equipment .inventory-filters .filter-group {
+  flex: auto;
+  flex-wrap: wrap;
+}
+.roster-search,
+.hero-summary,
+.hero-artifact,
+.hero-slots,
+.hero-group > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.roster-search {
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.roster-search input {
+  flex: 1;
+  min-width: 130px;
+}
+.roster-search button[aria-pressed='true'] {
+  color: var(--color-accent);
+}
+.hero-equipment {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+.hero-summary {
+  background: linear-gradient(115deg, var(--color-accent-weak), transparent);
+  margin: -20px -20px 0;
+  padding: 16px 42px 16px 20px;
+}
+.hero-summary img {
+  width: 64px;
+  height: 76px;
+  border-radius: var(--radius-ui);
+  object-fit: cover;
+  object-position: top;
+}
+.hero-slots {
+  align-items: start;
+  justify-content: space-evenly;
+  gap: 8px;
+}
+.hero-group {
+  display: grid;
+  gap: 6px;
+  text-align: center;
+  font-size: 12px;
+}
+.hero-group > div {
+  justify-content: center;
+  gap: 4px;
+}
+.hero-group:first-child {
+  flex: 2;
+}
+.hero-group:last-child {
+  flex: 3;
+}
+.hero-artifact {
+  border-block: 1px solid var(--color-glass-border);
+  padding-block: 12px;
+}
+.hero-equipment .outfit-result-stats {
+  min-width: 0;
+}
+@media (min-width: 841px) {
+  .equipment .inventory-layout:has(.inventory-side) {
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 26vw, 390px);
+  }
+}
+@media (max-width: 840px) {
+  .hero-summary {
+    margin: -16px -16px 0;
+  }
 }
 
 .equipment-figure__name {
@@ -921,111 +1025,6 @@ html .gear-hover-card.glass-surface {
   letter-spacing: -0.02em;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.equipment-figure__body {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.2rem;
-}
-
-.equipment-hover {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  max-width: 14rem;
-}
-
-.equipment-doll {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(12rem, 16rem) minmax(0, 1fr);
-  gap: 0.75rem;
-  align-items: start;
-  margin-top: 0.25rem;
-}
-
-.equipment-doll__figure {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-}
-
-.equipment-doll__portrait {
-  width: 11rem;
-  height: 14.5rem;
-  object-fit: cover;
-  object-position: top;
-  border-radius: var(--radius-ui-lg);
-  background: var(--color-surface-200, var(--color-glass));
-}
-
-.equipment-doll__figure h2 {
-  margin: 0;
-  font-size: 1.35rem;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-}
-
-.equipment-loadout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(15rem, 0.85fr) minmax(0, 1fr);
-  gap: 0.75rem;
-  align-items: start;
-  margin-top: 1rem;
-}
-
-.equipment-loadout__col,
-.equipment-loadout-stats {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-html .equipment-loadout-stats.glass-surface,
-html .gear-piece-card.glass-surface {
-  padding: 10px 12px;
-}
-
-.equipment-loadout-stats .outfit-result-stats {
-  min-width: 0;
-}
-
-.gear-piece-card__head {
-  display: flex;
-  gap: 0.75rem;
-  align-items: flex-start;
-}
-
-.gear-piece-card__meta {
-  min-width: 0;
-}
-
-.gear-piece-card__slot {
-  font-size: 0.75rem;
-  color: var(--color-muted);
-}
-
-.gear-piece-card__main {
-  margin-top: 0.15rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.gear-piece-card__gauges {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  margin-top: 0.65rem;
-}
-
-.gear-piece-card .stat-gauge {
-  min-width: 0;
 }
 
 .gear-stamp,
@@ -1099,13 +1098,6 @@ html .gear-piece-card.glass-surface {
   letter-spacing: -0.02em;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-@media (max-width: 48rem) {
-  .equipment-doll,
-  .equipment-loadout {
-    grid-template-columns: 1fr;
-  }
 }
 
 .outfit-calc-progress {

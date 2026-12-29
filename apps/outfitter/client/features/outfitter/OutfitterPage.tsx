@@ -23,6 +23,17 @@ export function OutfitterPage() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>('gear');
   const [focus, setFocus] = useState<{ id: number; tool: RerollToolId } | undefined>();
+  const [activeHero, setActiveHero] = useState<string>();
+  useEffect(() => {
+    const button = document.getElementById('outfitter-tab-' + tab);
+    if (button?.parentElement)
+      button.parentElement.scrollLeft = button.offsetLeft - button.parentElement.offsetLeft - 8;
+  }, [tab]);
+  function openHero(slug: string, destination: 'equipment' | 'outfit') {
+    setActiveHero(slug);
+    setTab(destination);
+    window.scrollTo(0, 0);
+  }
   const [accounts, setAccounts] = useState<GameAccount[]>([]);
   const [currentAccountId, setCurrentAccountId] = useState<number | null>(null);
   const [heroes, setHeroes] = useState<HeroRow[]>([]);
@@ -196,6 +207,7 @@ export function OutfitterPage() {
               aria-selected={tab === item}
               onClick={() => {
                 setFocus(undefined);
+                setActiveHero(undefined);
                 setTab(item);
               }}
             >
@@ -212,7 +224,14 @@ export function OutfitterPage() {
           >
             {t('page.import')}
           </button>
-          <AccountBar accounts={accounts} currentId={currentAccountId} onChange={reload} />
+          <AccountBar
+            accounts={accounts}
+            currentId={currentAccountId}
+            onChange={async () => {
+              setActiveHero(undefined);
+              await reload();
+            }}
+          />
         </div>
       </div>
 
@@ -255,9 +274,27 @@ export function OutfitterPage() {
         />
       ) : null}
       {shownTab === 'equipment' ? (
-        <EquipmentTab heroes={heroes} gear={gear} artifacts={artifacts} onSaved={reload} />
+        <EquipmentTab
+          key={currentAccountId}
+          initialHero={activeHero}
+          onOptimize={(slug) => openHero(slug, 'outfit')}
+          heroes={heroes}
+          gear={gear}
+          artifacts={artifacts}
+          onSaved={reload}
+        />
       ) : null}
-      {shownTab === 'outfit' ? <OutfitTab heroes={heroes} gear={gear} onSaved={reload} /> : null}
+      {shownTab === 'outfit' ? (
+        <OutfitTab
+          key={currentAccountId}
+          initialHero={activeHero}
+          onEquipment={(slug) => openHero(slug, 'equipment')}
+          artifacts={artifacts}
+          heroes={heroes}
+          gear={gear}
+          onSaved={reload}
+        />
+      ) : null}
 
       <ImportModal open={importOpen} onClose={() => setImportOpen(false)} onImported={reload} />
       <GearFormModal

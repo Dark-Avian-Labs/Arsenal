@@ -34,6 +34,29 @@ function piece(
 }
 
 describe('optimizeLoadouts', () => {
+  it('counts the equipped artifact once for minimums and final stats', () => {
+    const request: OptimizerRequest = {
+      hero,
+      pieces: GEAR_SLOTS.map((slot, i) => piece(i + 1, slot, i < 2 ? 'calamity' : 'fatality')),
+      weights: { atk: 1 },
+      minimums: { critRate: 10 },
+      forceSets: false,
+    };
+    expect(optimizeLoadouts(request)).toHaveLength(0);
+    const artifact = {
+      hp_base: 300,
+      hp_bonus: 50,
+      atk_base: 80,
+      atk_bonus: 20,
+      secondary_stat: 'critRate' as const,
+      secondary_value: 10,
+    };
+    const result = optimizeLoadouts({ ...request, artifact })[0]!;
+    expect(result.stats.critRate).toBe(10);
+    expect(result.stats.hp).toBe(12350);
+    expect(optimizeLoadouts({ ...request, artifact, minimums: { critRate: 11 } })).toHaveLength(0);
+  });
+
   it('returns empty when a slot is missing', () => {
     const request: OptimizerRequest = {
       hero,

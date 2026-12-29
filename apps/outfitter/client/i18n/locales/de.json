@@ -209,9 +209,13 @@
     "englishOnlyHint": "Die Screenshot-Erkennung (OCR) liest nur englische Spiel-Screenshots."
   },
   "equipment": {
-    "loadFailed": "Dieses Loadout konnte nicht geladen werden.",
+    "search": "Helden suchen",
+    "incomplete": "Unvollständig",
+    "optimize": "Ausrüstung optimieren",
+    "current": "Aktuelle Ausrüstung",
+    "compare": "Änderungen beziehen sich auf die aktuelle Ausrüstung.",
+    "equip": "Anlegen und zurück",
     "empty": "Noch keine gespeicherten Loadouts. Berechne eins im Outfit-Tab.",
-    "noStats": "Noch keine Werte.",
     "artifact": "Artefakt"
   },
   "outfit": {

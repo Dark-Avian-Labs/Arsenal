@@ -1,5 +1,6 @@
 import { apiFetch, Button, MaterialSymbol, Modal, SelectDropdown } from '@dark-avian-labs/ui';
-import { gearSetBadgeSrc } from '@shared/catalog';
+import { GEAR_SLOTS, gearSetBadgeSrc } from '@shared/catalog';
+import { computeFinalStats } from '@shared/formulas';
 import {
   OUTFIT_ROLES,
   SCORE_STAT_KEYS,
@@ -7,6 +8,7 @@ import {
   type OutfitRoleId,
   type ScoreStatKey,
 } from '@shared/optimizer';
+import { loadoutStatBag } from '@shared/pieceStats';
 import { LEFT_SETS, RIGHT_SETS, setsSortedByTier } from '@shared/sets';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,7 +17,7 @@ import { FieldSelect } from './FieldSelect';
 import { GearTile, type GearView } from './GearTile';
 import type { OptimizerWorkerMessage, OptimizerWorkerRequest } from './optimizer.worker';
 import { OutfitStatsList, gearToPieceInput, heroBase } from './tabShared';
-import type { HeroRow, OutfitResult } from './types';
+import type { ArtifactView, HeroRow, OutfitResult } from './types';
 import { WorIcon, classIconSrc } from './worIcons';
 
 const DAMAGE_ROLE = OUTFIT_ROLES[0];
@@ -52,14 +54,20 @@ function OutfitCheck({
 export function OutfitTab({
   heroes,
   gear,
+  artifacts,
+  initialHero,
+  onEquipment,
   onSaved,
 }: {
   heroes: HeroRow[];
   gear: GearView[];
+  artifacts: ArtifactView[];
+  initialHero?: string;
+  onEquipment: (slug: string) => void;
   onSaved: () => Promise<void>;
 }) {
   const { t } = useTranslation();
-  const [outfitHero, setOutfitHero] = useState('');
+  const [outfitHero, setOutfitHero] = useState(initialHero ?? '');
   const [roleId, setRoleId] = useState<OutfitRoleId>(DAMAGE_ROLE.id);
   const [weights, setWeights] = useState<Partial<Record<ScoreStatKey, number>>>({
     ...DAMAGE_ROLE.weights,
@@ -73,6 +81,7 @@ export function OutfitTab({
   const [includeEquipped, setIncludeEquipped] = useState(true);
   const [includeOthersEquipped, setIncludeOthersEquipped] = useState(false);
   const [results, setResults] = useState<OutfitResult[]>([]);
+  const [saving, setSaving] = useState(false);
   const [calcMessage, setCalcMessage] = useState<string | null>(null);
   const [calcProgress, setCalcProgress] = useState<number | null>(null);
   const [calcSearching, setCalcSearching] = useState(false);
@@ -82,6 +91,18 @@ export function OutfitTab({
   const [statsError, setStatsError] = useState<string | null>(null);
 
   const outfitHeroRow = heroes.find((hero) => hero.slug === outfitHero) ?? null;
+
+  const worn = gear
+    .filter((p) => p.equipped_hero_slug === outfitHero)
+    .sort((a, b) => GEAR_SLOTS.indexOf(a.slot) - GEAR_SLOTS.indexOf(b.slot));
+  const artifact = artifacts.find((a) => a.equipped_hero_slug === outfitHero);
+  const baseline =
+    outfitHeroRow && (worn.length || artifact)
+      ? computeFinalStats(
+          heroBase(outfitHeroRow),
+          loadoutStatBag(worn.map(gearToPieceInput), artifact),
+        )
+      : undefined;
 
   useEffect(() => {
     setHeroDraft(outfitHeroRow);
@@ -166,6 +187,7 @@ export function OutfitTab({
       id: runId,
       request: {
         hero: heroBase(outfitHeroRow),
+        artifact,
         pieces: gear.map(gearToPieceInput),
         weights,
         minimums,
@@ -181,19 +203,27 @@ export function OutfitTab({
   }
 
   async function saveResult(result: OutfitResult): Promise<void> {
+    if (saving) return;
+    setSaving(true);
     const response = await apiFetch('/api/outfit/save', {
       method: 'POST',
       body: JSON.stringify({
         hero_slug: outfitHero,
         piece_ids: result.pieces.map((piece) => piece.id),
       }),
-    });
-    if (!response.ok) {
+    }).catch(() => null);
+    if (!response?.ok) {
+      setSaving(false);
       setCalcMessage(t('outfit.saveFailed'));
       return;
     }
-    setCalcMessage(t('outfit.saved'));
     await onSaved();
+    setSaving(false);
+    if (initialHero) onEquipment(outfitHero);
+    else {
+      setResults([]);
+      setCalcMessage(t('outfit.saved'));
+    }
   }
 
   async function saveHeroStats(): Promise<void> {
@@ -214,6 +244,7 @@ export function OutfitTab({
     const keys = Object.keys(stats) as (keyof typeof stats)[];
     if (keys.every((key) => stats[key] === outfitHeroRow[key])) return;
     setStatsError(null);
+    setResults([]);
     const response = await apiFetch(`/api/heroes/${heroDraft.slug}/stats`, {
       method: 'PATCH',
       body: JSON.stringify(stats),
@@ -229,8 +260,18 @@ export function OutfitTab({
   return (
     <>
       <div className="table-container p-4">
-        <div className="grid gap-6 lg:grid-cols-[28rem_1fr]">
+        <div className="grid gap-6 lg:grid-cols-[28rem_minmax(0,1fr)]">
           <div className="min-w-0">
+            {initialHero && (
+              <button
+                className="btn btn-secondary outfit-back mb-3"
+                onClick={() => onEquipment(initialHero)}
+                disabled={saving}
+              >
+                <MaterialSymbol name="arrow_back" />
+                {t('tabs.equipment')}
+              </button>
+            )}
             <FieldSelect
               className="w-full min-w-0"
               label={t('outfit.hero')}
@@ -239,7 +280,12 @@ export function OutfitTab({
                 { value: '', label: t('outfit.selectHero') },
                 ...heroes.map((hero) => ({ value: hero.slug, label: hero.name })),
               ]}
-              onChange={setOutfitHero}
+              onChange={(v) => {
+                if (saving) return;
+                setResults([]);
+                setCalcMessage(null);
+                setOutfitHero(v);
+              }}
             />
             {heroDraft ? (
               <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
@@ -410,31 +456,81 @@ export function OutfitTab({
             <Button
               className="mt-4 w-full"
               variant="accent"
-              disabled={!outfitHero || calcProgress != null}
+              disabled={!outfitHero || saving || calcProgress != null}
               onClick={() => void calculate()}
             >
               {t('outfit.calculate')}
             </Button>
           </div>
-          <div>
+          <div className="min-w-0">
+            {baseline && outfitHeroRow && (
+              <section className="outfit-current glass-shell">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-semibold">
+                    {outfitHeroRow.name} · {t('equipment.current')}
+                  </h3>
+                  <button
+                    disabled={saving}
+                    className="btn btn-secondary"
+                    onClick={() => onEquipment(outfitHero)}
+                  >
+                    <MaterialSymbol name="arrow_back" />
+                    {t('tabs.equipment')}
+                  </button>
+                </div>
+                <div className="outfit-result-body">
+                  <OutfitStatsList stats={baseline} />
+                  <div>
+                    <div className="outfit-result-gear">
+                      {worn.map((piece) => (
+                        <GearTile key={piece.id} gear={piece} showEquipped={false} />
+                      ))}
+                    </div>
+                    {artifact && (
+                      <p className="text-muted mt-2 text-sm">
+                        {t('equipment.artifact')} · {artifact.name} +{artifact.level}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                {results.length > 0 && (
+                  <p className="text-muted mt-3 text-sm">{t('equipment.compare')}</p>
+                )}
+              </section>
+            )}
             {calcMessage ? <p className="text-muted mb-3 text-sm">{calcMessage}</p> : null}
             <div className="grid gap-4">
               {results.map((result, index) => (
-                <section key={index} className="rounded-ui p-4">
-                  <div className="mb-3 flex items-center justify-between">
+                <section key={index} className="outfit-option glass-shell min-w-0 p-4">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <h3 className="font-semibold">{t('outfit.result', { n: index + 1 })}</h3>
-                    <Button variant="accent" onClick={() => void saveResult(result)}>
-                      {t('common.save')}
+                    <Button
+                      variant="accent"
+                      disabled={saving}
+                      onClick={() => void saveResult(result)}
+                    >
+                      {initialHero ? t('equipment.equip') : t('common.save')}
                     </Button>
                   </div>
                   <div className="outfit-result-body">
                     {outfitHeroRow ? (
-                      <OutfitStatsList stats={result.stats} hero={outfitHeroRow} />
+                      <OutfitStatsList stats={result.stats} baseline={baseline} />
                     ) : null}
                     <div className="outfit-result-gear">
                       {result.pieces.map((piece) => {
                         const full = gear.find((row) => row.id === piece.id);
-                        return full ? <GearTile key={piece.id} gear={full} /> : null;
+                        return full ? (
+                          <div
+                            key={piece.id}
+                            className={
+                              baseline && full.equipped_hero_slug !== outfitHero
+                                ? 'outfit-change'
+                                : undefined
+                            }
+                          >
+                            <GearTile gear={full} />
+                          </div>
+                        ) : null;
                       })}
                     </div>
                   </div>

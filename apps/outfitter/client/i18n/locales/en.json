@@ -209,9 +209,13 @@
     "englishOnlyHint": "Screenshot recognition (OCR) only reads English game screenshots."
   },
   "equipment": {
-    "loadFailed": "Could not load this loadout.",
+    "search": "Search heroes",
+    "incomplete": "Incomplete",
+    "optimize": "Optimize equipment",
+    "current": "Current equipment",
+    "compare": "Changes are relative to the current equipment.",
+    "equip": "Equip and return",
     "empty": "No saved loadouts yet. Calculate one on the Outfit tab.",
-    "noStats": "No stats yet.",
     "artifact": "Artifact"
   },
   "outfit": {

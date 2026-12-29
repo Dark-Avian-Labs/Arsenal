@@ -9,7 +9,12 @@ import {
   type HeroBaseStats,
   type StatBag,
 } from './formulas.ts';
-import { loadoutStatBag, pieceStatBag, type GearPieceInput } from './pieceStats.ts';
+import {
+  loadoutStatBag,
+  pieceStatBag,
+  type GearPieceInput,
+  type ArtifactStatInput,
+} from './pieceStats.ts';
 import { SET_BY_KEY, type SetStatBonus } from './sets.ts';
 
 export const SCORE_STAT_KEYS = [
@@ -87,6 +92,7 @@ export const SCORE_STAT_LABELS: Record<ScoreStatKey, string> = {
 
 export type OptimizerRequest = {
   hero: HeroBaseStats;
+  artifact?: ArtifactStatInput;
   pieces: GearPieceInput[];
   weights: Partial<Record<ScoreStatKey, number>>;
   minimums: Partial<Record<ScoreStatKey, number>>;
@@ -268,12 +274,12 @@ function desiredSetForSlot(slot: GearSlot, request: OptimizerRequest): string | 
   return request.desiredRightSet || null;
 }
 
-function soloStats(piece: GearPieceInput, hero: OptimizerRequest['hero']): FinalStats {
-  return computeFinalStats(hero, loadoutStatBag([piece]));
+function soloStats(piece: GearPieceInput, request: OptimizerRequest): FinalStats {
+  return computeFinalStats(request.hero, loadoutStatBag([piece], request.artifact));
 }
 
 function pieceWeightHint(piece: GearPieceInput, request: OptimizerRequest): number {
-  const stats = soloStats(piece, request.hero);
+  const stats = soloStats(piece, request);
   let score = 0;
   for (const key of SCORE_STAT_KEYS) {
     const weight = request.weights[key] ?? 0;
@@ -323,7 +329,7 @@ function reservedIdsForSlot(
   const groups: GearPieceInput[][] = [];
   groups.push(takeTop(pieces, 1, hintOf));
   for (const key of activeMinimumKeys(request)) {
-    groups.push(takeTop(pieces, 1, (piece) => rawForMinimum(key, soloStats(piece, request.hero))));
+    groups.push(takeTop(pieces, 1, (piece) => rawForMinimum(key, soloStats(piece, request))));
   }
   const desired = desiredSetForSlot(slot, request);
   if (desired) {
@@ -347,7 +353,7 @@ function keepForSlot(
   const groups: GearPieceInput[][] = [takeTop(pieces, SCORE_KEEP, hintOf)];
   for (const key of activeMinimumKeys(request)) {
     groups.push(
-      takeTop(pieces, MIN_KEEP, (piece) => rawForMinimum(key, soloStats(piece, request.hero))),
+      takeTop(pieces, MIN_KEEP, (piece) => rawForMinimum(key, soloStats(piece, request))),
     );
   }
   const desired = desiredSetForSlot(slot, request);
@@ -638,7 +644,11 @@ function packSlot(
 
   for (let i = 0; i < count; i += 1) {
     const piece = sorted[i]!;
-    const bag: StatBag = pieceStatBag(piece);
+    // Each combination has exactly one weapon. Include the fixed artifact once in scoring and pruning.
+    const bag: StatBag =
+      piece.slot === 'weapon' && request.artifact
+        ? loadoutStatBag([piece], request.artifact)
+        : pieceStatBag(piece);
     setIdx[i] = setIdOf(piece.setKey);
     flatHp[i] = bag.flatHp;
     flatAtk[i] = bag.flatAtk;
@@ -992,7 +1002,7 @@ function materializeBest(ctx: SolverContext, best: BestEntry[]): RankedLoadout[]
       mSlot.pieces[entry.mIdx]!,
       rSlot.pieces[entry.rIdx]!,
     ];
-    const stats = computeFinalStats(ctx.request.hero, loadoutStatBag(pieces));
+    const stats = computeFinalStats(ctx.request.hero, loadoutStatBag(pieces, ctx.request.artifact));
     return { score: entry.score, pieces, stats };
   });
 }
