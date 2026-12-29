@@ -61,7 +61,7 @@ export const REROLL_TOOLS: {
     id: 'evolution_gem',
     label: 'Evolution Gem',
     icon: '',
-    hint: 'Preview T2 and T3 sets for this slot.',
+    hint: 'Preview T2 and T3 outcomes within the same gear category.',
   },
   {
     id: 'recasting_hammer',

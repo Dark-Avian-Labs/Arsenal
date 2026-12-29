@@ -19,7 +19,21 @@ import {
   type RerollToolId,
   type RerollSuggestion,
 } from './gearReroll.ts';
-import { setsForSlot, SET_BY_KEY } from './sets.ts';
+import { SET_BY_KEY } from './sets.ts';
+
+// https://watcher-of-realms.fandom.com/wiki/Gem_Enhancement#Evolution_Gem
+// Spirit recipes are separate. A T1 set may support either material or both.
+const evolutionGroups = [
+  { from: ['salvation'], to: ['lights_grace'] },
+  { from: ['mana_spring', 'asclepius'], to: ['invigoration', 'morale', 'wings_of_grace'] },
+  { from: ['annihilating_might', 'calamity', 'whirlwind'], to: ['warlord', 'wicked_vengeance'] },
+  {
+    from: ['the_styx', 'the_doom', 'hawk_eye', 'fracture', 'curse', 'fatality'],
+    to: ['ageless_wrath', 'infernal_roar', 'soulbound_arcana', 'cataclysm', 'hells_lament'],
+  },
+  { from: ['life_force'], to: ['immortal_warrior', 'astral_guardian'] },
+  { from: ['the_glacier', 'guardian'], to: ['unshaken_will', 'tempered_will'] },
+];
 
 export const workshopPlanSchema = z
   .object({
@@ -59,7 +73,7 @@ export function availableTools(piece: RerollableGear): RerollToolId[] {
     tools.push(crystalTool(piece.prefix), hammerTool(piece.prefix));
     if (piece.prefix !== 'none') tools.push('transmutation_gem');
   }
-  if (SET_BY_KEY[piece.set_key]?.tier === 1) tools.push('evolution_gem');
+  if (destinations(piece, 'evolution_gem').length) tools.push('evolution_gem');
   const spirit = SET_ASCEND[piece.set_key];
   if (spirit) tools.push(spirit.tool);
   return tools;
@@ -74,9 +88,11 @@ export function lines(piece: RerollableGear) {
 }
 export function destinations(piece: RerollableGear, tool: RerollToolId) {
   if (tool === 'evolution_gem')
-    return SET_BY_KEY[piece.set_key]?.tier === 1
-      ? setsForSlot(piece.slot).filter((s) => s.tier > 1)
-      : [];
+    return (
+      evolutionGroups
+        .find((group) => group.from.includes(piece.set_key))
+        ?.to.map((key) => SET_BY_KEY[key]) ?? []
+    );
   const spirit = SET_ASCEND[piece.set_key];
   return spirit?.tool === tool ? [SET_BY_KEY[spirit.to]] : [];
 }

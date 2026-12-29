@@ -36,13 +36,25 @@ it('preserves fill during transmutation and refuses duplicate stats', () => {
   expect(simulate(piece, { ...plan, replacement: 'atk' })).toEqual({ ...piece, sub4_stat: 'atk', sub4_value: 330 });
   expect(simulate(piece, { ...plan, replacement: 'critRate' })).toEqual(piece);
 });
-it('restricts evolution to T1 and previews only the same side', () => {
+it.each([
+  ['weapon', 'salvation', ['lights_grace']],
+  ['armor', 'whirlwind', ['warlord', 'wicked_vengeance']],
+  ['weapon', 'life_force', ['immortal_warrior', 'astral_guardian']],
+  ['ring', 'asclepius', ['invigoration', 'morale', 'wings_of_grace']],
+  ['amulet', 'the_styx', ['ageless_wrath', 'infernal_roar', 'soulbound_arcana', 'cataclysm', 'hells_lament']],
+  ['bangle', 'the_glacier', ['unshaken_will', 'tempered_will']],
+] as const)('limits %s %s evolution to its category and preserves the variant', (slot, set_key, keys) => {
+  const gear = { ...piece, slot, set_key, prefix: 'variant' as const };
+  expect(destinations(gear, 'evolution_gem').map((s) => s.key)).toEqual(keys);
+  expect(simulate(gear, initialPlan(gear, 'evolution_gem'))).toEqual({ ...gear, set_key: keys[0] });
+});
+it('keeps Spirit recipes separate and ignores saved targets outside the category', () => {
   const source = { ...piece, set_key: 'night_terror' };
   expect(availableTools(piece)).not.toContain('evolution_gem');
+  expect(availableTools(source)).not.toContain('evolution_gem');
   expect(destinations(source, 'primitive_spirit').map((s) => s.key)).toEqual(['ageless_wrath']);
-  const sets = destinations(source, 'evolution_gem');
-  expect(new Set(sets.map((s) => s.tier))).toEqual(new Set([2, 3]));
-  expect(sets.every((s) => s.side === 'right')).toBe(true);
+  const healer = { ...piece, set_key: 'mana_spring' };
+  expect(simulate(healer, { ...initialPlan(healer, 'evolution_gem'), set: 'cataclysm' })).toEqual(healer);
 });
 
 it('models two high wanted rolls for a hammer without changing the unwanted line', () => {
