@@ -5,6 +5,11 @@
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 
+.clerk-auth-shell .cl-cardBox {
+  border-radius: 0 !important;
+  overflow: visible !important;
+}
+
 .clerk-auth-shell .cl-card-inner {
   padding: 0 !important;
 }
