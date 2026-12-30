@@ -614,14 +614,17 @@
   background: var(--color-accent);
 }
 .modal-overlay:has(.budget-editor) {
+  display: flex;
   justify-content: end;
+  padding: 0;
+  overflow: hidden;
 }
 .modal.budget-editor {
   display: flex;
   flex-direction: column;
   width: min(100%, 38rem);
   max-width: none;
-  height: var(--modal-vv-height, 100dvh);
+  height: 100%;
   max-height: none;
   padding: 0;
   border-radius: var(--radius-ui-lg) 0 0 var(--radius-ui-lg);
@@ -640,6 +643,7 @@
 .budget-fields {
   flex: 1;
   overflow: auto;
+  scrollbar-gutter: stable;
   padding: 1.5rem;
   gap: 1.35rem;
 }
