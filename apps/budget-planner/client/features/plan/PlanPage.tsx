@@ -288,7 +288,7 @@ function PlanPageInner() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+      <div className="arsenal-masthead no-print flex flex-wrap items-center justify-between gap-3 p-0">
         <h1 className="text-foreground min-w-0 truncate text-2xl font-semibold tracking-tight">
           {data.plan.name}
         </h1>
