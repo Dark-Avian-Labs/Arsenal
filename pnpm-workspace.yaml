@@ -3,8 +3,8 @@ packages:
   - packages/*
 
 overrides:
-  # cuimp still depends on tar ^7.5.22. GHSA-25mm-r35j-6hgm is fixed in 8.0.0+; 7.5.22+ remains vulnerable.
-  tar: 8.0.5
+  # cuimp still depends on tar ^7.5.22. GHSA-q6pp-gp3x-fc7h and GHSA-qxp6-2fh7-hvwj are fixed in 8.1.5+.
+  tar: 8.2.3
   # vitest/happy-dom still pull ws 8.22.0. GHSA-37g9-w4hg-h9qr is fixed in 8.23.0+.
   ws: 8.23.1
   # express still pins qs <=6.16.0. GHSA-6pq8-jhm2-2vcw is fixed in 6.16.1.
@@ -70,6 +70,5 @@ catalog:
 
 minimumReleaseAgeExclude:
   - '@material-symbols/svg-400@0.48.0'
-  - tar@8.0.5
   - '@clerk/localizations@4.29.5'
   - '@clerk/shared@4.53.3'
