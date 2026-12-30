@@ -13,7 +13,7 @@ import type { ReactNode } from 'react';
 import { gearSubstats, type GearView } from './GearTile';
 import type { ArtifactView, HeroRow } from './types';
 
-function statRows(stats: FinalStats) {
+export function statRows(stats: FinalStats) {
   return [
     ['HP', Math.round(stats.hp)],
     ['ATK', Math.round(stats.atk)],

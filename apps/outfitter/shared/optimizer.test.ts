@@ -34,6 +34,37 @@ function piece(
 }
 
 describe('optimizeLoadouts', () => {
+  it('keeps locked pieces across all results, respecting ownership and forced sets', async () => {
+    const request: OptimizerRequest = {
+      hero,
+      heroSlug: 'mine',
+      pieces: [
+        piece(1, 'weapon', 'calamity', { equippedHeroSlug: 'mine', mainValue: 1 }),
+        piece(2, 'weapon', 'warlord'),
+        piece(3, 'armor', 'calamity'),
+        piece(4, 'bangle', 'fatality'),
+        piece(5, 'amulet', 'fatality'),
+        piece(6, 'ring', 'fatality'),
+        piece(7, 'ring', 'curse'),
+        piece(8, 'ring', 'curse', { equippedHeroSlug: 'other' }),
+      ],
+      weights: { atk: 10 },
+      minimums: {},
+      forceSets: false,
+      locked: { weapon: 1 },
+    };
+    const results = await optimizeLoadoutsAsync(request);
+    expect(results).toHaveLength(2);
+    expect(results.every((result) => result.pieces.some((p) => p.id === 1))).toBe(true);
+    expect(optimizeLoadouts({ ...request, forceSets: true, desiredLeftSet: 'warlord' })).toEqual([]);
+    expect(optimizeLoadouts({ ...request, locked: { weapon: 999 } })).toEqual([]);
+    const both = { ...request, locked: { weapon: 1, ring: 8 } };
+    expect(optimizeLoadouts(both)).toEqual([]);
+    expect(optimizeLoadouts({ ...both, includeOthersEquipped: true })[0]?.pieces.map((p) => p.id)).toEqual([
+      1, 3, 4, 5, 8,
+    ]);
+  });
+
   it('counts the equipped artifact once for minimums and final stats', () => {
     const request: OptimizerRequest = {
       hero,

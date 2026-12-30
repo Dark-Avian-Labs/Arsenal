@@ -94,6 +94,7 @@ export type OptimizerRequest = {
   hero: HeroBaseStats;
   artifact?: ArtifactStatInput;
   pieces: GearPieceInput[];
+  locked?: Partial<Record<GearSlot, number>>;
   weights: Partial<Record<ScoreStatKey, number>>;
   minimums: Partial<Record<ScoreStatKey, number>>;
   desiredLeftSet?: string | null;
@@ -143,10 +144,12 @@ function bySlot(pieces: GearPieceInput[]): Record<GearSlot, GearPieceInput[]> {
 
 function filterInventory(request: OptimizerRequest): GearPieceInput[] {
   return request.pieces.filter((piece) => {
+    const lock = request.locked?.[piece.slot];
+    if (lock != null && piece.id !== lock) return false;
     if (piece.equippedHeroSlug) {
       const onThisHero =
-        request.includeEquippedHeroSlug != null &&
-        piece.equippedHeroSlug === request.includeEquippedHeroSlug;
+        piece.equippedHeroSlug === request.includeEquippedHeroSlug ||
+        (lock != null && piece.equippedHeroSlug === request.heroSlug);
       const onAnotherHero =
         request.includeOthersEquipped === true && piece.equippedHeroSlug !== request.heroSlug;
       if (!onThisHero && !onAnotherHero) return false;
