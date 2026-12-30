@@ -85,13 +85,28 @@ function readPm2List(): Promise<Pm2Process[]> {
   });
 }
 
+let previousCpu: ReturnType<typeof os.cpus> = [];
 function writeHostSnapshot(now: number): void {
+  const cores = os.cpus();
+  let idle = 0,
+    totalTicks = 0;
+  if (cores.length === previousCpu.length) {
+    for (const [i, { times }] of cores.entries()) {
+      const prev = previousCpu[i]!.times;
+      for (const field of ['user', 'nice', 'sys', 'idle', 'irq'] as const)
+        totalTicks += times[field] - prev[field];
+      idle += times.idle - prev.idle;
+    }
+  }
+  previousCpu = cores;
   const loads = os.loadavg();
   const total = os.totalmem();
   const free = os.freemem();
   const usedPct = total > 0 ? ((total - free) / total) * 100 : undefined;
   writeHostSample(getMetricsDb(), {
     ts: now,
+    cpu:
+      totalTicks > 0 && idle >= 0 && idle <= totalTicks ? 100 * (1 - idle / totalTicks) : undefined,
     load1: loads[0],
     load5: loads[1],
     load15: loads[2],
@@ -111,8 +126,6 @@ async function pollOnce(): Promise<void> {
   const seenAppIds: string[] = [];
 
   db.transaction(() => {
-    writeHostSnapshot(now);
-
     for (const proc of list) {
       const name = proc.name?.trim();
       if (!name) continue;
@@ -206,9 +219,6 @@ export function startPm2Bridge(intervalMs = SENTINEL_PM2_BRIDGE_INTERVAL_MS): Pm
           summary: `PM2 bridge poll failed: ${message.slice(0, 300)}`,
           dedupeKey: 'pm2.poll_failed',
         });
-        try {
-          writeHostSnapshot(Date.now());
-        } catch {}
       })
       .finally(() => {
         inFlight = false;
@@ -221,11 +231,19 @@ export function startPm2Bridge(intervalMs = SENTINEL_PM2_BRIDGE_INTERVAL_MS): Pm
     pm2Timer.unref?.();
   }
 
-  hostTimer = setInterval(() => {
+  // The host cadence is independent of PM2 polling and failures.
+  const tickHost = () => {
     try {
       writeHostSnapshot(Date.now());
-    } catch {}
-  }, HOST_SNAPSHOT_INTERVAL_MS);
+    } catch (err) {
+      log('warn', 'host_snapshot_failed', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  };
+  previousCpu = [];
+  tickHost();
+  hostTimer = setInterval(tickHost, HOST_SNAPSHOT_INTERVAL_MS);
   hostTimer.unref?.();
 
   return {

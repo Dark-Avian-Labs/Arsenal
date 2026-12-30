@@ -11,6 +11,7 @@ import {
   listReposForOwner,
 } from './client.ts';
 import { getActionsDb } from './db.ts';
+import { syncJobs } from './jobs.ts';
 import { mapForgejoRun } from './map.ts';
 import {
   getPollerMeta,
@@ -137,6 +138,7 @@ export async function pollActionsOnce(): Promise<void> {
     }
 
     pruneOldRuns(db);
+    if (!hostDown) await syncJobs(db);
     setPollerMeta(db, 'last_poll_at', String(Date.now()));
     if (clean) {
       setPollerMeta(db, 'bootstrapped', '1');

@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   configured: true,
 }));
 const forgejo = vi.hoisted(() => ({
+  fetchJobs: vi.fn<typeof import('./client.ts').fetchJobs>(),
   listReposForOwner: vi.fn<(owner: string) => Promise<ForgejoRepoRef[]>>(),
   listActionRuns:
     vi.fn<
@@ -20,6 +21,7 @@ vi.mock('./client.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./client.ts')>();
   return {
     ...actual,
+    fetchJobs: forgejo.fetchJobs,
     isForgejoConfigured: () => state.configured,
     listReposForOwner: forgejo.listReposForOwner,
     listActionRuns: forgejo.listActionRuns,
@@ -87,6 +89,7 @@ describe('Sentinel Forgejo actions poller (pollActionsOnce)', () => {
     // db.ts opens a fresh in-memory database under NODE_ENV=test.
     state.db = actionsDb.getActionsDb();
     state.configured = true;
+    forgejo.fetchJobs.mockReset().mockResolvedValue([]);
     forgejo.listReposForOwner.mockReset();
     forgejo.listActionRuns.mockReset();
     forgejo.getActionRun.mockReset();
@@ -94,6 +97,24 @@ describe('Sentinel Forgejo actions poller (pollActionsOnce)', () => {
   afterEach(() => {
     actionsDb.closeActionsDb();
     state.db = null;
+  });
+  it('records running steps and updates their end when a workflow finishes', async () => {
+    const start = Date.now() - 60000;
+    const job = { name: 'Build', status: 'running', start, end: null, location: 'Shockwave', labels: ['build'] };
+    forgejo.listReposForOwner.mockImplementation(async (owner) => (owner === ORG ? [repo(ORG, 'Arsenal')] : []));
+    forgejo.listActionRuns
+      .mockResolvedValueOnce({ runs: [run(20, 'running')] })
+      .mockResolvedValue({ runs: [run(20, 'success')] });
+    forgejo.fetchJobs
+      .mockResolvedValueOnce([job])
+      .mockResolvedValue([{ ...job, status: 'success', end: start + 30000 }]);
+    const { jobsInRange } = await import('./jobs.ts');
+    await pollActionsOnce();
+    expect(jobsInRange(state.db!, start, Date.now())).toMatchObject([{ name: 'Build', status: 'running' }]);
+    await pollActionsOnce();
+    expect(jobsInRange(state.db!, start, Date.now())).toMatchObject([
+      { name: 'Build', end: start + 30000, status: 'success' },
+    ]);
   });
   it('does nothing when Forgejo is not configured', async () => {
     state.configured = false;

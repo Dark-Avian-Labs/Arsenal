@@ -6,7 +6,8 @@
     "fleet": "Flotte",
     "forgejo": "Forgejo",
     "logs": "Protokolle",
-    "app": "App"
+    "app": "App",
+    "history": "Verlauf"
   },
   "logs": {
     "title": "Protokolle"
@@ -22,7 +23,10 @@
     "24h": "24 Std",
     "7d": "7 T",
     "30d": "30 T",
-    "today": "Heute"
+    "today": "Heute",
+    "1d": "1 T",
+    "90d": "90 T",
+    "365d": "365 T"
   },
   "duration": {
     "dayHour": "{{d}} T {{h}} Std",
@@ -175,5 +179,50 @@
     "durationAria": "Mediandauer im Zeitverlauf",
     "hoverVolume": "{{total}} Läufe · {{success}} erfolgreich · {{failure}} fehlgeschlagen · {{other}} sonstige",
     "noFinishedRuns": "Keine abgeschlossenen Läufe"
+  },
+  "monitor": {
+    "until": "Verlauf bis zu diesem Datum",
+    "traffic": "Datenverkehr",
+    "host": "Shockwave",
+    "ok": "Alle Prozesse online",
+    "attention": "Auffällig · {{count}}",
+    "unknown": "Unbekannt",
+    "issues": "Auffällig",
+    "uptime": "Laufzeit",
+    "restarts": "Neustarts · 24h",
+    "activity": "Aktivität · 24h",
+    "jobs": "Lokale Jobs",
+    "stale": "Letzter Messwert",
+    "changes": "Infrastrukturänderungen",
+    "add": "Markierung setzen",
+    "remove": "Markierung entfernen",
+    "confirm": "Markierung entfernen?",
+    "saveError": "Änderung konnte nicht gespeichert werden. Datum prüfen und erneut versuchen.",
+    "note": "Was hat sich am Server geändert?",
+    "compare": "Vergleichen",
+    "before": "Vorher",
+    "after": "Nachher",
+    "aligned": "Gleich lange Zeiträume in vollen Stunden oder Tagen. Angezeigt werden erfasste und mögliche Intervalle. Das Intervall der Änderung ist ausgenommen.",
+    "wait": "Der Vergleich beginnt nach dem nächsten vollständigen Intervall.",
+    "cpu": "CPU im Mittel",
+    "cpuPeak": "CPU-Spitze",
+    "memory": "Speicher im Mittel",
+    "memoryPeak": "Speicherspitze",
+    "latency": "HTTP p95 im Mittel",
+    "duration": "Mittlere CI-Dauer",
+    "release": "Lösen",
+    "inspect": "Zeitpunkt für Jobs auswählen",
+    "partial": "CI-Daten unvollständig · {{done}} von {{total}} Läufen synchronisiert",
+    "pending": "Für diesen Lauf sind noch keine Jobdetails verfügbar.",
+    "zoom": "Intervall untersuchen",
+    "parallel": "Parallele Jobs",
+    "tasks": "Jobs in diesem Lauf",
+    "active": "Jobs in diesem Intervall",
+    "pause": "Anhalten",
+    "resume": "Fortsetzen",
+    "failures": "Fehlgeschlagene Workflows",
+    "peak": "Spitze",
+    "empty": "Keine Jobs in diesem Intervall erfasst",
+    "timing": "Jobzeiten basieren auf erfassten Schritten. Nur bekannte lokale Runner zählen zur maximalen Parallelität."
   }
 }

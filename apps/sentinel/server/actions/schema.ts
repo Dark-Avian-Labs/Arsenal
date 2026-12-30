@@ -27,6 +27,13 @@ export function migrateActionsSchema(db: SqliteDatabase): void {
     CREATE INDEX IF NOT EXISTS idx_runs_workflow ON runs(workflow_id);
     CREATE INDEX IF NOT EXISTS idx_runs_owner_repo ON runs(owner, repo);
 
+    CREATE TABLE IF NOT EXISTS job_snapshots (
+      owner TEXT NOT NULL, repo TEXT NOT NULL, run_id INTEGER NOT NULL,
+      run_updated INTEGER NOT NULL, status TEXT NOT NULL, captured INTEGER NOT NULL, jobs TEXT NOT NULL,
+      PRIMARY KEY(owner,repo,run_id),
+      FOREIGN KEY(owner,repo,run_id) REFERENCES runs(owner,repo,run_id) ON DELETE CASCADE
+    );
+
     CREATE TABLE IF NOT EXISTS sync_state (
       owner TEXT NOT NULL,
       repo TEXT NOT NULL,

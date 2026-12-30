@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { createContext, useContext, useId, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { formatAxisDate, formatAxisTime, formatShortDateTime } from '../../i18n/format';
@@ -19,7 +19,11 @@ type SparklineProps = {
 
 type Plotted = { ts: number; value: number; x: number; y: number; segment: number };
 
-type Hover = { index: number; x: number };
+export const Cursor = createContext<{
+  time: number | null;
+  move: (ts: number | null) => void;
+  events: { ts: number; kind: string }[];
+}>({ time: null, move: () => {}, events: [] });
 
 function axisLabel(ts: number, span: number): string {
   return span > 2 * 86_400_000 ? formatAxisDate(ts) : formatAxisTime(ts);
@@ -40,7 +44,7 @@ export function MetricSparkline({
   const height = 180;
   const top = variant === 'hero' ? 78 : 64;
   const fillId = useId().replace(/:/g, '');
-  const [hover, setHover] = useState<Hover | null>(null);
+  const { time, move, events } = useContext(Cursor);
 
   const { plotted, segments, linePath, areaPath, ticks } = useMemo(() => {
     const values = points
@@ -68,19 +72,13 @@ export function MetricSparkline({
 
     let line = '';
     let area = '';
-    if (next.length === 1) {
-      const y = next[0]!.y;
-      line = `M 0 ${y} L ${width} ${y}`;
-      area = `${line} L ${width} ${height} L 0 ${height} Z`;
-    } else {
-      for (const run of runs) {
-        const first = run[0]!;
-        const last = run[run.length - 1]!;
-        // A zero-length subpath draws a dot through the round line cap.
-        const runLine = run.length === 1 ? `M ${first.x} ${first.y} h 0` : smoothLinePath(run);
-        line += ` ${runLine}`;
-        if (run.length > 1) area += ` ${runLine} L ${last.x} ${height} L ${first.x} ${height} Z`;
-      }
+    for (const run of runs) {
+      const first = run[0]!;
+      const last = run[run.length - 1]!;
+      // A zero-length subpath draws a dot through the round line cap.
+      const runLine = run.length === 1 ? `M ${first.x} ${first.y} h 0` : smoothLinePath(run);
+      line += ` ${runLine}`;
+      if (run.length > 1) area += ` ${runLine} L ${last.x} ${height} L ${first.x} ${height} Z`;
     }
 
     return {
@@ -99,16 +97,15 @@ export function MetricSparkline({
   }, [points, from, to, bucketMs, top, variant, i18n.language]);
 
   const latest = plotted.length ? plotted[plotted.length - 1].value : null;
+  const x = time == null ? null : (width * (time - from)) / Math.max(1, to - from);
+  const hover = x == null ? null : pointerAt(x);
   const sample = hover != null ? plotted[hover.index] : null;
-  const headerValue = sample?.value ?? latest;
+  const headerValue = time == null ? latest : sample?.value;
   const markerY =
     hover != null && sample ? smoothLineY(segments[sample.segment] ?? [], hover.x) : null;
 
-  function pointerAt(clientX: number, svg: SVGSVGElement): Hover | null {
-    if (plotted.length === 0) return null;
-    const rect = svg.getBoundingClientRect();
-    if (rect.width <= 0) return null;
-    const raw = ((clientX - rect.left) / rect.width) * width;
+  function pointerAt(raw: number) {
+    if (!plotted.length) return null;
     let best = 0;
     let bestDist = Math.abs(plotted[0]!.x - raw);
     for (let i = 1; i < plotted.length; i++) {
@@ -118,6 +115,7 @@ export function MetricSparkline({
         bestDist = dist;
       }
     }
+    if (bestDist > (width * bucketMs) / (to - from)) return null;
     const run = segments[plotted[best]!.segment]!;
     const x = Math.min(run[run.length - 1]!.x, Math.max(run[0]!.x, raw));
     return { index: best, x };
@@ -131,11 +129,23 @@ export function MetricSparkline({
         preserveAspectRatio="none"
         role="img"
         aria-label={t('chart.ariaLabel', { title })}
-        onMouseMove={(event) => {
-          setHover(pointerAt(event.clientX, event.currentTarget));
+        onPointerMove={(event) => {
+          const rect = event.currentTarget.getBoundingClientRect();
+          move(from + ((event.clientX - rect.left) / rect.width) * (to - from));
         }}
-        onMouseLeave={() => setHover(null)}
+        onPointerLeave={() => move(null)}
       >
+        {events.map((event, i) => (
+          <line
+            key={i}
+            x1={(width * (event.ts - from)) / (to - from)}
+            x2={(width * (event.ts - from)) / (to - from)}
+            y1={top}
+            y2={height}
+            stroke={event.kind === 'crash' ? 'var(--color-danger)' : 'var(--color-warning)'}
+            strokeDasharray="3 3"
+          />
+        ))}
         <defs>
           <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={colorVar} stopOpacity="0.55" />
