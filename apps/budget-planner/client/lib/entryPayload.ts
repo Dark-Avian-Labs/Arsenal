@@ -15,6 +15,9 @@ export type EntryPayload = {
   account_id: string | null;
   comment: string | null;
   provider: string | null;
+  start_date?: string | null;
+  effective_from?: string | null;
+  remove_change?: string;
   end_date: string | null;
   final_amount_cents: number | null;
 };

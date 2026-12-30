@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { household } from './household';
 import { applyEntryToPlan, removeEntryFromPlan } from './planEntriesState';
 import type { Entry, PlanDetail } from './types';
 
@@ -85,4 +86,32 @@ describe('removeEntryFromPlan', () => {
     expect(next.entries.map((row) => row.id)).toEqual(['keep']);
     expect(next.totals.expenseCents).toBe(100);
   });
+});
+
+it('splits the joint shortfall to the cent, with an exact override for only one month', () => {
+  const data = plan([
+    entry({ id: 'a', name: 'Power', amount_cents: 1201, account_id: 'joint' }),
+    entry({ id: 'b', name: 'Credit', amount_cents: 200, kind: 'income', account_id: 'joint' }),
+  ]);
+  data.accounts = ['left', 'right', 'joint'].map((id) => ({
+    id,
+    name: id,
+    plan_id: 'p1',
+    color: 'blue',
+    sort_order: 0,
+    purpose: id === 'joint' ? 'shared' : 'personal',
+  }));
+  const rule = {
+    account_id: 'joint',
+    first_id: 'left',
+    second_id: 'right',
+    share: 5000,
+    first_cents: null,
+    period: '',
+  };
+  data.contributions = [rule, { ...rule, period: '2026-08', first_cents: 300 }];
+  const balances = () => household(data).map((r) => r.netCents + r.transfer);
+  expect(balances()).toEqual([-300, -701, 0]);
+  data.month.month++;
+  expect(balances()).toEqual([-501, -500, 0]);
 });

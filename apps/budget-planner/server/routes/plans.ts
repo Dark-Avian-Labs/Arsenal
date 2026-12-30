@@ -1,7 +1,9 @@
 import { Router, type Request, type Response } from 'express';
+import { z } from 'zod';
 
 import { computeMonthTotals } from '../../shared/dueThisMonth.ts';
-import { fieldErrors, planSchema } from '../../shared/schemas.ts';
+import { parseMonthKey } from '../../shared/planMonth.ts';
+import { fieldErrors, invalidFieldsBody, planSchema } from '../../shared/schemas.ts';
 import { budgetAdminLog } from '../adminLog.ts';
 import type { MemberRole } from '../db/appSchema.ts';
 import { getAppDb } from '../db/connection.ts';
@@ -108,7 +110,7 @@ plansRouter.get('/:planId', requirePlanAccess('viewer'), (req: Request, res: Res
 
   const accounts = db
     .prepare(
-      `SELECT id, plan_id, name, color, sort_order FROM accounts WHERE plan_id = ? ORDER BY sort_order, name`,
+      `SELECT id, plan_id, name, color, sort_order,purpose FROM accounts WHERE plan_id = ? ORDER BY sort_order, name`,
     )
     .all(planId) as AccountRow[];
 
@@ -131,6 +133,11 @@ plansRouter.get('/:planId', requirePlanAccess('viewer'), (req: Request, res: Res
     categories,
     archivedEntryCounts,
     accounts,
+    contributions: db
+      .prepare(
+        'SELECT c.* FROM contributions c JOIN accounts a ON c.account_id=a.id WHERE a.plan_id=?',
+      )
+      .all(planId),
     entries,
     totals,
     month: { year, month },
@@ -207,3 +214,78 @@ plansRouter.delete('/:planId', requirePlanAccess('owner'), (req: Request, res: R
 plansRouter.use(planMembersRouter);
 plansRouter.use(planCategoriesRouter);
 plansRouter.use(planEntriesRouter);
+
+const splitSchema = z.object({
+  purpose: z.enum(['shared', 'personal', 'savings']),
+  period: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || parseMonthKey(v) != null),
+  split: z
+    .object({
+      first_id: z.string().min(1),
+      second_id: z.string().min(1),
+      share: z.number().int().min(0).max(10000),
+      first_cents: z.number().int().nonnegative().nullable(),
+    })
+    .nullable(),
+});
+plansRouter.put('/:planId/accounts/:accountId/funding', requirePlanAccess('editor'), (req, res) => {
+  const db = getAppDb(),
+    planId = routeParam(req.params.planId),
+    id = routeParam(req.params.accountId);
+  const parsed = splitSchema.safeParse(req.body);
+  const accounts = db.prepare('SELECT id,purpose FROM accounts WHERE plan_id=?').all(planId) as {
+    id: string;
+    purpose: string;
+  }[];
+  const target = accounts.find((a) => a.id === id);
+  if (!target) {
+    res.status(404).json({ error: 'Account not found', code: 'not_found' });
+    return;
+  }
+  if (!parsed.success) {
+    res.status(400).json(invalidFieldsBody(['split']));
+    return;
+  }
+  const { purpose, period, split } = parsed.data;
+  if (
+    (period && (purpose !== 'shared' || target.purpose !== 'shared')) ||
+    (split &&
+      (purpose !== 'shared' ||
+        split.first_id === split.second_id ||
+        ![split.first_id, split.second_id].every(
+          (key) => key !== id && accounts.some((a) => a.id === key && a.purpose === 'personal'),
+        ))) ||
+    (!period && purpose === 'shared' && !split)
+  ) {
+    res.status(400).json(invalidFieldsBody(['split']));
+    return;
+  }
+  if (
+    purpose !== 'personal' &&
+    db.prepare('SELECT 1 FROM contributions WHERE first_id=? OR second_id=?').get(id, id)
+  ) {
+    res.status(409).json({ error: 'Account funds a shared account' });
+    return;
+  }
+  db.transaction(() => {
+    if (!period)
+      db.prepare('UPDATE accounts SET purpose=? WHERE id=? AND plan_id=?').run(purpose, id, planId);
+    if (purpose !== 'shared') db.prepare('DELETE FROM contributions WHERE account_id=?').run(id);
+    else if (!split)
+      db.prepare('DELETE FROM contributions WHERE account_id=? AND period=?').run(id, period);
+    else
+      db.prepare(
+        'INSERT OR REPLACE INTO contributions(account_id,period,first_id,second_id,share,first_cents) VALUES(?,?,?,?,?,?)',
+      ).run(
+        id,
+        period,
+        split.first_id,
+        split.second_id,
+        split.share,
+        period ? split.first_cents : null,
+      );
+  })();
+  res.json({ ok: true });
+});

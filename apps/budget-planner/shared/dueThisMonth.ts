@@ -5,6 +5,8 @@ export interface DueEntryInput {
   kind: DueEntryKind;
   frequency: DueEntryFrequency;
   amount_cents: number;
+  start_date?: string | null;
+  amount_history?: Record<string, number>;
   due_day: number;
   due_month: number | null;
   due_year?: number | null;
@@ -29,20 +31,40 @@ export function parseIsoDate(iso: string): { year: number; month: number; day: n
   return { year, month, day };
 }
 
+export function paymentDate(year: number, month: number, day: number) {
+  const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month - 1, Math.min(day, last))).toISOString().slice(0, 10);
+}
+
+export function priceAt(
+  entry: Pick<DueEntryInput, 'amount_cents' | 'amount_history'>,
+  date: string,
+) {
+  const history = entry.amount_history ?? {};
+  const from = Object.keys(history)
+    .filter((d) => d <= date)
+    .sort()
+    .at(-1);
+  return { from: from ?? null, amount: from ? history[from]! : entry.amount_cents };
+}
+
 export function isDueInMonth(
-  entry: Pick<DueEntryInput, 'frequency' | 'due_month' | 'due_year' | 'end_date'>,
+  entry: Pick<DueEntryInput, 'frequency' | 'due_month' | 'due_year' | 'end_date' | 'start_date'> &
+    Partial<Pick<DueEntryInput, 'kind' | 'due_day'>>,
   year: number,
   month: number,
 ): boolean {
-  if (entry.end_date) {
-    const end = parseIsoDate(entry.end_date);
-    if (end) {
-      const endKey = end.year * 12 + end.month;
-      const curKey = year * 12 + month;
-      if (curKey > endKey) return false;
-    }
+  if (entry.start_date || entry.end_date) {
+    const date = paymentDate(year, month, entry.due_day ?? 1);
+    if (entry.start_date && date < entry.start_date) return false;
+    // Financing contracts have always included their final installment month.
+    if (
+      entry.end_date &&
+      date > entry.end_date &&
+      !(entry.kind === 'credit' && date.slice(0, 7) === entry.end_date.slice(0, 7))
+    )
+      return false;
   }
-
   if (entry.frequency === 'monthly') return true;
 
   const anchor = entry.due_month;
@@ -74,7 +96,9 @@ export function amountForMonth(entry: DueEntryInput, year: number, month: number
     }
   }
 
-  return entry.amount_cents;
+  return entry.amount_history
+    ? priceAt(entry, paymentDate(year, month, entry.due_day)).amount
+    : entry.amount_cents;
 }
 
 export function computeMonthTotals(

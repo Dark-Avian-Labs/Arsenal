@@ -38,7 +38,7 @@ export function Layout() {
         menuId="budgetplanner-user-menu"
       />
       <header className="arsenal-masthead no-print safe-px relative z-30">
-        <div className="mx-auto flex min-h-14 w-full max-w-3xl flex-wrap items-center justify-between gap-3">
+        <div className="mx-auto flex min-h-14 w-full max-w-6xl flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
             <Link
               to={APP_PATHS.home}
@@ -77,7 +77,7 @@ export function Layout() {
         id="main-content"
         className="safe-px relative z-0 flex-1 pb-[calc(6rem+env(safe-area-inset-bottom))]"
       >
-        <div className="mx-auto w-full max-w-3xl">
+        <div className="mx-auto w-full max-w-6xl">
           <ChunkErrorBoundary>
             <Suspense fallback={<BudgetRouteSkeleton />}>
               <Outlet />

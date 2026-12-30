@@ -112,7 +112,7 @@ planCategoriesRouter.post(
       `INSERT INTO accounts (id, plan_id, name, color, sort_order) VALUES (?, ?, ?, ?, ?)`,
     ).run(id, planId, name, color, max.m + 1);
     const account = db
-      .prepare(`SELECT id, plan_id, name, color, sort_order FROM accounts WHERE id = ?`)
+      .prepare(`SELECT id, plan_id, name, color, sort_order,purpose FROM accounts WHERE id = ?`)
       .get(id);
     res.status(201).json({ account });
   },
@@ -147,7 +147,7 @@ planCategoriesRouter.patch(
       `UPDATE accounts SET name = ?, color = ?, sort_order = ?, updated_at = datetime('now') WHERE id = ?`,
     ).run(name, color, sortOrder, accountId);
     const account = db
-      .prepare(`SELECT id, plan_id, name, color, sort_order FROM accounts WHERE id = ?`)
+      .prepare(`SELECT id, plan_id, name, color, sort_order,purpose FROM accounts WHERE id = ?`)
       .get(accountId);
     res.json({ account });
   },

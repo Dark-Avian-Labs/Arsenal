@@ -25,6 +25,10 @@ const currencySchema = z
 const nonNegativeInt = z.number().int().nonnegative();
 const amountCents = nonNegativeInt.max(MAX_AMOUNT_CENTS);
 
+const date = z
+  .string()
+  .trim()
+  .refine((value) => parseIsoDate(value) != null);
 export const entrySchema = z.object({
   name: nameSchema,
   amount_cents: amountCents,
@@ -37,12 +41,14 @@ export const entrySchema = z.object({
   final_amount_cents: amountCents.nullable().optional(),
   comment: z.string().trim().min(1).max(MAX_COMMENT_LENGTH).nullable().optional(),
   provider: z.enum(PAYMENT_PROVIDERS).nullable().optional(),
-  end_date: z
-    .union([z.literal(''), z.null(), z.string().refine((value) => parseIsoDate(value) != null)])
-    .optional(),
+  start_date: date.nullable().optional(),
+  end_date: z.union([z.literal(''), z.null(), date]).optional(),
 });
 
-export const entryPatchSchema = entrySchema.partial();
+export const entryPatchSchema = entrySchema.partial().extend({
+  effective_from: date.nullable().optional(),
+  remove_change: date.optional(),
+});
 
 export const planSchema = z.object({
   name: nameSchema,

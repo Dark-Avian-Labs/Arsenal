@@ -74,6 +74,25 @@ const APP_SCHEMA_MIGRATIONS: readonly SchemaMigration<SqliteDatabase>[] = [
     name: 'entries-provider',
     up: (db) => migrateEntriesProvider(db),
   },
+  {
+    version: 8,
+    name: 'dated-amounts-and-shared-accounts',
+    up: (db) =>
+      db.exec(`
+        ALTER TABLE entries ADD COLUMN start_date TEXT;
+        ALTER TABLE entries ADD COLUMN amount_history TEXT NOT NULL DEFAULT '{}';
+        ALTER TABLE accounts ADD COLUMN purpose TEXT NOT NULL DEFAULT 'personal';
+        CREATE TABLE contributions(
+          account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+          period TEXT NOT NULL,
+          first_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+          second_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+          share INTEGER NOT NULL CHECK(share BETWEEN 0 AND 10000),
+          first_cents INTEGER,
+          PRIMARY KEY(account_id,period)
+        );
+      `),
+  },
 ];
 
 export function createAppSchema(db: SqliteDatabase): void {

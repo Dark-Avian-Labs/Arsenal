@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 
+import { amountForMonth, priceAt, paymentDate } from '../../../shared/dueThisMonth';
 import {
   calendarMonth,
   clampPlanMonth,
@@ -25,12 +26,13 @@ import { canEdit, type Entry, type PlanDetail } from '../../lib/types';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { AccountBreakdownView } from './AccountBreakdownView';
 import { EntrySheet, type EntrySheetDelete } from './EntrySheet';
+import { Insights } from './Insights';
 import { MonthSelector } from './MonthSelector';
 import { PlanListView } from './PlanListView';
 import { PrintView } from './PrintView';
 
-type SheetMode = 'closed' | 'details' | 'edit' | 'create' | 'invite';
-type PlanViewMode = 'list' | 'breakdown' | 'print';
+type SheetMode = 'closed' | 'details' | 'edit' | 'create' | 'invite' | 'manage';
+type PlanViewMode = 'list' | 'overview' | 'insights' | 'print';
 type PendingDelete =
   | null
   | EntrySheetDelete
@@ -61,7 +63,7 @@ function PlanPageInner() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [organizeMode, setOrganizeMode] = useState(false);
-  const [viewMode, setViewMode] = useState<PlanViewMode>('list');
+  const [viewMode, setViewMode] = useState<PlanViewMode>('overview');
   const [sheet, setSheet] = useState<SheetMode>('closed');
   const [selected, setSelected] = useState<Entry | null>(null);
   const selectedMonth = monthFromSearch(searchParams);
@@ -97,6 +99,7 @@ function PlanPageInner() {
     [setSearchParams],
   );
 
+  const forecast = viewMode === 'insights';
   const load = useCallback(async () => {
     if (!planId) return;
     const seq = ++loadSeq.current;
@@ -104,7 +107,7 @@ function PlanPageInner() {
     setError(null);
     try {
       const detail = await apiJson<PlanDetail>(
-        `/api/plans/${planId}?year=${selectedMonth.year}&month=${selectedMonth.month}`,
+        `/api/plans/${planId}?year=${selectedMonth.year}&month=${selectedMonth.month}&includeArchived=${forecast ? 1 : 0}`,
       );
       if (seq === loadSeq.current) setData(detail);
     } catch (err) {
@@ -116,7 +119,7 @@ function PlanPageInner() {
     } finally {
       if (seq === loadSeq.current) setLoading(false);
     }
-  }, [planId, selectedMonth.year, selectedMonth.month, t]);
+  }, [planId, selectedMonth.year, selectedMonth.month, t, forecast]);
 
   useEffect(() => {
     if (isLoaded && isSignedIn) void load();
@@ -149,28 +152,14 @@ function PlanPageInner() {
           await apiJson(`/api/plans/${planId}/categories/${pendingDelete.id}`, {
             method: 'DELETE',
           });
-          setData((prev) => {
-            if (!prev) return prev;
-            const categories = prev.categories.filter((c) => c.id !== pendingDelete.id);
-            const entries = prev.entries.filter((e) => e.category_id !== pendingDelete.id);
-            return { ...prev, categories, entries };
-          });
+          await load();
           break;
         }
         case 'account': {
           await apiJson(`/api/plans/${planId}/accounts/${pendingDelete.id}`, {
             method: 'DELETE',
           });
-          setData((prev) => {
-            if (!prev) return prev;
-            return {
-              ...prev,
-              accounts: prev.accounts.filter((a) => a.id !== pendingDelete.id),
-              entries: prev.entries.map((e) =>
-                e.account_id === pendingDelete.id ? { ...e, account_id: null } : e,
-              ),
-            };
-          });
+          await load();
           break;
         }
         case 'entry': {
@@ -291,6 +280,11 @@ function PlanPageInner() {
   }
 
   const currency = data.plan.currency;
+  const { year, month } = data.month;
+  const amount = selected
+    ? (amountForMonth(selected, year, month) ??
+      priceAt(selected, paymentDate(year, month, selected.due_day)).amount)
+    : 0;
 
   return (
     <div className="flex flex-col gap-4">
@@ -305,71 +299,67 @@ function PlanPageInner() {
             locale={locale}
             onChange={setSelectedMonth}
           />
-          <div className="flex items-center gap-1" role="group" aria-label={t('plan.listView')}>
-            <button
-              type="button"
-              className="icon-toggle-btn"
-              aria-pressed={viewMode === 'list'}
-              aria-label={t('plan.listView')}
-              title={t('plan.listView')}
-              onClick={() => setViewMode('list')}
-            >
-              <MaterialSymbol name="view_list" />
-            </button>
-            <button
-              type="button"
-              className="icon-toggle-btn"
-              aria-pressed={viewMode === 'breakdown'}
-              aria-label={t('plan.breakdown')}
-              title={t('plan.breakdown')}
-              onClick={() => {
-                setOrganizeMode(false);
-                setViewMode('breakdown');
-              }}
-            >
-              <MaterialSymbol name="account_balance_wallet" />
-            </button>
-            <button
-              type="button"
-              className="icon-toggle-btn"
-              aria-pressed={viewMode === 'print'}
-              aria-label={t('plan.printView')}
-              title={t('plan.printView')}
-              onClick={() => {
-                setOrganizeMode(false);
-                setViewMode('print');
-              }}
-            >
-              <MaterialSymbol name="print" />
-            </button>
-          </div>
-          {editable && viewMode === 'list' && viewingCurrentMonth ? (
+
+          {editable && (
             <>
               <button
-                type="button"
                 className="icon-toggle-btn"
-                aria-pressed={organizeMode}
-                aria-label={organizeMode ? t('app.done') : t('app.organize')}
-                title={organizeMode ? t('app.done') : t('app.organize')}
-                onClick={() => setOrganizeMode((v) => !v)}
-              >
-                <MaterialSymbol name={organizeMode ? 'check' : 'reorder'} />
-              </button>
-              <button
-                type="button"
-                className="icon-toggle-btn"
-                aria-label={t('plan.people')}
-                title={t('plan.people')}
+                aria-label={t('budget.settings')}
+                title={t('budget.settings')}
                 onClick={() => {
-                  setInviteLink(null);
-                  setInviteEmail('');
-                  setSheet('invite');
+                  setSelected(null);
+                  setSheet('manage');
                 }}
               >
-                <MaterialSymbol name={data.role === 'owner' ? 'person_add' : 'group'} />
+                <MaterialSymbol name="account_tree" />
               </button>
+              <Button variant="accent" onClick={openCreate}>
+                <MaterialSymbol name="add" />
+                {t('plan.newEntry')}
+              </Button>
             </>
-          ) : (
+          )}
+        </div>
+      </div>
+      <div className="no-print flex flex-wrap items-center gap-2">
+        <nav className="budget-tabs glass-shell mr-auto">
+          {(['overview', 'list', 'insights'] as const).map((v) => (
+            <button
+              key={v}
+              aria-pressed={viewMode === v}
+              onClick={() => {
+                setViewMode(v);
+                setOrganizeMode(false);
+              }}
+            >
+              {t('budget.' + v)}
+            </button>
+          ))}
+        </nav>
+        <button
+          className="icon-toggle-btn"
+          aria-label={t('plan.printView')}
+          title={t('plan.printView')}
+          aria-pressed={viewMode === 'print'}
+          onClick={() => {
+            setOrganizeMode(false);
+            setViewMode('print');
+          }}
+        >
+          <MaterialSymbol name="print" />
+        </button>
+        {editable && viewMode === 'list' && viewingCurrentMonth ? (
+          <>
+            <button
+              type="button"
+              className="icon-toggle-btn"
+              aria-pressed={organizeMode}
+              aria-label={organizeMode ? t('app.done') : t('app.organize')}
+              title={organizeMode ? t('app.done') : t('app.organize')}
+              onClick={() => setOrganizeMode((v) => !v)}
+            >
+              <MaterialSymbol name={organizeMode ? 'check' : 'reorder'} />
+            </button>
             <button
               type="button"
               className="icon-toggle-btn"
@@ -383,12 +373,26 @@ function PlanPageInner() {
             >
               <MaterialSymbol name={data.role === 'owner' ? 'person_add' : 'group'} />
             </button>
-          )}
-        </div>
+          </>
+        ) : (
+          <button
+            type="button"
+            className="icon-toggle-btn"
+            aria-label={t('plan.people')}
+            title={t('plan.people')}
+            onClick={() => {
+              setInviteLink(null);
+              setInviteEmail('');
+              setSheet('invite');
+            }}
+          >
+            <MaterialSymbol name={data.role === 'owner' ? 'person_add' : 'group'} />
+          </button>
+        )}
       </div>
 
       <section
-        className={`statement-figure ${viewMode === 'print' ? 'no-print' : ''} ${loading ? 'opacity-60' : ''}`}
+        className={`statement-figure glass-shell ${viewMode === 'print' ? 'no-print' : ''} ${loading ? 'opacity-60' : ''}`}
       >
         <p className="text-muted text-sm">{t('plan.net')}</p>
         <p
@@ -431,22 +435,27 @@ function PlanPageInner() {
             locale={locale}
             year={selectedMonth.year}
             month={selectedMonth.month}
-            onOpenEntry={openDetails}
+            onOpenEntry={editable ? openEdit : openDetails}
             onReorder={applyReorder}
           />
         ) : null}
 
-        {viewMode === 'breakdown' ? (
+        {viewMode === 'overview' && (
           <AccountBreakdownView
-            entries={data.entries}
-            accounts={data.accounts}
-            currency={currency}
-            locale={locale}
-            year={selectedMonth.year}
-            month={selectedMonth.month}
+            key={data.plan.id + '-' + data.month.year + '-' + data.month.month}
+            data={data}
+            reload={load}
           />
-        ) : null}
-
+        )}
+        {forecast && (
+          <Insights
+            data={data}
+            onSelect={(m) => {
+              setSelectedMonth(m);
+              setViewMode('overview');
+            }}
+          />
+        )}
         {viewMode === 'print' ? (
           <PrintView
             planName={data.plan.name}
@@ -460,18 +469,6 @@ function PlanPageInner() {
           />
         ) : null}
       </div>
-
-      {editable && viewMode === 'list' ? (
-        <button
-          type="button"
-          className="btn btn-accent fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 shadow-lg sm:right-[max(2rem,env(safe-area-inset-right))]"
-          onClick={openCreate}
-          aria-label={t('plan.newEntry')}
-        >
-          <MaterialSymbol name="add" />
-          <span className="hidden sm:inline">{t('plan.newEntry')}</span>
-        </button>
-      ) : null}
 
       <Modal
         open={sheet === 'details' && Boolean(selected)}
@@ -489,7 +486,7 @@ function PlanPageInner() {
                 <span className="text-muted">{t('entry.amount')}</span>
                 <span className="font-medium tabular-nums">
                   {formatMoney(
-                    selected.kind === 'income' ? selected.amount_cents : -selected.amount_cents,
+                    selected.kind === 'income' ? amount : -amount,
                     currency,
                     locale,
                     selected.kind === 'income',
@@ -558,10 +555,10 @@ function PlanPageInner() {
         ) : null}
       </Modal>
 
-      {planId && (sheet === 'edit' || sheet === 'create') ? (
+      {planId && (sheet === 'edit' || sheet === 'create' || sheet === 'manage') ? (
         <EntrySheet
           open
-          mode={sheet === 'create' ? 'create' : 'edit'}
+          mode={sheet}
           planId={planId}
           entry={selected}
           data={data}
