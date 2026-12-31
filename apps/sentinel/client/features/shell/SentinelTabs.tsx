@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 
 import { APP_PATHS } from '../../app/paths';
 
-type SentinelTab = 'fleet' | 'forgejo' | 'logs' | 'app';
+type SentinelTab = 'history' | 'fleet' | 'forgejo' | 'logs' | 'app';
 
 type SentinelTabsProps = {
   active: SentinelTab;
@@ -30,9 +30,10 @@ function TabLink({ to, label, active }: { to: string; label: string; active: boo
 export function SentinelTabs({ active, appLabel, trailing }: SentinelTabsProps) {
   const { t } = useTranslation();
   return (
-    <div className="tabs items-center">
+    <div className="tabs glass-shell sentinel-tabs items-center">
       <div className="flex min-w-0 flex-wrap gap-1" role="tablist" aria-label="Sentinel">
         <TabLink to={APP_PATHS.home} label={t('tabs.fleet')} active={active === 'fleet'} />
+        <TabLink to={APP_PATHS.history} label={t('tabs.history')} active={active === 'history'} />
         <TabLink to={APP_PATHS.forgejo} label={t('tabs.forgejo')} active={active === 'forgejo'} />
         <TabLink to={APP_PATHS.logs} label={t('tabs.logs')} active={active === 'logs'} />
         {active === 'app' ? (

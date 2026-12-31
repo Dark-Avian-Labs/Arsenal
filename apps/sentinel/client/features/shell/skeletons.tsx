@@ -4,7 +4,7 @@ import { useLocation } from 'react-router';
 function Tabs() {
   return (
     <div className="flex gap-2">
-      <Bones count={3} className="h-9 w-24" />
+      <Bones count={4} className="h-9 w-20" />
     </div>
   );
 }

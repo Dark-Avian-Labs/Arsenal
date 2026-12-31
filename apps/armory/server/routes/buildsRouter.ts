@@ -11,7 +11,7 @@ import {
 } from '../auth/armoryUsers.ts';
 import { canReadBuild, loadoutGrantsBuild } from '../buildAccess.ts';
 import { renderBuildCardSvg } from '../buildCard.ts';
-import { bustCatalogResponseCache, sendCachedCatalogJson } from '../cache/catalogResponseCache.ts';
+import { sendCachedCatalogJson } from '../cache/catalogResponseCache.ts';
 import { getCatalogDb, getUserDb } from '../db/connection.ts';
 import {
   buildReadAccessContext,
@@ -19,6 +19,8 @@ import {
   resolveShareTokenForVisibility,
 } from '../visibilityTokens.ts';
 import {
+  PUBLIC_BUILDS_CATALOG_CACHE_KEY,
+  notePublicBuildsCatalogChanged,
   BUILD_SELECT_LIST,
   BUILD_SELECT_LIST_FROM_B,
   COPY_PREFIX,
@@ -73,12 +75,7 @@ const BuildCreateBodySchema = z.object({
   description: z.unknown().optional(),
 });
 
-const PUBLIC_BUILDS_CATALOG_CACHE_KEY = 'builds:public-catalog';
 const PUBLIC_BUILDS_CATALOG_TTL_MS = 30_000;
-
-function notePublicBuildsCatalogChanged(): void {
-  bustCatalogResponseCache(PUBLIC_BUILDS_CATALOG_CACHE_KEY);
-}
 
 export const buildsRouter: Router = Router();
 
@@ -159,17 +156,16 @@ buildsRouter.get('/builds/catalog', (req: Request, res: Response) => {
         const db = getUserDb();
         const rows = db
           .prepare(
-            `SELECT equipment_type, equipment_unique_name, COUNT(*) AS build_count
-             FROM builds
-             WHERE visibility = 'public'
-             GROUP BY equipment_type, equipment_unique_name
-             ORDER BY equipment_type ASC, equipment_unique_name ASC`,
+            `SELECT b.equipment_type, b.equipment_unique_name, COUNT(DISTINCT b.id) AS build_count,
+                    COUNT(DISTINCT l.id) AS loadout_count
+             FROM builds b
+             LEFT JOIN loadout_builds lb ON lb.build_id = b.id
+             LEFT JOIN loadouts l ON l.id = lb.loadout_id AND l.visibility = 'public'
+             WHERE b.visibility = 'public'
+             GROUP BY b.equipment_type, b.equipment_unique_name
+             ORDER BY b.equipment_type, b.equipment_unique_name`,
           )
-          .all() as Array<{
-          equipment_type: string;
-          equipment_unique_name: string;
-          build_count: number;
-        }>;
+          .all();
         return { entries: rows };
       },
       { ttlMs: PUBLIC_BUILDS_CATALOG_TTL_MS, cacheControl: 'public, max-age=30' },
@@ -228,87 +224,122 @@ buildsRouter.get('/builds/by-user', async (req: Request, res: Response) => {
   }
 });
 
-buildsRouter.get('/builds/by-equipment', async (req: Request, res: Response) => {
-  try {
-    const db = getUserDb();
-    const sessionUserId = getClerkUserId(req);
-
-    const equipmentType =
-      typeof req.query.equipment_type === 'string' ? req.query.equipment_type.trim() : '';
-    const equipmentUniqueName =
-      typeof req.query.equipment_unique_name === 'string'
-        ? req.query.equipment_unique_name.trim()
-        : '';
-
-    if (!equipmentType || !equipmentUniqueName) {
-      res.status(400).json({ error: 'equipment_type and equipment_unique_name are required' });
-      return;
-    }
-
-    const { limit, offset } = parseListPagination(req);
-    const rows = db
-      .prepare(
-        `SELECT ${BUILD_SELECT_LIST} FROM builds
-         WHERE equipment_type = ? AND equipment_unique_name = ?
-           AND visibility = 'public'
-         ORDER BY updated_at DESC
-         LIMIT ? OFFSET ?`,
-      )
-      .all(equipmentType, equipmentUniqueName, limit, offset) as BuildRow[];
-
-    const ownerUsernames = await resolveOwnerUsernames(rows.map((r) => r.clerk_user_id));
-
-    const loadoutRows = db
-      .prepare(
-        `SELECT DISTINCT l.id, l.name, l.clerk_user_id, l.visibility, l.updated_at
-         FROM loadouts l
-         INNER JOIN loadout_builds lb ON lb.loadout_id = l.id
-         INNER JOIN builds b ON b.id = lb.build_id
-         WHERE b.equipment_type = ? AND b.equipment_unique_name = ?
-           AND (COALESCE(b.visibility, 'private') = 'public' OR b.clerk_user_id = ?)
-           AND (COALESCE(l.visibility, 'private') = 'public' OR l.clerk_user_id = ?)
-         ORDER BY l.updated_at DESC
-         LIMIT ? OFFSET ?`,
-      )
-      .all(
-        equipmentType,
-        equipmentUniqueName,
-        sessionUserId ?? '',
-        sessionUserId ?? '',
+buildsRouter.get(
+  ['/builds/by-equipment', '/builds/latest', '/builds/loadouts'],
+  async (req: Request, res: Response) => {
+    try {
+      const db = getUserDb();
+      const path = req.path.toLowerCase().replace(/\/$/, '');
+      const byEquipment = path.endsWith('/by-equipment');
+      const latest = path.endsWith('/latest');
+      const type =
+        typeof req.query.equipment_type === 'string' ? req.query.equipment_type.trim() : '';
+      const unique =
+        typeof req.query.equipment_unique_name === 'string'
+          ? req.query.equipment_unique_name.trim()
+          : '';
+      if (byEquipment && (!type || !unique)) {
+        res.status(400).json({ error: 'equipment_type and equipment_unique_name are required' });
+        return;
+      }
+      const filters = z
+        .array(z.string().min(1).max(MAX_EQUIPMENT_UNIQUE_NAME_LENGTH))
+        .max(16)
+        .safeParse(
+          byEquipment
+            ? [unique]
+            : typeof req.query.item === 'string'
+              ? [req.query.item]
+              : (req.query.item ?? []),
+        );
+      if (!filters.success) {
+        res.status(400).json({ error: 'Invalid equipment filters' });
+        return;
+      }
+      const { limit, offset } = parseListPagination(req);
+      const rows =
+        latest || byEquipment
+          ? (db
+              .prepare(`SELECT ${BUILD_SELECT_LIST_FROM_B},
+                   EXISTS(SELECT 1 FROM build_favorites f WHERE f.build_id = b.id AND f.clerk_user_id = ?) AS favorite
+            FROM builds b WHERE b.visibility = 'public'
+            ${byEquipment ? 'AND b.equipment_type = ? AND b.equipment_unique_name = ?' : ''}
+            ORDER BY b.updated_at DESC, b.id DESC LIMIT ? OFFSET ?`)
+              .all(
+                getClerkUserId(req) ?? '',
+                ...(byEquipment ? [type, unique] : []),
+                limit + 1,
+                offset,
+              ) as (BuildRow & { favorite: number })[])
+          : [];
+      const required = [...new Set(filters.data)];
+      const containsItem = `AND EXISTS (
+        SELECT 1 FROM loadout_builds lb JOIN builds b ON b.id = lb.build_id
+        WHERE lb.loadout_id = l.id AND b.visibility = 'public' AND b.equipment_unique_name = ?
+        ${byEquipment ? 'AND b.equipment_type = ?' : ''}
+      )`;
+      const lists = latest
+        ? []
+        : (db
+            .prepare(`SELECT l.id, l.name, l.clerk_user_id, l.updated_at
+            FROM loadouts l WHERE l.visibility = 'public'
+            ${required.map(() => containsItem).join(' ')}
+            ORDER BY l.updated_at DESC, l.id DESC LIMIT ? OFFSET ?`)
+            .all(...(byEquipment ? [unique, type] : required), limit + 1, offset) as {
+            id: number;
+            name: string;
+            clerk_user_id: string;
+            updated_at: string;
+          }[]);
+      const moreBuilds = rows.length > limit;
+      const moreLoadouts = lists.length > limit;
+      if (moreBuilds) rows.pop();
+      if (moreLoadouts) lists.pop();
+      const links = lists.length
+        ? (db
+            .prepare(`SELECT lb.loadout_id, lb.slot_type, b.id, b.name, b.equipment_unique_name, b.equipment_type
+              FROM loadout_builds lb JOIN builds b ON b.id = lb.build_id
+              WHERE b.visibility = 'public' AND lb.loadout_id IN (${lists.map(() => '?').join(',')})`)
+            .all(...lists.map((l) => l.id)) as {
+            loadout_id: number;
+            slot_type: string;
+            id: number;
+            name: string;
+            equipment_unique_name: string;
+            equipment_type: string;
+          }[])
+        : [];
+      const owners = await resolveOwnerUsernames([...rows, ...lists].map((r) => r.clerk_user_id));
+      res.set('Cache-Control', 'private, no-store');
+      res.json({
+        moreBuilds,
+        moreLoadouts,
+        builds: rows.map((row) => {
+          const {
+            owner_user_id: _owner,
+            description: _description,
+            ...build
+          } = toBuildListItem(row, owners);
+          return { ...build, is_favorited: !!row.favorite };
+        }),
+        loadouts: lists.map((l) => ({
+          id: String(l.id),
+          name: l.name,
+          updated_at: l.updated_at,
+          owner_username: getOwnerDisplayName(l.clerk_user_id, owners),
+          owner_deleted: owners.get(l.clerk_user_id) === DELETED_USER_LABEL,
+          builds: links.filter((b) => b.loadout_id === l.id),
+        })),
         limit,
         offset,
-      ) as Array<{
-      id: number;
-      name: string;
-      clerk_user_id: string;
-      visibility: string | null;
-      updated_at: string;
-    }>;
+      });
+    } catch (err) {
+      sendInternalError(res, 'builds.explore', err);
+    }
+  },
+);
 
-    const loadoutOwnerNames = await resolveOwnerUsernames(loadoutRows.map((r) => r.clerk_user_id));
-    const loadouts = loadoutRows.map((row) => ({
-      id: String(row.id),
-      name: row.name,
-      owner_user_id: row.clerk_user_id,
-      owner_username: getOwnerDisplayName(row.clerk_user_id, loadoutOwnerNames),
-      owner_deleted: loadoutOwnerNames.get(row.clerk_user_id) === DELETED_USER_LABEL,
-      visibility: row.visibility ?? 'private',
-      updated_at: row.updated_at,
-      is_own: sessionUserId != null && row.clerk_user_id === sessionUserId,
-    }));
-
-    res.json({
-      builds: rows.map((row) => toBuildListItem(row, ownerUsernames)),
-      loadouts,
-      limit,
-      offset,
-    });
-  } catch (err) {
-    sendInternalError(res, 'builds.byEquipment', err);
-  }
-});
-
-buildsRouter.get('/builds/favorites', (req: Request, res: Response) => {
+buildsRouter.get('/builds/favorites', async (req: Request, res: Response) => {
   try {
     const db = getUserDb();
     const clerkUserId = getClerkUserId(req);
@@ -329,12 +360,17 @@ buildsRouter.get('/builds/favorites', (req: Request, res: Response) => {
          INNER JOIN build_favorites f ON f.build_id = b.id
          WHERE f.clerk_user_id = ?
            AND (? = 1 OR b.visibility = 'public' OR b.clerk_user_id = ?)
-         ORDER BY f.created_at DESC
+         ORDER BY f.created_at DESC, f.rowid DESC
          LIMIT ? OFFSET ?`,
       )
       .all(clerkUserId, isAdmin ? 1 : 0, clerkUserId, limit, offset) as BuildRow[];
 
-    const builds = rows.map((row) => toBuildResponse(row));
+    const owners = await resolveOwnerUsernames(rows.map((row) => row.clerk_user_id));
+    const builds = rows.map((row) => ({
+      ...toBuildResponse(row),
+      owner_username: getOwnerDisplayName(row.clerk_user_id, owners),
+      owner_deleted: owners.get(row.clerk_user_id) === DELETED_USER_LABEL,
+    }));
 
     res.json({ builds, limit, offset });
   } catch (err) {

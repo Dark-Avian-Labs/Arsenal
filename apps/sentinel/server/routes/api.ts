@@ -5,6 +5,7 @@ import { actionsRouter } from '../actions/routes.ts';
 import { sentinelAdminLog } from '../adminLog.ts';
 import { APP_NAME } from '../config.ts';
 import { fleetRouter } from '../metrics/fleetRoute.ts';
+import { timelineRouter } from '../metrics/timeline.ts';
 
 export const apiRouter = Router();
 
@@ -16,3 +17,4 @@ apiRouter.use('/admin/logs', requireAdmin, sentinelAdminLog.router());
 apiRouter.use('/auth', createAuthMeRouter());
 apiRouter.use('/fleet', fleetRouter);
 apiRouter.use('/actions', actionsRouter);
+apiRouter.use('/timeline', timelineRouter);

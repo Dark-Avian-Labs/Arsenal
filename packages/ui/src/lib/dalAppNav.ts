@@ -76,10 +76,20 @@ export function isSentinelAdmin(publicMetadata: unknown): boolean {
   return false;
 }
 
+export function hiddenAppIds(metadata: unknown): string[] {
+  if (!metadata || typeof metadata !== 'object' || !('arsenal' in metadata)) return [];
+  const { arsenal } = metadata;
+  if (!arsenal || typeof arsenal !== 'object' || !('hiddenApps' in arsenal)) return [];
+  const ids = arsenal.hiddenApps;
+  return Array.isArray(ids) ? DAL_APPS.map((app) => app.id).filter((id) => ids.includes(id)) : [];
+}
+
 export function visibleDalAppNavApps(
   apps: DalAppNavEntry[],
   showSentinel: boolean,
+  hidden: string[] = [],
 ): DalAppNavEntry[] {
-  if (showSentinel) return apps;
-  return apps.filter((app) => normalizeAppId(app.id) !== 'sentinel');
+  return apps.filter(
+    (app) => (showSentinel || !appIdsMatch(app.id, 'sentinel')) && !hidden.includes(app.id),
+  );
 }

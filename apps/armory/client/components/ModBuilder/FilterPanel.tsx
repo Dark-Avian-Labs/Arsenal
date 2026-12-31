@@ -1,4 +1,4 @@
-import { MaterialSymbol } from '@dark-avian-labs/ui';
+import { MaterialSymbol, useHoverDelay } from '@dark-avian-labs/ui';
 import {
   memo,
   useState,
@@ -33,6 +33,9 @@ interface FilterPanelProps {
     image_path?: string;
   };
   equippedMods: Mod[];
+  onDismiss: () => void;
+  replacing?: Mod;
+  onPreview: (mod: Mod | null) => void;
   onModSelect: (mod: Mod) => void;
   onModRemove?: () => void;
   targetSlotType?: 'general' | 'aura' | 'stance' | 'exilus' | 'posture';
@@ -152,6 +155,9 @@ export function FilterPanel({
   equipmentType,
   equipment,
   equippedMods,
+  onDismiss,
+  replacing,
+  onPreview,
   onModSelect,
   onModRemove,
   targetSlotType,
@@ -159,6 +165,13 @@ export function FilterPanel({
   searchResetKey = 0,
 }: FilterPanelProps) {
   const { t } = useTranslation();
+  const dragging = useRef(false);
+  const previewMod = useCallback(
+    (mod: Mod | null) => {
+      if (!dragging.current) onPreview(mod);
+    },
+    [onPreview],
+  );
   const [search, setSearch] = useState('');
 
   useEffect(() => {
@@ -168,14 +181,20 @@ export function FilterPanel({
   const [expandMods, setExpandMods] = useState(false);
   const [showLockedOut, setShowLockedOut] = useState(false);
 
+  useEffect(() => {
+    onPreview(null);
+  }, [search, rarity, showLockedOut, expandMods, onPreview]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [cardScale, setCardScale] = useState<number>(0);
+  const [columns, setColumns] = useState(2);
 
   const measure = useCallback(() => {
     if (!scrollRef.current) return;
     const width = scrollRef.current.clientWidth;
     if (width > 0) {
-      setCardScale(width / (4 * DEFAULT_LAYOUT.cardWidth));
+      const count = Math.max(2, Math.round(width / 160));
+      setColumns(count);
+      setCardScale(width / (count * DEFAULT_LAYOUT.cardWidth));
     }
   }, []);
 
@@ -241,9 +260,7 @@ export function FilterPanel({
         (m) => (m.type || '').toUpperCase() === 'STANCE' && isPostureMod(m),
       );
     } else if (targetSlotType === 'exilus') {
-      slotFiltered = compatMods.filter(
-        (m) => isWeaponExilusMod(m) || (m.type || '').toUpperCase() === 'AURA',
-      );
+      slotFiltered = compatMods.filter((m) => isWeaponExilusMod(m));
     } else if (targetSlotType) {
       slotFiltered = compatMods.filter((m) => {
         const t = (m.type || '').toUpperCase();
@@ -260,8 +277,10 @@ export function FilterPanel({
 
     const available: Mod[] = [];
     const locked: Mod[] = [];
+    const others = equippedMods.filter((m) => m !== replacing);
     for (const mod of textFiltered) {
-      if (isModLockedOut(mod, equippedMods)) {
+      if (mod.unique_name === replacing?.unique_name) continue;
+      if (isModLockedOut(mod, others)) {
         locked.push(mod);
       } else {
         available.push(mod);
@@ -275,6 +294,7 @@ export function FilterPanel({
     equipmentType,
     equipment,
     equippedMods,
+    replacing,
     targetSlotType,
     rarity,
     deferredSearch,
@@ -296,7 +316,7 @@ export function FilterPanel({
     [onModSelect],
   );
   const rivenWeaponType = getRivenWeaponType(equipmentType, equipment?.name);
-  const canShowRivenPlaceholder = targetSlotType !== 'stance' && targetSlotType !== 'exilus';
+  const canShowRivenPlaceholder = !targetSlotType || targetSlotType === 'general';
   const rivenArt = useMemo(() => {
     const preferredName = getRivenArtNameForType(equipmentType);
     if (preferredName) {
@@ -311,7 +331,7 @@ export function FilterPanel({
 
   return (
     <div className="mod-builder-side-panel flex min-h-0 flex-col">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-foreground text-lg font-semibold">{t('builder.mods')}</h2>
         <div className="flex items-center gap-3">
           <button
@@ -361,6 +381,14 @@ export function FilterPanel({
             {t('builder.expand')}
           </button>
         </div>
+        <button
+          type="button"
+          className="picker-dismiss hidden size-10 shrink-0"
+          aria-label={t('common.cancel')}
+          onClick={onDismiss}
+        >
+          <MaterialSymbol name="close" />
+        </button>
       </div>
 
       <div className="relative mb-3">
@@ -423,14 +451,28 @@ export function FilterPanel({
         ) : null}
       </div>
 
-      <div ref={scrollRef} className="custom-scroll max-h-[calc(100vh-420px)] overflow-y-auto">
+      <div
+        ref={scrollRef}
+        onDragStartCapture={() => {
+          dragging.current = true;
+        }}
+        onDragEndCapture={() => {
+          dragging.current = false;
+          onPreview(null);
+        }}
+        className="custom-scroll max-h-[max(260px,calc(100dvh-420px))] overflow-y-auto"
+      >
         {loading && <p className="text-muted text-sm">{t('builder.loadingMods')}</p>}
         {!loading && displayMods.length === 0 && (
           <p className="text-muted text-sm">
             {allMods.length === 0 ? t('builder.noModsYet') : t('builder.noModsMatch')}
           </p>
         )}
-        <div className="grid grid-cols-4">
+        <div
+          data-hover-group
+          className="grid"
+          style={{ gridTemplateColumns: `repeat(${columns},minmax(0,1fr))` }}
+        >
           {cardScale > 0 && !loading && (displayMods.length > 0 || !!rivenWeaponType) && (
             <>
               {!search && (
@@ -509,6 +551,7 @@ export function FilterPanel({
                     expanded={expandMods}
                     scale={cardScale}
                     umbraSetEquippedCount={umbraSetEquippedCount}
+                    onPreview={previewMod}
                     onPick={handleModPick}
                   />
                 );
@@ -527,8 +570,10 @@ const ModPickerCard = memo(function ModPickerCard({
   expanded,
   scale,
   umbraSetEquippedCount,
+  onPreview,
   onPick,
 }: {
+  onPreview: (mod: Mod | null) => void;
   mod: Mod;
   locked: boolean;
   expanded: boolean;
@@ -536,8 +581,29 @@ const ModPickerCard = memo(function ModPickerCard({
   umbraSetEquippedCount: number;
   onPick: (mod: Mod, locked: boolean) => void;
 }) {
+  const [focused, setFocused] = useState(false);
+  const hover = useHoverDelay((open) => onPreview(open ? mod : null), locked);
   return (
     <div
+      role="button"
+      tabIndex={locked ? -1 : 0}
+      aria-label={mod.name}
+      aria-disabled={locked}
+      {...hover}
+      onFocus={(event) => {
+        setFocused(event.currentTarget.matches(':focus-visible'));
+        if (!locked) onPreview(mod);
+      }}
+      onBlur={() => {
+        setFocused(false);
+        onPreview(null);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onPick(mod, locked);
+        }
+      }}
       onClick={() => onPick(mod, locked)}
       className={`${locked ? 'cursor-not-allowed' : 'cursor-pointer'}`}
       style={{
@@ -555,6 +621,7 @@ const ModPickerCard = memo(function ModPickerCard({
           lockedOut={locked}
           scale={scale}
           umbraSetEquippedCount={umbraSetEquippedCount}
+          focused={focused}
           collapsed={!expanded}
         />
       </div>

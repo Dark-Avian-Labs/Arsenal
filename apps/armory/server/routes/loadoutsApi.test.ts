@@ -232,6 +232,32 @@ describe('loadouts API routes', () => {
     });
   });
 
+  it('swaps only the selected slot and rejects stale choices without changing either build', async () => {
+    const db = dbState.db!;
+    const app = createTestApp();
+    auth.signIn('user_owner');
+    const id = insertTestLoadout(db);
+    const original = insertTestBuild(db);
+    const replacement = insertTestBuild(db);
+    const sibling = insertTestLoadout(db);
+    linkLoadoutBuild(db, id, original);
+    linkLoadoutBuild(db, sibling, original);
+    const swap = (expected: string | null) =>
+      request(app).post(`/api/loadouts/${id}/builds`).send({
+        slot_type: 'warframe',
+        build_id: replacement,
+        expected_build_id: expected,
+      });
+    await swap(null).expect(409);
+    await swap(String(original)).expect(200);
+    await swap(String(original)).expect(409);
+    await request(app).delete(`/api/loadouts/${id}/builds/warframe?expected_build_id=${original}`).expect(409);
+    expect(db.prepare('SELECT build_id FROM loadout_builds ORDER BY loadout_id').all()).toEqual([
+      { build_id: replacement },
+      { build_id: original },
+    ]);
+  });
+
   it('refuses to link a private build onto a public or unlisted loadout', async () => {
     const db = dbState.db!;
     const publicId = insertTestLoadout(db, { visibility: 'public' });

@@ -128,6 +128,27 @@ describe('signed-in account content', () => {
     const stillMine = await request(app).get('/api/accounts');
     expect(stillMine.body.accounts.map((row: { account_name: string }) => row.account_name)).toEqual(['Main']);
   });
+  it('scopes workshop plans to the active account and leaves the gear unchanged', async () => {
+    const { app } = harness;
+    auth.signIn('user_a');
+    await request(app).post('/api/accounts').send({ account_name: 'Main' });
+    const gear = (await request(app).post('/api/gear').send(weapon())).body.gear;
+    const url = '/api/gear/' + gear.id + '/shortlist';
+    const plan = { tool: 'evolution_gem', set: 'warlord', stat: null, replacement: null, rolls: {} };
+    await request(app).put(url).send({ plan }).expect(200);
+    await request(app)
+      .put(url)
+      .send({ plan: { ...plan, tool: 'bogus' } })
+      .expect(400);
+    auth.signIn('user_b');
+    await request(app).post('/api/accounts').send({ account_name: 'Other' });
+    await request(app).put(url).send({ plan: null }).expect(404);
+    auth.signIn('user_a');
+    const before = (await request(app).get('/api/gear')).body.gear[0];
+    expect(JSON.parse(before.workshop_plan)).toEqual(plan);
+    await request(app).put(url).send({ plan: null }).expect(200);
+    expect((await request(app).get('/api/gear')).body.gear[0]).toEqual(gear);
+  });
   it('rejects an empty account name', async () => {
     auth.signIn('user_a');
     const res = await request(harness.app).post('/api/accounts').send({ account_name: '  ' });

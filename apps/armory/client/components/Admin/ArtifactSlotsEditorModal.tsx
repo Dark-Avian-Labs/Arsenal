@@ -243,7 +243,18 @@ export function ArtifactSlotsEditorModal({
             onClick={() => void handleSave()}
             disabled={saving || loading}
           >
-            {saving ? t('common.saving') : t('admin.slots.save')}
+            <span className="grid">
+              <span
+                className={saving ? 'invisible col-start-1 row-start-1' : 'col-start-1 row-start-1'}
+              >
+                {t('admin.slots.save')}
+              </span>
+              <span
+                className={saving ? 'col-start-1 row-start-1' : 'invisible col-start-1 row-start-1'}
+              >
+                {t('common.saving')}
+              </span>
+            </span>
           </button>
         </div>
       </div>

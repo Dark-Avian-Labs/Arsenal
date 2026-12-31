@@ -220,7 +220,11 @@ export function CardPreview({
               >
                 <img
                   src={modArt}
-                  alt="art"
+                  key={modArt}
+                  alt=""
+                  onError={(event) => {
+                    event.currentTarget.hidden = true;
+                  }}
                   className="mod-card-holo-art-layer absolute inset-0 object-cover"
                   style={holoArtLayerStyle}
                   draggable={false}
@@ -258,7 +262,11 @@ export function CardPreview({
             ) : (
               <img
                 src={modArt}
-                alt="art"
+                key={modArt}
+                alt=""
+                onError={(event) => {
+                  event.currentTarget.hidden = true;
+                }}
                 className="object-cover"
                 style={{
                   width: L.artWidth * s,

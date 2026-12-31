@@ -1,222 +1,539 @@
+import { MaterialSymbol, SelectDropdown } from '@dark-avian-labs/ui';
 import {
-  formatMainStatText,
+  GEAR_SLOTS,
   GEAR_STAT_LABELS,
   SLOT_LABELS,
+  SUBSTAT_RANGE,
+  PERCENT_STATS,
+  formatStatValue,
+  gaugeRatio,
+  gaugeColor,
   type GearStatKey,
 } from '@shared/catalog';
-import { type GearRating, RANK_SCORE } from '@shared/gearRating';
+import { GEAR_RANKS, rateGear, RANK_SCORE } from '@shared/gearRating';
 import {
-  BULLION_ICON,
   REROLL_TOOLS,
-  rerollActionLabel,
+  fitForTool,
   suggestReroll,
+  type RerollToolId,
   type RerollSuggestion,
 } from '@shared/gearReroll';
-import { SET_BY_KEY } from '@shared/sets';
-import { useMemo } from 'react';
+import { SET_BY_KEY, setsSortedByTier, ALL_SETS } from '@shared/sets';
+import {
+  availableTools,
+  destinations,
+  lines,
+  hammerExample,
+  initialPlan,
+  nextRankTarget,
+  replacements,
+  simulate,
+  type Plan,
+} from '@shared/workshop';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { GearMainStat, GearTile, StatGauge, type GearView } from './GearTile';
+import { GearTile, GearMainStat, type GearView } from './GearTile';
+import { Inventory } from './Inventory';
+
+type Save = (id: number, plan: Plan | null) => Promise<void>;
+type Choice = RerollToolId | 'saved';
+const order: Choice[] = [
+  'saved',
+  'advanced_refining_crystal',
+  'advanced_recasting_hammer',
+  'transmutation_gem',
+  'refining_crystal',
+  'recasting_hammer',
+  'evolution_gem',
+  'kukulkans_spirit',
+  'primitive_spirit',
+  'enchantress_spirit',
+];
+function material(id: RerollToolId) {
+  return REROLL_TOOLS.find((tool) => tool.id === id)!;
+}
+function Icon({ id }: { id: Choice }) {
+  if (id === 'saved') return <MaterialSymbol name="favorite" filled />;
+  return <img src={material(id).icon} alt="" />;
+}
 
 export function RerollTab({
   gear,
+  focus,
   onOpenGear,
+  onSave,
 }: {
   gear: GearView[];
+  focus?: { id: number; tool: RerollToolId };
   onOpenGear: (piece: GearView) => void;
+  onSave: Save;
 }) {
   const { t } = useTranslation();
-  // The shared label stays English for the server and tests; only the "Reroll …" phrases are
-  // translated here. Set and stat names are game terms and stay English.
-  const actionLabel = (suggestion: RerollSuggestion): string => {
-    const english = rerollActionLabel(suggestion);
-    if (suggestion.fromSet && suggestion.toSet) return english;
-    if (suggestion.tool === 'transmutation_gem' && suggestion.fromStat && suggestion.toStat) {
-      return english;
-    }
-    if (
-      (suggestion.tool === 'refining_crystal' || suggestion.tool === 'advanced_refining_crystal') &&
-      suggestion.fromStat
-    ) {
-      return t('reroll.rerollStat', { stat: GEAR_STAT_LABELS[suggestion.fromStat] });
-    }
-    return t('reroll.rerollAll');
-  };
-  const grouped = useMemo(() => {
-    const rows = gear.flatMap((piece) =>
-      suggestReroll(piece).map((suggestion) => ({ piece, suggestion })),
-    );
-    return REROLL_TOOLS.map((tool) => ({
-      tool,
-      rows: rows
-        .filter((row) => row.suggestion.tool === tool.id)
-        .sort((left, right) => {
-          const leftKeep = left.suggestion.projected.ruleName ? 1 : 0;
-          const rightKeep = right.suggestion.projected.ruleName ? 1 : 0;
-          if (rightKeep !== leftKeep) return rightKeep - leftKeep;
-          const projected =
-            RANK_SCORE[right.suggestion.projected.rank] -
-            RANK_SCORE[left.suggestion.projected.rank];
-          if (projected !== 0) return projected;
-          return (
-            RANK_SCORE[left.suggestion.current.rank] - RANK_SCORE[right.suggestion.current.rank]
-          );
-        }),
-    }));
-  }, [gear]);
-
-  const total = grouped.reduce((sum, group) => sum + group.rows.length, 0);
-
-  if (gear.length === 0) {
-    return <p className="text-muted text-sm">{t('reroll.addGearFirst')}</p>;
+  const pieces = useMemo(
+    () =>
+      gear.map((piece) => ({
+        ...piece,
+        tools: availableTools(piece),
+        suggestions: suggestReroll(piece),
+        current: rateGear(piece),
+        saved: piece.workshop_plan ? (JSON.parse(piece.workshop_plan) as Plan) : null,
+      })),
+    [gear],
+  );
+  const [choice, choose] = useState<Choice>(
+    focus && !pieces.find((p) => p.id === focus.id)?.tools.includes(focus.tool)
+      ? 'saved'
+      : (focus?.tool ?? (pieces.some((p) => p.saved) ? 'saved' : 'advanced_refining_crystal')),
+  );
+  const [direct, setDirect] = useState(focus?.id);
+  const [all, setAll] = useState(!!focus);
+  const [slot, setSlot] = useState('');
+  const [set, filterSet] = useState('');
+  const [rank, setRank] = useState('');
+  function reset() {
+    setSlot('');
+    filterSet('');
+    setRank('');
+    setAll(false);
+    setDirect(undefined);
   }
-
-  if (total === 0) {
-    return <p className="text-muted text-sm">{t('reroll.nothing')}</p>;
-  }
-
+  const candidates = pieces
+    .flatMap((piece) => {
+      const tool = choice === 'saved' ? piece.saved?.tool : choice;
+      if (!tool || (!piece.tools.includes(tool) && choice !== 'saved')) return [];
+      const suggestion = piece.suggestions.find((s) => s.tool === tool);
+      const projected =
+        choice === 'saved' && piece.saved
+          ? rateGear(simulate(piece, piece.saved))
+          : tool.endsWith('hammer') && suggestion
+            ? rateGear(
+                simulate(piece, {
+                  ...initialPlan(piece, tool),
+                  rolls: hammerExample(piece, piece.current.ruleName),
+                }),
+              )
+            : suggestion?.projected;
+      const fit = suggestion ? fitForTool(piece, suggestion) : null;
+      const ideal = tool === 'evolution_gem' || !!fit?.ideal;
+      return [
+        {
+          ...piece,
+          tool,
+          suggestion,
+          projected,
+          ideal,
+          score: fit?.score ?? RANK_SCORE[piece.current.rank],
+        },
+      ];
+    })
+    .sort((a, b) => Number(b.ideal) - Number(a.ideal) || b.score - a.score);
+  const rows = candidates.filter(
+    (p) =>
+      (all || p.ideal || choice === 'saved') &&
+      (!slot || slot === p.slot) &&
+      (!rank || rank === p.current.rank) &&
+      (!set || p.set_key === set),
+  );
+  const label = (id: Choice) => (id === 'saved' ? t('workshop.saved') : material(id).label);
+  const count = (id: Choice) =>
+    pieces.filter((p) => (id === 'saved' ? p.saved : p.tools.includes(id))).length;
+  const toolbar = (
+    <>
+      <div className="workshop-tools">
+        {order.map((id) => (
+          <button
+            key={id}
+            title={label(id)}
+            aria-label={label(id)}
+            aria-pressed={choice === id}
+            onClick={() => {
+              reset();
+              choose(id);
+            }}
+          >
+            <Icon id={id} />
+            <span>{count(id)}</span>
+          </button>
+        ))}
+      </div>
+      <div className="workshop-caption">
+        <div>
+          <h2 className="font-semibold">{label(choice)}</h2>
+          <p className="text-muted text-xs">
+            {choice === 'saved'
+              ? t('workshop.savedHelp')
+              : t('reroll.hints.' + choice, { defaultValue: material(choice).hint })}
+          </p>
+        </div>
+        {choice !== 'saved' && choice !== 'evolution_gem' && (
+          <label className="shrink-0 text-sm">
+            <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />{' '}
+            {t('workshop.all')}
+          </label>
+        )}
+      </div>
+      {choice !== 'saved' && (choice.endsWith('hammer') || choice.endsWith('crystal')) && (
+        <p className="text-muted mt-1 text-xs">
+          {t(choice.endsWith('hammer') ? 'workshop.hammer' : 'workshop.scenario')}
+        </p>
+      )}
+      {candidates.length > 0 &&
+        !rows.length &&
+        !all &&
+        choice !== 'saved' &&
+        !candidates.some((p) => p.ideal) && <p className="mt-2 text-sm">{t('workshop.noFit')}</p>}
+    </>
+  );
   return (
-    <div className="reroll-page">
-      {grouped.map(({ tool, rows }) => {
-        if (rows.length === 0) return null;
-        return (
-          <section key={tool.id} className="reroll-section">
-            <header className="reroll-tool">
-              <img src={tool.icon} alt="" width={48} height={48} />
-              <div>
-                <h2>{tool.label}</h2>
-                <p>{t(`reroll.hints.${tool.id}`, { defaultValue: tool.hint })}</p>
-              </div>
-            </header>
-            <div className="table-container">
-              <div className="table-scroll">
-                <table className="gear-table reroll-table">
-                  <colgroup>
-                    <col className="col-icon" />
-                    <col className="col-type" />
-                    <col className="col-set" />
-                    <col className="col-main" />
-                    <col className="col-stats" />
-                    <col className="col-rating" />
-                    <col className="col-rating" />
-                    <col className="col-action" />
-                  </colgroup>
-                  <thead>
-                    <tr>
-                      <th className="col-icon" />
-                      <th className="col-type">{t('filters.type')}</th>
-                      <th className="col-set">{t('filters.set')}</th>
-                      <th className="col-main">{t('filters.main')}</th>
-                      <th className="stats-col">{t('reroll.stats')}</th>
-                      <th className="col-rating">{t('reroll.now')}</th>
-                      <th className="col-rating">{t('reroll.after')}</th>
-                      <th className="col-action">{t('reroll.action')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map(({ piece, suggestion }) => {
-                      const setName = SET_BY_KEY[piece.set_key]?.name ?? piece.set_key;
-                      const mainLabel = formatMainStatText(
-                        piece.main_stat,
-                        piece.main_value,
-                        piece.main_bonus,
-                      );
-                      const dropsKeep =
-                        suggestion.current.ruleName != null &&
-                        suggestion.projected.ruleName == null;
-                      const subs = [
-                        { slot: 1 as const, stat: piece.sub1_stat, value: piece.sub1_value },
-                        { slot: 2 as const, stat: piece.sub2_stat, value: piece.sub2_value },
-                        { slot: 3 as const, stat: piece.sub3_stat, value: piece.sub3_value },
-                        { slot: 4 as const, stat: piece.sub4_stat, value: piece.sub4_value },
-                      ].filter(
-                        (
-                          entry,
-                        ): entry is { slot: 1 | 2 | 3 | 4; stat: GearStatKey; value: number } =>
-                          entry.stat != null && entry.value != null,
-                      );
-                      return (
-                        <tr
-                          key={`${piece.id}-${suggestion.tool}`}
-                          className={`cursor-pointer${dropsKeep ? ' reroll-row--warn' : ''}`}
-                          onClick={() => onOpenGear(piece)}
-                        >
-                          <td className="col-icon">
-                            <GearTile gear={piece} size={40} />
-                          </td>
-                          <td className="col-type">{SLOT_LABELS[piece.slot]}</td>
-                          <td className="col-set" title={setName}>
-                            {setName}
-                          </td>
-                          <td className="col-main" title={mainLabel}>
-                            <GearMainStat
-                              stat={piece.main_stat}
-                              value={piece.main_value}
-                              bonus={piece.main_bonus}
-                            />
-                          </td>
-                          <td className="stats-col">
-                            <div className="flex flex-col gap-1">
-                              {subs.map((entry) => (
-                                <div
-                                  key={`${piece.id}-${entry.slot}`}
-                                  className={
-                                    suggestion.subSlot === entry.slot ? 'reroll-target' : undefined
-                                  }
-                                >
-                                  <StatGauge stat={entry.stat} value={entry.value} />
-                                </div>
-                              ))}
-                            </div>
-                          </td>
-                          <td className="col-rating">
-                            <RatingCell rating={suggestion.current} />
-                          </td>
-                          <td className="col-rating">
-                            <RatingCell rating={suggestion.projected} />
-                          </td>
-                          <td className="col-action">
-                            <div className="reroll-action">
-                              <span>{actionLabel(suggestion)}</span>
-                              {suggestion.needsBullion ? (
-                                <img
-                                  src={BULLION_ICON}
-                                  alt="Eternal Bullion"
-                                  title={t('reroll.needsBullion')}
-                                  width={28}
-                                  height={28}
-                                />
-                              ) : null}
-                            </div>
-                            {dropsKeep ? (
-                              <div className="reroll-warn">
-                                {t('reroll.drops', { rule: suggestion.current.ruleName })}
-                              </div>
-                            ) : null}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </section>
-        );
-      })}
+    <div className="workshop">
+      <Inventory
+        key={choice}
+        kind="reroll"
+        initialId={direct}
+        toolbar={toolbar}
+        items={rows}
+        total={candidates.length}
+        empty={choice === 'saved' ? t('workshop.saveHelp') : t('workshop.none')}
+        reset={reset}
+        onEdit={onOpenGear}
+        filters={
+          <>
+            <SelectDropdown
+              buttonAriaLabel={t('filters.type')}
+              value={slot}
+              onChange={setSlot}
+              options={[
+                { value: '', label: t('workshop.slots') },
+                ...GEAR_SLOTS.map((value) => ({ value, label: SLOT_LABELS[value] })),
+              ]}
+            />
+            <SelectDropdown
+              buttonAriaLabel={t('filters.set')}
+              value={set}
+              onChange={filterSet}
+              options={[
+                { value: '', label: t('filters.allSets') },
+                ...setsSortedByTier(ALL_SETS)
+                  .filter((s) => candidates.some((p) => p.set_key === s.key))
+                  .map((s) => ({ value: s.key, label: s.name })),
+              ]}
+            />
+            <SelectDropdown
+              buttonAriaLabel={t('filters.rating')}
+              value={rank}
+              onChange={setRank}
+              options={[
+                { value: '', label: t('inventory.rank') },
+                ...GEAR_RANKS.map((value) => ({ value, label: value })),
+              ]}
+            />
+          </>
+        }
+        renderTile={(piece) => (
+          <>
+            <span className="gear-stamp__face">
+              <GearTile gear={piece} size={88} hover={false} />
+              {piece.saved && (
+                <span className="gear-stamp__rank text-accent">
+                  <MaterialSymbol name="favorite" filled />
+                </span>
+              )}
+            </span>
+            <strong className="gear-stamp__set">{SET_BY_KEY[piece.set_key]?.name}</strong>
+            <span className="text-muted text-xs">
+              <GearMainStat
+                stat={piece.main_stat}
+                value={piece.main_value}
+                bonus={piece.main_bonus}
+              />
+            </span>
+            <span className="workshop-rank">
+              <b data-rank={piece.current.rank} className="gear-rating__rank">
+                {piece.current.rank}
+              </b>
+              {piece.projected && piece.projected.rank !== piece.current.rank && (
+                <>
+                  {' '}
+                  →{' '}
+                  <b className="gear-rating__rank" data-rank={piece.projected.rank}>
+                    {piece.projected.rank}
+                  </b>
+                </>
+              )}
+              {choice === 'saved' && <Icon id={piece.tool} />}
+            </span>
+          </>
+        )}
+        renderDetails={(piece) => (
+          <Simulator
+            piece={piece}
+            gear={gear}
+            tool={piece.tool}
+            saved={piece.saved}
+            suggestion={piece.suggestion}
+            onSave={onSave}
+          />
+        )}
+      />
     </div>
   );
 }
 
-function RatingCell({ rating }: { rating: GearRating }) {
+function Simulator({
+  piece,
+  gear,
+  tool,
+  saved,
+  suggestion,
+  onSave,
+}: {
+  piece: GearView;
+  gear: GearView[];
+  tool: RerollToolId;
+  saved: Plan | null;
+  suggestion?: RerollSuggestion;
+  onSave: Save;
+}) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const options = destinations(piece, tool);
+  const original = lines(piece);
+  const supported = availableTools(piece).includes(tool);
+  const initial = initialPlan(piece, tool, suggestion);
+  const matches = saved?.tool === tool;
+  const valid =
+    matches &&
+    supported &&
+    Object.keys(saved.rolls).every((stat) => original.some((l) => l.stat === stat)) &&
+    (!saved.stat || original.some((l) => l.stat === saved.stat)) &&
+    (!saved.replacement || replacements(piece, saved.stat).includes(saved.replacement)) &&
+    (!saved.set || options.some((s) => s.key === saved.set));
+  const [plan, change] = useState<Plan>(valid ? saved : initial);
+  const simulated = simulate(piece, plan);
+  const current = rateGear(piece),
+    after = rateGear(simulated);
+  const rolls = lines(simulated);
+  const fit = suggestion && fitForTool(piece, suggestion);
+  const gem = tool === 'transmutation_gem';
+  const crystal = tool.endsWith('crystal');
+  const hammer = tool.endsWith('hammer');
+  const target = useMemo(
+    () => (crystal && plan.stat ? nextRankTarget(piece, plan.stat) : null),
+    [piece, crystal, plan.stat],
+  );
+  const changed = JSON.stringify(plan) !== JSON.stringify(saved);
+  const example = plan.set
+    ? gear
+        .filter(
+          (g) =>
+            g.slot === piece.slot &&
+            g.main_stat === piece.main_stat &&
+            SET_BY_KEY[g.set_key]?.tier === SET_BY_KEY[plan.set!]?.tier,
+        )
+        .reduce((max, g) => Math.max(max, g.main_value), 0)
+    : 0;
+  async function save(value: Plan | null) {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await onSave(piece.id, value);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
-    <div className="gear-rating">
-      <span className="gear-rating__rank" data-rank={rating.rank}>
-        {rating.rank}
-      </span>
-      <span className="gear-rating__fit" title={rating.ruleName ?? undefined}>
-        {rating.ruleName ?? '-'}
-      </span>
-    </div>
+    <>
+      <div className="inventory-art">
+        <GearTile gear={piece} size={92} hover={false} showEquipped={false} />
+      </div>
+      <div className="text-center">
+        <h2 id="inspector-name">
+          {SET_BY_KEY[piece.set_key]?.name} · {SLOT_LABELS[piece.slot]}
+        </h2>
+        <GearMainStat stat={piece.main_stat} value={piece.main_value} bonus={piece.main_bonus} />
+      </div>
+      <div className="workshop-action">
+        <Icon id={tool} />
+        <strong>{material(tool).label}</strong>
+      </div>
+      {!supported || (matches && !valid) ? (
+        <p className="text-warning text-sm">{t('workshop.stale')}</p>
+      ) : null}
+      {supported && (
+        <>
+          {saved && !matches && (
+            <p className="text-accent text-xs">
+              {t('workshop.savedFor', { name: material(saved.tool).label })}
+            </p>
+          )}
+          {!fit && !plan.set && <p className="text-muted text-sm">{t('workshop.manual')}</p>}
+          {fit && !plan.set && (
+            <p className="text-muted text-sm">
+              {t('workshop.fit', { wanted: fit.wanted, high: fit.high })}{' '}
+              {fit.ideal && t('workshop.match')}
+            </p>
+          )}
+          {tool.endsWith('_spirit') && piece.prefix !== 'none' && (
+            <p className="text-warning text-sm">{t('reroll.needsBullion')}</p>
+          )}
+          {options.length > 0 && (
+            <>
+              <SelectDropdown
+                buttonAriaLabel={t('workshop.destination')}
+                value={plan.set ?? ''}
+                onChange={(set) => change({ ...plan, set })}
+                options={options.map((s) => ({
+                  value: s.key,
+                  label: 'T' + s.tier + ' · ' + s.name,
+                }))}
+              />
+              {!example && <p className="text-muted text-sm">{t('workshop.noExample')}</p>}
+              {!!example && (
+                <p className="text-sm">
+                  {t('workshop.example', { value: formatStatValue(piece.main_stat, example) })}
+                </p>
+              )}
+            </>
+          )}
+          {(gem || crystal) && (
+            <SelectDropdown
+              buttonAriaLabel={t('workshop.line')}
+              value={plan.stat ?? ''}
+              onChange={(v) => {
+                const stat = v as GearStatKey;
+                change({
+                  ...plan,
+                  stat,
+                  replacement: gem ? (replacements(piece, stat)[0] ?? null) : null,
+                  rolls: {},
+                });
+              }}
+              options={original.map((l) => ({ value: l.stat, label: GEAR_STAT_LABELS[l.stat] }))}
+            />
+          )}
+          {gem && (
+            <SelectDropdown
+              buttonAriaLabel={t('workshop.replace')}
+              value={plan.replacement ?? ''}
+              onChange={(v) => change({ ...plan, replacement: v as GearStatKey })}
+              options={replacements(piece, plan.stat).map((value) => ({
+                value,
+                label: '→ ' + GEAR_STAT_LABELS[value],
+              }))}
+            />
+          )}
+          {hammer && suggestion && (
+            <button
+              className="text-accent text-sm hover:underline"
+              onClick={() => change({ ...plan, rolls: hammerExample(piece, current.ruleName) })}
+            >
+              {t('workshop.try', { value: '2 × 75%' })}
+            </button>
+          )}
+          <div className="inventory-rolls">
+            {original.map((l, i) => {
+              const next = rolls[i];
+              const adjustable = hammer || (crystal && plan.stat === l.stat);
+              const diff = next.value !== l.value || next.stat !== l.stat;
+              const ratio = gaugeRatio(next.stat, next.value);
+              return (
+                <div key={l.slot}>
+                  <div className="flex items-center justify-between gap-1 text-xs">
+                    <span>
+                      {GEAR_STAT_LABELS[l.stat]}
+                      {next.stat !== l.stat ? ' → ' + GEAR_STAT_LABELS[next.stat] : ''}
+                    </span>
+                    <span>
+                      {formatStatValue(l.stat, l.value)}
+                      {diff && (
+                        <b className="text-accent"> → {formatStatValue(next.stat, next.value)}</b>
+                      )}
+                    </span>
+                  </div>
+                  {adjustable ? (
+                    <input
+                      type="range"
+                      className="w-full"
+                      aria-label={GEAR_STAT_LABELS[l.stat]}
+                      min={SUBSTAT_RANGE[l.stat].min}
+                      max={SUBSTAT_RANGE[l.stat].max}
+                      step={PERCENT_STATS.has(l.stat) ? 0.1 : 1}
+                      value={next.value}
+                      onChange={(e) =>
+                        change({
+                          ...plan,
+                          rolls: { ...plan.rolls, [l.stat]: Number(e.target.value) },
+                        })
+                      }
+                    />
+                  ) : (
+                    <div className="stat-gauge__track">
+                      <div
+                        className="stat-gauge__fill"
+                        style={{ width: ratio * 100 + '%', background: gaugeColor(ratio) }}
+                      />
+                    </div>
+                  )}
+                  {crystal && adjustable && (
+                    <p className="text-muted text-xs">
+                      {target ? (
+                        <button
+                          className="text-accent hover:underline"
+                          onClick={() => change({ ...plan, rolls: { [l.stat]: target } })}
+                        >
+                          {t('workshop.target', { value: formatStatValue(l.stat, target) })}
+                        </button>
+                      ) : (
+                        t('workshop.noTarget')
+                      )}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex items-center justify-between">
+            <strong>
+              {current.rank} →{' '}
+              <span className="gear-rating__rank" data-rank={after.rank}>
+                {after.rank}
+              </span>
+            </strong>
+            <button className="text-accent text-xs" onClick={() => change(initial)}>
+              {t('workshop.reset')}
+            </button>
+          </div>
+          <p className="text-muted text-xs">
+            {current.ruleName ?? t('filters.noRule')}
+            {current.ruleName !== after.ruleName && <> → {after.ruleName ?? t('filters.noRule')}</>}
+          </p>
+          {current.ruleName && !after.ruleName && (
+            <p className="text-warning text-sm">{t('reroll.drops', { rule: current.ruleName })}</p>
+          )}
+          <p className="text-muted text-xs">{t('workshop.preview')}</p>
+        </>
+      )}
+      <div className="flex gap-2">
+        {supported && (!matches || changed || !valid) && (
+          <button disabled={busy} className="btn btn-accent flex-1" onClick={() => void save(plan)}>
+            {t(saved ? 'workshop.update' : 'workshop.save')}
+          </button>
+        )}
+        {saved && (
+          <button
+            className="btn btn-secondary flex-1"
+            disabled={busy}
+            onClick={() => void save(null)}
+          >
+            {t('workshop.remove')}
+          </button>
+        )}
+      </div>
+      {failed && <p role="alert">{t('workshop.failed')}</p>}
+    </>
   );
 }

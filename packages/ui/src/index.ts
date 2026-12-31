@@ -60,6 +60,7 @@ export { MaterialSymbol, isIconName, type IconName } from './icons';
 export { Menu } from './components/Menu';
 export { Modal } from './components/Modal';
 export { SelectDropdown, type SelectDropdownOption } from './components/SelectDropdown';
+export { MenuToggle } from './components/MenuToggle';
 export { Toast } from './components/Toast';
 export { UiStyleSelector } from './components/UiStyleSelector';
 export { useRovingMenu } from './components/useRovingMenu';
@@ -90,3 +91,5 @@ export {
   type ThemeMode,
   type UiStyle,
 } from './theme/ThemeContext';
+
+export { useHoverDelay } from './components/useHoverDelay';

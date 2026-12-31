@@ -1,4 +1,6 @@
 import { apiFetch, i18n } from '@dark-avian-labs/ui';
+import type { RerollToolId } from '@shared/gearReroll';
+import type { Plan } from '@shared/workshop';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -20,6 +22,18 @@ type Tab = 'gear' | 'artifacts' | 'reroll' | 'equipment' | 'outfit';
 export function OutfitterPage() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>('gear');
+  const [focus, setFocus] = useState<{ id: number; tool: RerollToolId } | undefined>();
+  const [activeHero, setActiveHero] = useState<string>();
+  useEffect(() => {
+    const button = document.getElementById('outfitter-tab-' + tab);
+    if (button?.parentElement)
+      button.parentElement.scrollLeft = button.offsetLeft - button.parentElement.offsetLeft - 8;
+  }, [tab]);
+  function openHero(slug: string, destination: 'equipment' | 'outfit') {
+    setActiveHero(slug);
+    setTab(destination);
+    window.scrollTo(0, 0);
+  }
   const [accounts, setAccounts] = useState<GameAccount[]>([]);
   const [currentAccountId, setCurrentAccountId] = useState<number | null>(null);
   const [heroes, setHeroes] = useState<HeroRow[]>([]);
@@ -121,16 +135,25 @@ export function OutfitterPage() {
     await reload();
   }
 
-  async function deleteGear(): Promise<void> {
-    if (!editingGear) return;
-    const response = await apiFetch(`/api/gear/${editingGear.id}`, { method: 'DELETE' });
-    if (!response.ok) {
-      setFormError(t('page.errors.deleteGear'));
-      return;
-    }
-    setGearFormOpen(false);
-    setEditingGear(null);
+  async function deleteItem(kind: 'gear' | 'artifacts', id: number): Promise<void> {
+    const response = await apiFetch('/api/' + kind + '/' + id, { method: 'DELETE' });
+    if (!response.ok)
+      throw new Error(t(kind === 'gear' ? 'page.errors.deleteGear' : 'page.errors.deleteArtifact'));
     await reload();
+  }
+  async function deleteEditing(kind: 'gear' | 'artifacts', id: number) {
+    try {
+      await deleteItem(kind, id);
+      if (kind === 'gear') {
+        setGearFormOpen(false);
+        setEditingGear(null);
+      } else {
+        setArtifactFormOpen(false);
+        setEditingArtifact(null);
+      }
+    } catch {
+      setFormError(t(kind === 'gear' ? 'page.errors.deleteGear' : 'page.errors.deleteArtifact'));
+    }
   }
 
   async function saveArtifact(draft: ArtifactDraft): Promise<void> {
@@ -157,39 +180,42 @@ export function OutfitterPage() {
     await reload();
   }
 
-  async function deleteArtifact(): Promise<void> {
-    if (!editingArtifact) return;
-    const response = await apiFetch(`/api/artifacts/${editingArtifact.id}`, { method: 'DELETE' });
-    if (!response.ok) {
-      setFormError(t('page.errors.deleteArtifact'));
-      return;
-    }
-    setArtifactFormOpen(false);
-    setEditingArtifact(null);
-    await reload();
+  async function savePlan(id: number, plan: Plan | null) {
+    const response = await apiFetch('/api/gear/' + id + '/shortlist', {
+      method: 'PUT',
+      body: JSON.stringify({ plan }),
+    });
+    if (!response.ok) throw new Error(t('workshop.failed'));
+    setGear((previous) =>
+      previous.map((g) =>
+        g.id === id ? { ...g, workshop_plan: plan ? JSON.stringify(plan) : null } : g,
+      ),
+    );
   }
-
   const shownTab = loading ? null : tab;
 
   return (
     <div>
-      <div className="tabs items-center">
-        <div className="flex min-w-0 flex-wrap gap-1" role="tablist" aria-label={t('tabs.label')}>
+      <div className="outfitter-nav">
+        <div className="outfitter-switch" role="tablist" aria-label={t('tabs.label')}>
           {(['gear', 'artifacts', 'reroll', 'equipment', 'outfit'] as const).map((item) => (
             <button
               key={item}
               id={`outfitter-tab-${item}`}
               type="button"
               role="tab"
-              className={`tab ${tab === item ? 'active' : ''}`}
               aria-selected={tab === item}
-              onClick={() => setTab(item)}
+              onClick={() => {
+                setFocus(undefined);
+                setActiveHero(undefined);
+                setTab(item);
+              }}
             >
               {t(`tabs.${item}`)}
             </button>
           ))}
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="outfitter-actions flex items-center gap-2">
           <button
             type="button"
             className="header-link"
@@ -198,7 +224,14 @@ export function OutfitterPage() {
           >
             {t('page.import')}
           </button>
-          <AccountBar accounts={accounts} currentId={currentAccountId} onChange={reload} />
+          <AccountBar
+            accounts={accounts}
+            currentId={currentAccountId}
+            onChange={async () => {
+              setActiveHero(undefined);
+              await reload();
+            }}
+          />
         </div>
       </div>
 
@@ -208,21 +241,60 @@ export function OutfitterPage() {
         <p className="text-muted text-sm">{t('page.noAccounts')}</p>
       ) : null}
 
-      {shownTab === 'gear' ? (
-        <GearTab gear={gear} onAdd={() => openGear(null)} onEdit={openGear} />
+      {shownTab === 'gear' && currentAccountId != null ? (
+        <GearTab
+          key={currentAccountId}
+          onDelete={(id) => deleteItem('gear', id)}
+          gear={gear}
+          onWorkshop={(id, tool) => {
+            setFocus({ id, tool });
+            setTab('reroll');
+            window.scrollTo(0, 0);
+          }}
+          onAdd={() => openGear(null)}
+          onEdit={openGear}
+        />
       ) : null}
-      {shownTab === 'artifacts' ? (
+      {shownTab === 'artifacts' && currentAccountId != null ? (
         <ArtifactsTab
+          key={currentAccountId}
+          onDelete={(id) => deleteItem('artifacts', id)}
           artifacts={artifacts}
           onAdd={() => openArtifact(null)}
           onEdit={openArtifact}
         />
       ) : null}
-      {shownTab === 'reroll' ? <RerollTab gear={gear} onOpenGear={openGear} /> : null}
-      {shownTab === 'equipment' ? (
-        <EquipmentTab heroes={heroes} gear={gear} artifacts={artifacts} onSaved={reload} />
+      {shownTab === 'reroll' ? (
+        <RerollTab
+          key={currentAccountId}
+          gear={gear}
+          focus={focus}
+          onOpenGear={openGear}
+          onSave={savePlan}
+        />
       ) : null}
-      {shownTab === 'outfit' ? <OutfitTab heroes={heroes} gear={gear} onSaved={reload} /> : null}
+      {shownTab === 'equipment' ? (
+        <EquipmentTab
+          key={currentAccountId}
+          initialHero={activeHero}
+          onOptimize={(slug) => openHero(slug, 'outfit')}
+          heroes={heroes}
+          gear={gear}
+          artifacts={artifacts}
+          onSaved={reload}
+        />
+      ) : null}
+      {shownTab === 'outfit' ? (
+        <OutfitTab
+          key={currentAccountId}
+          initialHero={activeHero}
+          onEquipment={(slug) => openHero(slug, 'equipment')}
+          artifacts={artifacts}
+          heroes={heroes}
+          gear={gear}
+          onSaved={reload}
+        />
+      ) : null}
 
       <ImportModal open={importOpen} onClose={() => setImportOpen(false)} onImported={reload} />
       <GearFormModal
@@ -233,7 +305,7 @@ export function OutfitterPage() {
         error={formError}
         onClose={() => setGearFormOpen(false)}
         onSave={saveGear}
-        onDelete={editingGear ? deleteGear : undefined}
+        onDelete={editingGear ? () => deleteEditing('gear', editingGear.id) : undefined}
       />
 
       <ArtifactFormModal
@@ -244,7 +316,9 @@ export function OutfitterPage() {
         error={formError}
         onClose={() => setArtifactFormOpen(false)}
         onSave={saveArtifact}
-        onDelete={editingArtifact ? deleteArtifact : undefined}
+        onDelete={
+          editingArtifact ? () => deleteEditing('artifacts', editingArtifact.id) : undefined
+        }
       />
     </div>
   );

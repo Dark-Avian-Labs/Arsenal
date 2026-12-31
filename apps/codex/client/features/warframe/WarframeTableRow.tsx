@@ -16,7 +16,6 @@ import {
   advancedToggleClass,
   advancedToggleGlyph,
   advancedVariantsVisible,
-  helminthCellGlyph,
   isHelminthNonSubsumableRow,
   isRowCompleted,
   statusClass,
@@ -81,7 +80,6 @@ interface WarframeTableRowProps {
   ) => void;
   onHoldStop: (commitFinal?: boolean) => void;
   updateAdvancedProgressLocal: (rowId: number, patch: AdvancedLocalPatch) => void;
-  checklist?: boolean;
 }
 
 export const WarframeTableRow = memo(function WarframeTableRow({
@@ -100,7 +98,6 @@ export const WarframeTableRow = memo(function WarframeTableRow({
   onHoldStart,
   onHoldStop,
   updateAdvancedProgressLocal,
-  checklist = false,
 }: WarframeTableRowProps) {
   const { t } = useTranslation();
   const locale = useLocale();
@@ -448,15 +445,15 @@ export const WarframeTableRow = memo(function WarframeTableRow({
               aria-label={helminthAria}
               disabled={value === 'Unavailable' || helminthLocked}
             >
-              {column.name === 'Helminth'
-                ? helminthCellGlyph(value, row)
-                : warframeStatusLabel(value, t) || '—'}
+              {value === 'Unavailable' || helminthLocked
+                ? '—'
+                : warframeStatusLabel(value, t) ||
+                  t(column.name === 'Helminth' ? 'collection.no' : 'collection.missing')}
             </button>
           );
 
           return (
             <td key={`${row.id}-${column.id}`} className="status-cell">
-              {checklist ? <span className="wf-check__label">{columnLabel}</span> : null}
               {showInlineMarket ? (
                 <div className="status-cell-inner">
                   {statusButton}
@@ -505,7 +502,6 @@ export const WarframeTableRow = memo(function WarframeTableRow({
       )}
       {effectiveMarketLinks && !inlineMarketLayout ? (
         <td className="status-cell">
-          {checklist ? <span className="wf-check__label">{t('warframe.table.market')}</span> : null}
           {row.market_href ? (
             <a
               href={row.market_href}

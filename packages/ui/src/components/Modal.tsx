@@ -162,6 +162,8 @@ export function Modal({ open, onClose, children, className, ariaLabelledBy }: Mo
     const currentCount = Number(body.dataset.modalOpenCount ?? '0');
     const nextCount = Number.isFinite(currentCount) ? currentCount + 1 : 1;
     body.dataset.modalOpenCount = String(nextCount);
+    if (nextCount === 1 && window.innerWidth > document.documentElement.clientWidth)
+      body.dataset.scrollbar = '';
     body.classList.add('modal-open');
 
     return () => {
@@ -170,6 +172,7 @@ export function Modal({ open, onClose, children, className, ariaLabelledBy }: Mo
 
       if (decremented === 0) {
         delete body.dataset.modalOpenCount;
+        delete body.dataset.scrollbar;
         body.classList.remove('modal-open');
       } else {
         body.dataset.modalOpenCount = String(decremented);

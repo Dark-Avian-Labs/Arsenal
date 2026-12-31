@@ -6,7 +6,8 @@
     "fleet": "Fleet",
     "forgejo": "Forgejo",
     "logs": "Logs",
-    "app": "App"
+    "app": "App",
+    "history": "History"
   },
   "logs": {
     "title": "Logs"
@@ -22,7 +23,10 @@
     "24h": "24h",
     "7d": "7d",
     "30d": "30d",
-    "today": "Today"
+    "today": "Today",
+    "1d": "1d",
+    "90d": "90d",
+    "365d": "365d"
   },
   "duration": {
     "dayHour": "{{d}}d {{h}}h",
@@ -175,5 +179,50 @@
     "durationAria": "Median duration over time",
     "hoverVolume": "{{total}} runs · {{success}} ok · {{failure}} fail · {{other}} other",
     "noFinishedRuns": "No finished runs"
+  },
+  "monitor": {
+    "until": "Show history through this date",
+    "traffic": "Traffic",
+    "host": "Shockwave",
+    "ok": "All processes online",
+    "attention": "Needs attention · {{count}}",
+    "unknown": "Unknown",
+    "issues": "Needs attention",
+    "uptime": "Uptime",
+    "restarts": "Restarts · 24h",
+    "activity": "Activity · 24h",
+    "jobs": "Local jobs",
+    "stale": "Last sample",
+    "changes": "Infrastructure changes",
+    "add": "Add marker",
+    "remove": "Remove marker",
+    "confirm": "Remove this marker?",
+    "saveError": "Could not save this change. Check the date and retry.",
+    "note": "What changed on the server?",
+    "compare": "Compare",
+    "before": "Before",
+    "after": "After",
+    "aligned": "Equal windows of complete hours or days. Counts show recorded intervals out of the total. The interval containing the change is excluded.",
+    "wait": "Comparison starts after the next full interval.",
+    "cpu": "Average CPU",
+    "cpuPeak": "Peak CPU",
+    "memory": "Average memory",
+    "memoryPeak": "Peak memory",
+    "latency": "Mean HTTP p95",
+    "duration": "Mean CI duration",
+    "release": "Unpin",
+    "inspect": "Select a time to see jobs",
+    "partial": "CI coverage incomplete · {{done}} of {{total}} runs synchronized",
+    "pending": "Job details are not available for this run yet.",
+    "zoom": "Inspect this interval",
+    "parallel": "Overlapping jobs",
+    "tasks": "Jobs in this run",
+    "active": "Jobs in this interval",
+    "pause": "Pause",
+    "resume": "Resume",
+    "failures": "Failed workflows",
+    "peak": "Peak",
+    "empty": "No recorded jobs in this interval",
+    "timing": "Job times follow recorded steps. Only known local runners count toward peak concurrency."
   }
 }

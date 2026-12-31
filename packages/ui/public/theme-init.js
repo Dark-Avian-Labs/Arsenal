@@ -45,27 +45,34 @@
     root.classList.remove('dark');
     if (theme === 'dark') root.classList.add('dark');
 
-    var uiStyles = ['ink', 'acrylic'];
-    var legacyUi = {
-      plate: 'ink',
-      folio: 'ink',
-      bronze: 'ink',
-      prism: 'ink',
-      shadow: 'ink',
-      clear: 'ink',
-    };
-    function isUiStyle(value) {
-      return uiStyles.indexOf(value) !== -1;
-    }
-    var ui = readCookie('dal.ui.style').trim();
-    if (!isUiStyle(ui) && !legacyUi[ui]) ui = readCookie('bp.ui.style').trim();
-    if (!isUiStyle(ui) && !legacyUi[ui]) ui = readStorage(['dal.ui.style', 'bp.ui.style']);
-    if (legacyUi[ui]) ui = legacyUi[ui];
-    if (!isUiStyle(ui)) ui = 'ink';
-    var known = uiStyles.concat(['plate', 'folio', 'bronze', 'prism', 'shadow', 'clear']);
+    var uiStyles = ['dusk', 'spring', 'summer', 'autumn', 'winter'];
+    var known = uiStyles.concat([
+      'acrylic',
+      'ink',
+      'plate',
+      'folio',
+      'bronze',
+      'prism',
+      'shadow',
+      'clear',
+    ]);
+    var saved = [
+      readCookie('dal.ui.style'),
+      readCookie('bp.ui.style'),
+      readStorage(['dal.ui.style']),
+      readStorage(['bp.ui.style']),
+    ].find(function (value) {
+      return known.indexOf(value) !== -1;
+    });
+    var ui = uiStyles.indexOf(saved) !== -1 ? saved : 'dusk';
+    var acrylic =
+      readCookie('dal.ui.acrylic') ||
+      readStorage(['dal.ui.acrylic']) ||
+      (saved === 'acrylic' ? '1' : '0');
     for (var i = 0; i < known.length; i++) {
       root.classList.remove('ui-' + known[i]);
     }
     root.classList.add('ui-' + ui);
+    if (acrylic === '1') root.classList.add('ui-acrylic');
   } catch {}
 })();

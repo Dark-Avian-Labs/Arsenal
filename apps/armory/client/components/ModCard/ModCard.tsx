@@ -1,4 +1,4 @@
-import { getLocale } from '@dark-avian-labs/ui';
+import { getLocale, useHoverDelay } from '@dark-avian-labs/ui';
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -44,7 +44,7 @@ export type ModPreviewDisplay = {
   polarityMatch: ReturnType<typeof polarityMatchForUi>;
 };
 
-function getModPreviewDisplay(
+export function getModPreviewDisplay(
   mod: Mod,
   options?: {
     rank?: number;
@@ -151,6 +151,7 @@ interface ModCardProps {
   draggable?: boolean;
   lockedOut?: boolean;
   collapsed?: boolean;
+  focused?: boolean;
   scale?: number;
   umbraSetEquippedCount?: number;
 }
@@ -167,10 +168,12 @@ export function ModCard({
   draggable = false,
   lockedOut = false,
   collapsed = false,
+  focused = false,
   scale,
   umbraSetEquippedCount,
 }: ModCardProps) {
   const [hovered, setHovered] = useState(false);
+  const hover = useHoverDelay(setHovered, !collapsed);
   const cardRef = useRef<HTMLDivElement>(null);
   const { atragraphModsEnabled } = useAtragraphMods();
 
@@ -231,8 +234,9 @@ export function ModCard({
       className={`relative inline-block ${lockedOut ? 'opacity-40' : ''}`}
       draggable={(draggable && !lockedOut) || undefined}
       onDragStart={draggable && !lockedOut ? handleDragStart : undefined}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      {...(collapsed
+        ? hover
+        : { onMouseEnter: () => setHovered(true), onMouseLeave: () => setHovered(false) })}
       style={{
         cursor: lockedOut ? 'not-allowed' : draggable ? 'grab' : 'default',
       }}
@@ -258,7 +262,7 @@ export function ModCard({
         collapsed={collapsed}
       />
 
-      {collapsed && hovered && !onRemove && (
+      {collapsed && (hovered || focused) && !onRemove && (
         <CollapsedHoverExpand
           cardRef={cardRef}
           layout={layout}
@@ -426,6 +430,7 @@ function CollapsedHoverExpand({
     const node = cardRef.current;
     if (!node) return undefined;
 
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const onMove = (event: MouseEvent): void => {
       const rect = node.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;

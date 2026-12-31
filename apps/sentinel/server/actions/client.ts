@@ -178,3 +178,52 @@ export async function getActionRun(
   }
   return (await res.json()) as ForgejoRunPayload;
 }
+
+type JobPayload = {
+  id: number;
+  name: string;
+  status: string;
+  runs_on?: string[];
+  steps?: { started?: string; stopped?: string }[];
+};
+const localLabels = new Set([
+  'light',
+  'light-node26',
+  'build-node26',
+  'build',
+  'build-docker',
+  'build-t3',
+]);
+export function jobTiming(job: JobPayload) {
+  const labels = job.runs_on ?? [];
+  const location = labels.includes('windows-2025')
+    ? 'Windows'
+    : labels.length && labels.every((label) => localLabels.has(label))
+      ? 'Shockwave'
+      : 'unknown';
+  const steps = job.steps ?? [];
+  const starts = steps.map((s) => Date.parse(s.started ?? '')).filter((t) => t > 0);
+  const stops = steps.map((s) => Date.parse(s.stopped ?? '')).filter((t) => t > 0);
+  const start = starts.length ? Math.min(...starts) : null;
+  const end = job.status !== 'running' && stops.length ? Math.max(...stops) : null;
+  return { name: job.name, status: job.status, location, labels, start, end };
+}
+export async function fetchJobs(owner: string, repo: string, runId: number) {
+  const base =
+    '/api/v1/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo) + '/actions/';
+  async function read<T>(path: string): Promise<T> {
+    const res = await forgejoFetch(base + path);
+    if (!res.ok) throw new ForgejoApiError(res.status, 'Job query failed (' + res.status + ')');
+    return res.json() as Promise<T>;
+  }
+  const jobs = await read<JobPayload[]>('runs/' + runId + '/jobs');
+  const results = [];
+  for (const job of jobs) {
+    if (!Number.isSafeInteger(job.id)) throw new Error('Invalid job id');
+    const detail = ['waiting', 'blocked', 'skipped'].includes(job.status)
+      ? job
+      : await read<JobPayload>('jobs/' + job.id);
+    results.push(jobTiming({ ...job, ...detail }));
+  }
+  return results;
+}

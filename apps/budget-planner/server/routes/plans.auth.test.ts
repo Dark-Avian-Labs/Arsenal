@@ -158,6 +158,65 @@ describe('plan authorization and invites', () => {
     });
   });
 
+  it('prices recurring payments on their actual due dates and retains later changes', async () => {
+    await withServer(async (base) => {
+      const url = '/api/plans/' + planId;
+      const created = await http(base, 'POST', url + '/entries', {
+        ...monthlyEntry(firstCategoryId(planId)),
+        due_day: 31,
+        start_date: '2028-01-01',
+      });
+      const path = url + '/entries/' + (created.data as { entry: { id: string } }).entry.id;
+      for (const [effective_from, amount_cents] of [
+        ['2028-03-01', 3000],
+        ['2028-02-29', 2000],
+      ]) {
+        expect((await http(base, 'PATCH', path, { amount_cents, effective_from })).status).toBe(200);
+      }
+      expect((await http(base, 'PATCH', path, { amount_cents: 4000, effective_from: '2028-02-30' })).status).toBe(400);
+      const expense = async (year: number, month: number) =>
+        (
+          (await http(base, 'GET', url + '?year=' + year + '&month=' + month)).data as {
+            totals: { expenseCents: number };
+          }
+        ).totals.expenseCents;
+      expect(await expense(2027, 12)).toBe(0);
+      expect(await expense(2028, 1)).toBe(1000);
+      expect(await expense(2028, 2)).toBe(2000);
+      expect(await expense(2028, 3)).toBe(3000);
+      await http(base, 'PATCH', path, { remove_change: '2028-02-29', end_date: '2028-04-15' });
+      expect(await expense(2028, 2)).toBe(1000);
+      expect(await expense(2028, 3)).toBe(3000);
+      expect(await expense(2028, 4)).toBe(0);
+    });
+  });
+  it('restricts contribution changes to plan editors and preserves defaults when resetting a month', async () => {
+    for (const id of ['left', 'right', 'joint', 'foreign'])
+      dbState
+        .db!.prepare('INSERT INTO accounts(id,plan_id,name,color,sort_order) VALUES(?,?,?, ?,0)')
+        .run(id, id === 'foreign' ? otherPlanId : planId, id, 'blue');
+    await withServer(async (base) => {
+      const url = '/api/plans/' + planId;
+      const path = url + '/accounts/joint/funding';
+      const split = { first_id: 'left', second_id: 'right', share: 5000, first_cents: null };
+      const config = { purpose: 'shared', period: '', split };
+      signInAs(viewer);
+      expect((await http(base, 'PUT', path, config)).status).toBe(403);
+      signInAs(editor);
+      expect((await http(base, 'PUT', path, { ...config, split: { ...split, first_id: 'foreign' } })).status).toBe(400);
+      expect((await http(base, 'PUT', path, config)).status).toBe(200);
+      expect(
+        (await http(base, 'PUT', path, { ...config, period: '2029-01', split: { ...split, first_cents: 300 } })).status,
+      ).toBe(200);
+      const rules = async () => ((await http(base, 'GET', url)).data as { contributions: unknown[] }).contributions;
+      const original = { ...split, account_id: 'joint', period: '' };
+      expect(await rules()).toEqual(
+        expect.arrayContaining([original, { ...original, period: '2029-01', first_cents: 300 }]),
+      );
+      await http(base, 'PUT', path, { ...config, period: '2029-01', split: null });
+      expect(await rules()).toEqual([original]);
+    });
+  });
   it('lets editors write entries but not invite, and rejects cross-plan ids', async () => {
     await withServer(async (base) => {
       signInAs(editor);

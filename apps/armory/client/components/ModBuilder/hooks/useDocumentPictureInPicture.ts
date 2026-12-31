@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 type DocumentPictureInPictureApi = {
   requestWindow(options?: { width?: number; height?: number }): Promise<Window>;
@@ -8,20 +8,13 @@ type WindowWithDocumentPictureInPicture = Window & {
   documentPictureInPicture?: DocumentPictureInPictureApi;
 };
 
-const PIP_TOAST_MS = 3000;
-
-export function useDocumentPictureInPicture(title: string): {
+export function useDocumentPictureInPicture(
+  title: string,
+  warn: (message: string) => void,
+): {
   openPip: () => Promise<void>;
-  pipToastMessage: string | null;
 } {
-  const [pipToastMessage, setPipToastMessage] = useState<string | null>(null);
   const pipWindowRef = useRef<Window | null>(null);
-
-  useEffect(() => {
-    if (!pipToastMessage) return undefined;
-    const timer = window.setTimeout(() => setPipToastMessage(null), PIP_TOAST_MS);
-    return () => window.clearTimeout(timer);
-  }, [pipToastMessage]);
 
   useEffect(() => {
     return () => {
@@ -43,7 +36,7 @@ export function useDocumentPictureInPicture(title: string): {
 
     const pipApi = (window as WindowWithDocumentPictureInPicture).documentPictureInPicture;
     if (!pipApi?.requestWindow) {
-      setPipToastMessage('Picture-in-Picture is not supported in this browser.');
+      warn('Picture-in-Picture is not supported in this browser.');
       return;
     }
 
@@ -90,11 +83,11 @@ export function useDocumentPictureInPicture(title: string): {
       );
     } catch (error) {
       console.error('[ModBuilder] Failed to open PiP window', error);
-      setPipToastMessage(
+      warn(
         'Unable to open Picture-in-Picture. Your browser may require user interaction or block this page in PiP.',
       );
     }
-  }, [title]);
+  }, [title, warn]);
 
-  return { openPip, pipToastMessage };
+  return { openPip };
 }

@@ -16,7 +16,6 @@ const lazyNamed = <TModule extends Record<string, unknown>>(
     })),
   );
 
-const HomePage = lazyNamed(() => import('../features/selector/HomePage'), 'HomePage');
 const WarframePage = lazyNamed(() => import('../features/warframe/WarframePage'), 'WarframePage');
 const Epic7Page = lazyNamed(() => import('../features/epic7/Epic7Page'), 'Epic7Page');
 const WorPage = lazyNamed(() => import('../features/wor/WorPage'), 'WorPage');
@@ -43,14 +42,7 @@ export const router = createBrowserRouter(
         <Route path={`${APP_PATHS.signIn}/*`} element={<SignInPage />} />
         <Route path={`${APP_PATHS.signUp}/*`} element={<SignUpPage />} />
         <Route path={APP_PATHS.home} element={<CodexLandingPage />} />
-        <Route
-          path={APP_PATHS.selector}
-          element={
-            <RequireAuth>
-              <HomePage />
-            </RequireAuth>
-          }
-        />
+        <Route path={APP_PATHS.selector} element={<CodexLandingPage />} />
         <Route
           path={APP_PATHS.warframe}
           element={

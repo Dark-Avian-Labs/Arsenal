@@ -7,6 +7,12 @@ import {
 import { type Request, type Response } from 'express';
 
 import { DELETED_USER_LABEL, getOwnerDisplayName } from '../auth/armoryUsers.ts';
+import { bustCatalogResponseCache } from '../cache/catalogResponseCache.ts';
+export const PUBLIC_BUILDS_CATALOG_CACHE_KEY = 'builds:public-catalog';
+
+export function notePublicBuildsCatalogChanged(): void {
+  bustCatalogResponseCache(PUBLIC_BUILDS_CATALOG_CACHE_KEY);
+}
 
 export const MAX_NAME_LENGTH = 255;
 const MAX_DESCRIPTION_LENGTH = 8000;
@@ -224,6 +230,7 @@ export function toBuildListItem(row: BuildRow, ownerUsernames: Map<string, strin
     equipment_unique_name: row.equipment_unique_name,
     equipment_name: equipmentName,
     equipment_image: equipmentImage,
+    incarnonEnabled: cfg?.incarnonEnabled === true,
     slots,
     updated_at: row.updated_at,
     created_at: row.created_at,

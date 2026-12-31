@@ -1,6 +1,6 @@
 /**
  * First-party preference cookies shared across the Dark Avian Labs subdomains
- * (`dal.theme.mode`, `dal.ui.style`, `dal.locale`).
+ * (`dal.theme.mode`, `dal.ui.style`, `dal.ui.acrylic`, `dal.locale`).
  */
 
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;

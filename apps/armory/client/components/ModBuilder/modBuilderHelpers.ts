@@ -4,11 +4,14 @@ import type {
   BuildVisibility,
   Companion,
   EquipmentType,
+  Mod,
   ModSlot,
   ValenceBonus,
   Warframe,
   Weapon,
 } from '../../types/warframe';
+import { isModLockedOut } from '../../utils/modFiltering';
+import { canPlaceModInSlot, type ModPlacementOptions } from '../../utils/modPlacement';
 import type { ArcaneSlot } from './ArcaneSlots';
 import type { ShardSlotConfig } from './ArchonShardSlots';
 
@@ -150,4 +153,31 @@ export function modBuilderPersistFingerprint(args: {
     o: args.orokinReactor,
     v: args.valenceBonus,
   });
+}
+
+export function equipMod(
+  slots: ModSlot[],
+  index: number,
+  mod: Mod,
+  options: ModPlacementOptions,
+): ModSlot[] {
+  const target = slots.find((slot) => slot.index === index);
+  if (!target || !canPlaceModInSlot(mod, target.type, options)) return slots;
+  const others = slots.flatMap((slot) => (slot.index !== index && slot.mod ? [slot.mod] : []));
+  if (isModLockedOut(mod, others)) return slots;
+  return applySetPieceDelta(
+    slots,
+    slots.map((slot) =>
+      slot === target
+        ? {
+            ...slot,
+            mod,
+            rank: mod.fusion_limit ?? 0,
+            setRank: mod.set_stats ? 1 : undefined,
+            riven_config: undefined,
+            riven_art_path: undefined,
+          }
+        : slot,
+    ),
+  );
 }

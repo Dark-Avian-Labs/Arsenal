@@ -38,17 +38,23 @@
   },
   "appNav": {
     "label": "Dark Avian Labs Apps",
-    "open": "Dark Avian Labs Apps öffnen",
-    "close": "Dark Avian Labs Apps schließen"
+    "profile": "Deine Apps",
+    "help": "Wähle die Apps für die Arsenal-Navigation aus. Ausgeblendete Apps bleiben über Links erreichbar. Änderungen werden automatisch in deinem Konto gespeichert.",
+    "all": "Alle anzeigen",
+    "error": "Speichern fehlgeschlagen. Bitte versuche es erneut."
   },
   "locale": {
     "label": "Sprache"
   },
   "theme": {
-    "uiStyle": "UI-Stil",
+    "uiStyle": "Design",
+    "acrylic": "Acryl",
     "styles": {
-      "ink": "Tinte",
-      "acrylic": "Acryl"
+      "dusk": "Dämmerung",
+      "spring": "Frühling",
+      "summer": "Sommer",
+      "autumn": "Herbst",
+      "winter": "Winter"
     }
   },
   "staleUpdate": {

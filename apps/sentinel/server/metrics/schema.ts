@@ -109,9 +109,18 @@ export function migrateMetricsSchema(db: SqliteDatabase): void {
       mem_total_mb REAL,
       mem_free_mb REAL
     );
+    CREATE TABLE IF NOT EXISTS host_history (
+      ts INTEGER NOT NULL, period INTEGER NOT NULL,
+      cpu REAL, cpu_peak REAL, memory REAL, memory_peak REAL, load REAL,
+      PRIMARY KEY(period,ts)
+    );
+    CREATE TABLE IF NOT EXISTS host_markers (
+      id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, label TEXT NOT NULL
+    );
     CREATE INDEX IF NOT EXISTS idx_host_raw_ts ON host_raw(ts);
   `);
 
+  ensureColumn(db, 'host_raw', 'cpu', 'REAL');
   ensureColumn(db, 'apps', 'pmx_module', 'INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'apps', 'pm2_absent_since', 'INTEGER');
 

@@ -21,9 +21,9 @@
     "label": "Outfitter-Tabs",
     "gear": "Gear",
     "artifacts": "Artefakte",
-    "reroll": "Reroll",
+    "reroll": "Werkstatt",
     "equipment": "Ausrüstung",
-    "outfit": "Outfit"
+    "outfit": "Optimierer"
   },
   "page": {
     "import": "Import",
@@ -63,6 +63,20 @@
     "sync": "Katalog aus Codex abgleichen",
     "loadFailed": "Katalogstatus konnte nicht geladen werden",
     "importFailed": "Katalogimport fehlgeschlagen"
+  },
+  "inventory": {
+    "best": "Beste zuerst",
+    "rank": "Alle Wertungen",
+    "filters": "Filter",
+    "classes": "Alle Klassen",
+    "wear": "Alle Status",
+    "free": "Nicht ausgerüstet",
+    "reset": "Zurücksetzen",
+    "sort": "Sortieren",
+    "bag": "Inventar",
+    "noMatch": "Keine Treffer. Ändere die Filter.",
+    "empty": "Noch keine Einträge. Füge einen Gegenstand hinzu oder importiere dein Inventar.",
+    "search": "Artefakt oder Held"
   },
   "filters": {
     "type": "Typ",
@@ -115,7 +129,8 @@
       "transmutation_gem": "Ändert die Art eines Substats und behält den Füllstand. Nur Ancient und Variant. Diese Zeile bleibt danach gesperrt.",
       "kukulkans_spirit": "Calamity → Warlord. Life Force → Immortal Warrior. Ancient und Variant brauchen zusätzlich Eternal Bullion.",
       "primitive_spirit": "Night Terror → Ageless Wrath. Asclepius → Invigoration. Ancient und Variant brauchen zusätzlich Eternal Bullion.",
-      "enchantress_spirit": "The Insight → Infernal Roar. The Wisdom → Soulbound Arcana. Ancient und Variant brauchen zusätzlich Eternal Bullion."
+      "enchantress_spirit": "The Insight → Infernal Roar. The Wisdom → Soulbound Arcana. Ancient und Variant brauchen zusätzlich Eternal Bullion.",
+      "evolution_gem": "Entwickelt passende T1-Ausrüstung innerhalb ihrer Kategorie. Nebenwerte und Variante bleiben erhalten. Wähle ein mögliches Ergebnis für die Vorschau."
     }
   },
   "import": {
@@ -194,41 +209,82 @@
     "englishOnlyHint": "Die Screenshot-Erkennung (OCR) liest nur englische Spiel-Screenshots."
   },
   "equipment": {
-    "loadFailed": "Dieses Loadout konnte nicht geladen werden.",
-    "empty": "Noch keine gespeicherten Loadouts. Berechne eins im Outfit-Tab.",
-    "noStats": "Noch keine Werte.",
+    "search": "Helden suchen",
+    "incomplete": "Unvollständig",
+    "optimize": "Ausrüstung optimieren",
+    "current": "Aktuelle Ausrüstung",
+    "equip": "Anlegen und zurück",
+    "empty": "Noch keine Helden ausgerüstet. Wähle einen Helden im Optimierer.",
     "artifact": "Artefakt"
   },
   "outfit": {
-    "hero": "Held",
     "selectHero": "Held auswählen",
     "leftSet": "Linkes Set",
     "rightSet": "Rechtes Set",
     "forceSets": "Nur gewählte Sets",
     "includeEquipped": "Gear dieses Helden einbeziehen",
     "includeOthers": "Gear anderer Helden einbeziehen",
-    "role": "Rolle",
+    "role": "Ziel",
     "roles": {
       "damage": "Schaden",
       "tank": "Tank",
       "support": "Support"
     },
-    "weights": "Gewichtung",
-    "weightsHint": "0 ignoriert den Wert. 10 ist am stärksten. Gleiche Zahlen bewerten einen Zuwachs von 10 % gleich.",
+    "weights": "Prioritäten",
     "addStat": "Wert hinzufügen",
-    "minimums": "Mindestwerte",
-    "minimumsHint": "Endwerte. Builds unter einem Mindestwert werden verworfen.",
+    "minimums": "Minimum",
     "minimumAria": "{{stat}} Minimum",
-    "addLimit": "Mindestwert hinzufügen",
-    "calculate": "Berechnen",
+    "calculate": "Optimieren",
     "result": "Ergebnis {{n}}",
     "calculating": "Berechnung läuft",
     "searching": "Loadouts werden durchsucht… {{percent}} %",
     "preparing": "Inventar wird vorbereitet…",
-    "noMatch": "Kein Loadout passt. Lockere die Mindestwerte, schalte „Nur gewählte Sets“ aus oder füge mehr Gear hinzu.",
+    "noMatch": "Keine passende Kombination. Prüfe fixierte Teile, Sets und Mindestwerte.",
     "calcFailed": "Berechnung fehlgeschlagen",
     "saveFailed": "Loadout konnte nicht gespeichert werden. Ein Teil ist eventuell schon ausgerüstet.",
     "saved": "In Ausrüstung gespeichert.",
-    "statsFailed": "Heldenwerte konnten nicht gespeichert werden."
+    "statsFailed": "Heldenwerte konnten nicht gespeichert werden.",
+    "base": "Grundwerte",
+    "equipped": "Angelegt",
+    "clear": "Alle freigeben",
+    "lock": "{{set}} · {{slot}} fixieren",
+    "unlock": "{{set}} · {{slot}} freigeben",
+    "pinHint": "Fixiere hier oder im Ergebnis ein Teil für den nächsten Durchlauf.",
+    "rerun": "Einstellungen geändert. Optimiere erneut, um die Ergebnisse zu aktualisieren.",
+    "conflict": "Ein fixiertes Teil passt nicht zur Set- oder Ausrüstungsauswahl. Gib es frei oder ändere die Filter.",
+    "compare": "Ausrüstung vergleichen",
+    "remove": "{{stat}} entfernen",
+    "borrowed": "Nur Vorschau · Belegt",
+    "noHeroes": "Keine Helden verfügbar."
+  },
+  "workshop": {
+    "saved": "Merkliste",
+    "savedHelp": "Gespeicherte Ziele werden mit deiner aktuellen Ausrüstung abgeglichen.",
+    "all": "Alle geeigneten",
+    "slots": "Alle Plätze",
+    "saveHelp": "Speichere ein Ziel bei einem Material, um es hier wiederzufinden.",
+    "none": "Keine geeignete Ausrüstung für dieses Material.",
+    "stale": "Das Ziel passt nicht mehr zum Gegenstand. Prüfe die aktuellen Werte.",
+    "destination": "Set-Vorschau",
+    "noExample": "Kein vergleichbarer Hauptwert für diesen Platz und diese Stufe im Inventar.",
+    "example": "Höchster Hauptwert in deinem Inventar für diese Stufe und diesen Platz: {{value}}.",
+    "line": "Zielwert",
+    "replace": "Ersatzwert",
+    "target": "Nächste Wertung ab {{value}}",
+    "noTarget": "Dieser Wert allein erhöht die Wertung nicht.",
+    "reset": "Zurücksetzen",
+    "preview": "Nur Vorschau. Im Spiel kannst du den alten Wurf behalten. Das Material wird in jedem Fall verbraucht.",
+    "save": "Ziel speichern",
+    "update": "Ziel ersetzen",
+    "remove": "Ziel entfernen",
+    "failed": "Speichern fehlgeschlagen. Bitte versuche es erneut.",
+    "fit": "{{wanted}} passende Werte · {{high}} bei mindestens 75 %.",
+    "match": "Sehr gut geeignet.",
+    "hammer": "Die Vorschau hebt zwei gewünschte Werte auf 75 % an. Die übrigen Werte bleiben zum Vergleich unverändert.",
+    "scenario": "Die Vorschau nimmt Würfe von 75 % an. Das Ergebnis ist zufällig.",
+    "noFit": "Keine starken Kandidaten. Wähle „Alle geeigneten“ für die freie Simulation.",
+    "manual": "Manuelle Vorschau",
+    "try": "{{value}} testen",
+    "savedFor": "Gespeichert für {{name}}"
   }
 }

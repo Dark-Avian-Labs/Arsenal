@@ -1,4 +1,4 @@
-import { MaterialSymbol } from '@dark-avian-labs/ui';
+import { useHoverDelay } from '@dark-avian-labs/ui';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -17,6 +17,7 @@ import { canEditSlotPolarityInFormaMode, supportsUmbraForma } from '../../utils/
 import { isRivenMod } from '../../utils/riven';
 import { isSlotTypeName } from '../../utils/slotIcons';
 import { countEquippedUmbraSetMods, isUmbraSelfScalingSetMod } from '../../utils/umbraSet';
+import { DamageTypeInlineText } from '../DamageTypeInlineText';
 import {
   ModCard,
   CardPreview,
@@ -31,6 +32,7 @@ import {
   applyAtragraphHoloCssVars,
   applyIdleAtragraphHoloCssVars,
 } from '../ModCard/atragraphHolo';
+import { getModPreviewDisplay } from '../ModCard/ModCard';
 import { SlotTypeIcon } from '../ui/SlotTypeIcon';
 
 const POLARITY_CYCLE_FULL: (string | undefined)[] = [
@@ -79,6 +81,7 @@ function computeStripFade(rotateX: number, rotateY: number): number {
 }
 
 function applyCardTiltFromMouse(target: HTMLElement, event: React.MouseEvent<HTMLElement>): void {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const rect = target.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) return;
   const px = (event.clientX - rect.left) / rect.width;
@@ -102,10 +105,6 @@ function resetCardTilt(target: HTMLElement): void {
   applyIdleAtragraphHoloCssVars(target);
 }
 
-const SLOT_SCALE = 0.75;
-const SLOT_W = Math.round(DEFAULT_LAYOUT.cardWidth * SLOT_SCALE);
-const SLOT_H = Math.round(DEFAULT_LAYOUT.collapsedHeight * SLOT_SCALE);
-
 interface ModSlotGridProps {
   slots: ModSlot[];
   onDrop: (slotIndex: number, mod: Mod) => void;
@@ -113,6 +112,8 @@ interface ModSlotGridProps {
   onRankChange: (slotIndex: number, rank: number) => void;
   onSetRankChange: (slotIndex: number, setRank: number) => void;
   onEditRiven?: (slotIndex: number) => void;
+  onDragTarget: (index?: number) => void;
+  onRankPreview: (rank: number | null) => void;
   onSlotClick?: (slotIndex: number, slotType: ModSlot['type']) => void;
   onSwap?: (sourceSlotIndex: number, targetSlotIndex: number) => void;
   activeSlotIndex?: number;
@@ -130,6 +131,8 @@ export function ModSlotGrid({
   onRankChange,
   onSetRankChange,
   onEditRiven,
+  onDragTarget,
+  onRankPreview,
   onSlotClick,
   onSwap,
   activeSlotIndex,
@@ -139,6 +142,17 @@ export function ModSlotGrid({
   equipmentName,
   readOnly = false,
 }: ModSlotGridProps) {
+  const { t } = useTranslation();
+  const board = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.75);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width > 12)
+        setScale(Math.min(0.8, (entry.contentRect.width - 12) / (4 * DEFAULT_LAYOUT.cardWidth)));
+    });
+    observer.observe(board.current!);
+    return () => observer.disconnect();
+  }, []);
   const specialSlots = slots.filter(
     (s) => s.type === 'aura' || s.type === 'stance' || s.type === 'posture',
   );
@@ -148,6 +162,7 @@ export function ModSlotGrid({
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
+    onDragTarget(Number(e.currentTarget.getAttribute('data-slot')));
   };
 
   const handleDrop = (slotIndex: number, e: React.DragEvent) => {
@@ -194,14 +209,34 @@ export function ModSlotGrid({
 
   const umbraSetEquippedCount = useMemo(() => countEquippedUmbraSetMods(slots), [slots]);
 
+  const selected =
+    !readOnly && !formaMode ? slots.find((slot) => slot.index === activeSlotIndex) : undefined;
+  const mod = selected?.mod;
+  const display =
+    selected &&
+    mod &&
+    getModPreviewDisplay(mod, {
+      rank: selected.rank,
+      setRank: selected.setRank,
+      slotType: selected.type,
+      slotPolarity: selected.polarity,
+      umbraSetEquippedCount,
+    });
   return (
-    <div className="glass-panel relative z-10 overflow-visible p-3">
-      <div className="space-y-1">
+    <div data-hover-group className="glass-panel relative z-10 overflow-visible p-3">
+      <div
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onDragTarget();
+        }}
+        ref={board}
+        className="space-y-1"
+      >
         {(specialSlots.length > 0 || exilusSlot) && (
           <div className="grid grid-cols-4 gap-1">
             <div />
             {specialSlots[0] ? (
               <SlotCell
+                scale={scale}
                 slot={specialSlots[0]}
                 umbraSetEquippedCount={umbraSetEquippedCount}
                 active={activeSlotIndex === specialSlots[0].index}
@@ -209,9 +244,6 @@ export function ModSlotGrid({
                 onDragOver={handleDragOver}
                 onDrop={(e) => handleDrop(specialSlots[0].index, e)}
                 onRemove={() => onRemove(specialSlots[0].index)}
-                onRankChange={(rank) => onRankChange(specialSlots[0].index, rank)}
-                onSetRankChange={(sr) => onSetRankChange(specialSlots[0].index, sr)}
-                onEditRiven={onEditRiven ? () => onEditRiven(specialSlots[0].index) : undefined}
                 onClick={() =>
                   formaMode
                     ? handleFormaClick(
@@ -237,6 +269,7 @@ export function ModSlotGrid({
             )}
             {specialSlots[1] ? (
               <SlotCell
+                scale={scale}
                 slot={specialSlots[1]}
                 umbraSetEquippedCount={umbraSetEquippedCount}
                 active={activeSlotIndex === specialSlots[1].index}
@@ -244,9 +277,6 @@ export function ModSlotGrid({
                 onDragOver={handleDragOver}
                 onDrop={(e) => handleDrop(specialSlots[1].index, e)}
                 onRemove={() => onRemove(specialSlots[1].index)}
-                onRankChange={(rank) => onRankChange(specialSlots[1].index, rank)}
-                onSetRankChange={(sr) => onSetRankChange(specialSlots[1].index, sr)}
-                onEditRiven={onEditRiven ? () => onEditRiven(specialSlots[1].index) : undefined}
                 onClick={() =>
                   formaMode
                     ? handleFormaClick(
@@ -273,6 +303,7 @@ export function ModSlotGrid({
               />
             ) : exilusSlot ? (
               <SlotCell
+                scale={scale}
                 slot={exilusSlot}
                 umbraSetEquippedCount={umbraSetEquippedCount}
                 active={activeSlotIndex === exilusSlot.index}
@@ -280,9 +311,6 @@ export function ModSlotGrid({
                 onDragOver={handleDragOver}
                 onDrop={(e) => handleDrop(exilusSlot.index, e)}
                 onRemove={() => onRemove(exilusSlot.index)}
-                onRankChange={(rank) => onRankChange(exilusSlot.index, rank)}
-                onSetRankChange={(sr) => onSetRankChange(exilusSlot.index, sr)}
-                onEditRiven={onEditRiven ? () => onEditRiven(exilusSlot.index) : undefined}
                 onClick={() =>
                   formaMode
                     ? handleFormaClick(exilusSlot.index, exilusSlot.polarity, exilusSlot.type)
@@ -299,6 +327,7 @@ export function ModSlotGrid({
             )}
             {specialSlots[1] && exilusSlot ? (
               <SlotCell
+                scale={scale}
                 slot={exilusSlot}
                 umbraSetEquippedCount={umbraSetEquippedCount}
                 active={activeSlotIndex === exilusSlot.index}
@@ -306,9 +335,6 @@ export function ModSlotGrid({
                 onDragOver={handleDragOver}
                 onDrop={(e) => handleDrop(exilusSlot.index, e)}
                 onRemove={() => onRemove(exilusSlot.index)}
-                onRankChange={(rank) => onRankChange(exilusSlot.index, rank)}
-                onSetRankChange={(sr) => onSetRankChange(exilusSlot.index, sr)}
-                onEditRiven={onEditRiven ? () => onEditRiven(exilusSlot.index) : undefined}
                 onClick={() =>
                   formaMode
                     ? handleFormaClick(exilusSlot.index, exilusSlot.polarity, exilusSlot.type)
@@ -330,6 +356,7 @@ export function ModSlotGrid({
           <div key={rowIndex} className="grid grid-cols-4 gap-1">
             {row.map((slot) => (
               <SlotCell
+                scale={scale}
                 key={slot.index}
                 slot={slot}
                 umbraSetEquippedCount={umbraSetEquippedCount}
@@ -338,9 +365,6 @@ export function ModSlotGrid({
                 onDragOver={handleDragOver}
                 onDrop={(e) => handleDrop(slot.index, e)}
                 onRemove={() => onRemove(slot.index)}
-                onRankChange={(rank) => onRankChange(slot.index, rank)}
-                onSetRankChange={(sr) => onSetRankChange(slot.index, sr)}
-                onEditRiven={onEditRiven ? () => onEditRiven(slot.index) : undefined}
                 onClick={() =>
                   formaMode
                     ? handleFormaClick(slot.index, slot.polarity, slot.type)
@@ -353,6 +377,78 @@ export function ModSlotGrid({
           </div>
         ))}
       </div>
+      {selected && mod && display && (
+        <div className="mod-controls">
+          <div className="flex flex-wrap items-center gap-2">
+            <strong className="mr-auto text-sm">{display.modName}</strong>
+            <span className="text-muted">
+              {t(
+                ['aura', 'stance', 'posture'].includes(selected.type)
+                  ? 'builder.capacity'
+                  : 'builder.drain',
+              )}{' '}
+              {display.drain}
+            </span>
+            {isRivenMod(mod) && (
+              <button type="button" onClick={() => onEditRiven?.(selected.index)}>
+                {t('builder.editRiven')}
+              </button>
+            )}
+            <button type="button" className="text-danger" onClick={() => onRemove(selected.index)}>
+              {t('common.remove')}
+            </button>
+          </div>
+          {display.maxRank > 0 && (
+            <div role="group" aria-label={t('builder.rank')} className="mod-steps">
+              <span>
+                {t('builder.rank')} {display.rank}/{display.maxRank}
+              </span>
+              {Array.from({ length: display.maxRank + 1 }, (_, rank) => (
+                <button
+                  type="button"
+                  key={rank}
+                  aria-pressed={rank === display.rank}
+                  onPointerEnter={(e) => {
+                    if (e.pointerType === 'mouse') onRankPreview(rank);
+                  }}
+                  onPointerLeave={() => onRankPreview(null)}
+                  onFocus={() => onRankPreview(rank)}
+                  onBlur={() => onRankPreview(null)}
+                  onClick={() => {
+                    onRankPreview(null);
+                    onRankChange(selected.index, rank);
+                  }}
+                >
+                  {rank}
+                </button>
+              ))}
+            </div>
+          )}
+          {mod.set_stats && display.setTotal > 0 && !isUmbraSelfScalingSetMod(mod) && (
+            <div role="group" aria-label={t('builder.setTier')} className="mod-steps">
+              <span>{t('builder.setTier')}</span>
+              {Array.from({ length: display.setTotal }, (_, i) => (
+                <button
+                  type="button"
+                  key={i}
+                  aria-pressed={i + 1 === display.setActive}
+                  onClick={() => onSetRankChange(selected.index, i + 1)}
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="text-muted whitespace-pre-line">
+            <DamageTypeInlineText text={display.modDescription} />
+          </div>
+          {display.setDescription && (
+            <div className="text-warning">
+              <DamageTypeInlineText text={display.setDescription} />
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -397,6 +493,7 @@ function PolarityIcon({
 }
 
 interface SlotCellProps {
+  scale: number;
   slot: ModSlot;
   umbraSetEquippedCount: number;
   active?: boolean;
@@ -404,9 +501,6 @@ interface SlotCellProps {
   onDragOver: (e: React.DragEvent) => void;
   onDrop: (e: React.DragEvent) => void;
   onRemove: () => void;
-  onRankChange: (rank: number) => void;
-  onSetRankChange: (rank: number) => void;
-  onEditRiven?: () => void;
   onClick?: () => void;
   onRightClick?: () => void;
   label?: string;
@@ -414,6 +508,7 @@ interface SlotCellProps {
 }
 
 function SlotCell({
+  scale,
   slot,
   umbraSetEquippedCount,
   active,
@@ -421,16 +516,15 @@ function SlotCell({
   onDragOver,
   onDrop,
   onRemove,
-  onRankChange,
-  onSetRankChange,
-  onEditRiven,
   onClick,
   onRightClick,
   label,
   readOnly = false,
 }: SlotCellProps) {
-  const { t } = useTranslation();
+  const width = Math.round(DEFAULT_LAYOUT.cardWidth * scale);
   const [isDragging, setIsDragging] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const hover = useHoverDelay(setPreview, formaMode || !slot.mod);
   const [isDragOver, setIsDragOver] = useState(false);
   const slotRef = useRef<HTMLDivElement>(null);
 
@@ -438,14 +532,12 @@ function SlotCell({
     setIsDragging(false);
   }, [slot.mod?.unique_name]);
 
-  const slotModIsUmbra = slot.mod ? isUmbraSelfScalingSetMod(slot.mod) : false;
-
   const slotModRarity = slot.mod
     ? (slot.mod.type || '').toUpperCase() === 'RIVEN'
       ? 'Riven'
       : dbRarityToCardRarity(slot.mod.rarity, slot.mod.name || slot.mod.unique_name)
     : 'Empty';
-  const slotLayout = { ...DEFAULT_LAYOUT, scale: SLOT_SCALE };
+  const slotLayout = { ...DEFAULT_LAYOUT, scale };
   const slotFoilStyle = getCardFoilStyle(slotModRarity, slotLayout);
 
   const polarityLabel = slot.polarity ? POLARITY_LABELS[slot.polarity] || slot.polarity : 'None';
@@ -498,7 +590,20 @@ function SlotCell({
   return (
     <div
       ref={slotRef}
-      style={{ width: SLOT_W, height: SLOT_H, marginBottom: 4 }}
+      {...hover}
+      data-preview={preview}
+      data-slot={slot.index}
+      role={readOnly ? undefined : 'button'}
+      aria-pressed={readOnly ? undefined : active}
+      aria-label={slot.mod?.name || label || slot.type}
+      tabIndex={readOnly ? undefined : 0}
+      onKeyDown={(event) => {
+        if (!readOnly && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault();
+          onClick?.();
+        }
+      }}
+      style={{ width, height: Math.round(DEFAULT_LAYOUT.collapsedHeight * scale), marginBottom: 4 }}
       className={`relative overflow-visible rounded-lg transition-opacity select-none ${
         active && !formaMode ? 'ring-accent ring-1' : ''
       } ${isDragging ? 'opacity-40' : ''} ${isDragOver ? 'ring-accent/60 ring-2' : ''}`}
@@ -521,7 +626,7 @@ function SlotCell({
           <div
             className={`absolute left-0 select-none ${!formaMode ? 'mod-slot-card' : ''}`}
             style={{
-              width: SLOT_W,
+              width,
               bottom: 0,
               cursor: canDrag ? 'grab' : undefined,
             }}
@@ -538,7 +643,7 @@ function SlotCell({
                 slotPolarity={slot.polarity}
                 umbraSetEquippedCount={umbraSetEquippedCount}
                 collapsed
-                scale={SLOT_SCALE}
+                scale={scale}
               />
             </div>
             {!formaMode && (
@@ -546,7 +651,7 @@ function SlotCell({
                 className="mod-slot-expanded relative"
                 style={
                   {
-                    width: SLOT_W,
+                    width,
                     ...slotFoilStyle,
                   } as React.CSSProperties
                 }
@@ -561,84 +666,9 @@ function SlotCell({
                   slotPolarity={slot.polarity}
                   umbraSetEquippedCount={umbraSetEquippedCount}
                   collapsed={false}
-                  scale={SLOT_SCALE}
+                  scale={scale}
                 />
                 <div className={getModCardFoilClass()} aria-hidden />
-                <div
-                  className={`absolute left-0 flex w-full items-center justify-center${readOnly ? ' pointer-events-none' : ''}`}
-                  style={{
-                    top:
-                      Math.round(
-                        (DEFAULT_LAYOUT.rankOffsetY + DEFAULT_LAYOUT.cardOffsetY) * SLOT_SCALE,
-                      ) - 5,
-                    height: 16,
-                  }}
-                  onClick={readOnly ? undefined : (e) => e.stopPropagation()}
-                >
-                  {(slot.mod.fusion_limit ?? 0) > 0 && (
-                    <button
-                      onClick={() => onRankChange(Math.max(0, (slot.rank ?? 0) - 1))}
-                      className="border-glass-border bg-glass-active text-foreground hover:bg-glass-hover absolute left-[32px] flex h-[14px] w-[22px] items-center justify-center rounded-full border text-[9px] font-bold backdrop-blur-md transition-colors"
-                      title={t('builder.decreaseRank')}
-                    >
-                      −
-                    </button>
-                  )}
-                  {(slot.mod.fusion_limit ?? 0) > 0 && (
-                    <button
-                      onClick={() =>
-                        onRankChange(Math.min(slot.mod!.fusion_limit ?? 0, (slot.rank ?? 0) + 1))
-                      }
-                      className="border-glass-border bg-glass-active text-foreground hover:bg-glass-hover absolute right-[32px] flex h-[14px] w-[22px] items-center justify-center rounded-full border text-[9px] font-bold backdrop-blur-md transition-colors"
-                      title={t('builder.increaseRank')}
-                    >
-                      +
-                    </button>
-                  )}
-                  {slot.mod!.set_stats &&
-                    (slot.mod!.set_num_in_set ?? 0) > 0 &&
-                    !slotModIsUmbra && (
-                      <>
-                        <button
-                          onClick={() => onSetRankChange(Math.max(1, (slot.setRank ?? 1) - 1))}
-                          className="border-warning/30 bg-glass-active text-warning hover:bg-glass-hover absolute left-[52px] flex h-[14px] w-[16px] items-center justify-center rounded-full border text-[9px] font-bold backdrop-blur-md transition-colors"
-                          title={t('builder.decreaseSetRank')}
-                        >
-                          −
-                        </button>
-                        <button
-                          onClick={() =>
-                            onSetRankChange(
-                              Math.min(slot.mod!.set_num_in_set ?? 0, (slot.setRank ?? 1) + 1),
-                            )
-                          }
-                          className="border-warning/30 bg-glass-active text-warning hover:bg-glass-hover absolute right-[52px] flex h-[14px] w-[16px] items-center justify-center rounded-full border text-[9px] font-bold backdrop-blur-md transition-colors"
-                          title={t('builder.increaseSetRank')}
-                        >
-                          +
-                        </button>
-                      </>
-                    )}
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onEditRiven?.();
-                    }}
-                    className={`border-glass-border bg-glass-active text-foreground hover:text-accent absolute left-[12px] flex h-[15px] w-[15px] items-center justify-center rounded-full border text-[7px] font-bold backdrop-blur-md transition-colors ${
-                      isRivenMod(slot.mod) ? '' : 'hidden'
-                    }`}
-                    title={t('builder.editRiven')}
-                  >
-                    E
-                  </button>
-                  <button
-                    onClick={onRemove}
-                    className="border-glass-border bg-glass-active text-foreground hover:text-danger absolute right-[12px] flex h-[15px] w-[15px] items-center justify-center rounded-full border text-[7px] font-bold backdrop-blur-md transition-colors"
-                    title={t('common.remove')}
-                  >
-                    <MaterialSymbol name="close" style={{ fontSize: 10 }} />
-                  </button>
-                </div>
               </div>
             )}
           </div>
@@ -661,7 +691,7 @@ function SlotCell({
       ) : (
         <>
           <CardPreview
-            layout={{ ...DEFAULT_LAYOUT, scale: SLOT_SCALE }}
+            layout={{ ...DEFAULT_LAYOUT, scale }}
             rarity="Empty"
             polarity=""
             modArt=""

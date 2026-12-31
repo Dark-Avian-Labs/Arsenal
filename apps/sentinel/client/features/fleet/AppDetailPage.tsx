@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
 
 import { describeError, responseError } from '../../i18n/apiErrors';
-import { formatDateTime, formatShortDateTime } from '../../i18n/format';
+import { formatDateTime } from '../../i18n/format';
 import { SentinelTabs } from '../shell/SentinelTabs';
 import { AppDetailSkeleton } from '../shell/skeletons';
-import { MetricSparkline } from './MetricSparkline';
+import { Cursor, MetricSparkline } from './MetricSparkline';
 
 const RANGES = ['1h', '6h', '24h', '7d', '30d', 'today'] as const;
 
@@ -79,86 +79,14 @@ function ChartStrip({
   );
 }
 
-type RangeTone = 'empty' | 'low' | 'steady' | 'high' | 'bad';
-
-function RangeMap({ data }: { data: DetailPayload }) {
-  const { t } = useTranslation();
-  const cells = useMemo(() => {
-    const useCpu = data.points.some((point) => point.cpu != null);
-    const samples = data.points.filter((point) => (useCpu ? point.cpu : point.rssMb) != null);
-    if (samples.length === 0) return [];
-    const start = data.points[0]!.ts;
-    const end = data.points[data.points.length - 1]!.ts;
-    const count = Math.min(36, Math.max(12, Math.round(samples.length / 2)));
-    const span = Math.max(end - start, 1);
-    const bucket = span / count;
-    const draft = Array.from({ length: count }, (_, index) => {
-      const from = start + index * bucket;
-      const to = index === count - 1 ? end + 1 : from + bucket;
-      const cpus = data.points
-        .filter((point) => point.ts >= from && point.ts < to)
-        .map((point) => (useCpu ? point.cpu : point.rssMb))
-        .filter((value): value is number => value != null);
-      const bad =
-        data.http.some(
-          (point) => point.ts >= from && point.ts < to && (point.errorRate ?? 0) > 0,
-        ) ||
-        data.events.some(
-          (event) =>
-            event.ts >= from && event.ts < to && event.kind.toLowerCase().includes('crash'),
-        );
-      const cpu = cpus.length ? cpus.reduce((sum, value) => sum + value, 0) / cpus.length : null;
-      return { from, cpu, bad };
-    });
-    const low = useCpu ? 10 : 128;
-    const high = useCpu ? 40 : 512;
-    return draft.map((cell) => {
-      let tone: RangeTone = 'empty';
-      if (cell.bad) tone = 'bad';
-      else if (cell.cpu == null) tone = 'empty';
-      else if (cell.cpu >= high) tone = 'high';
-      else if (cell.cpu >= low) tone = 'steady';
-      else tone = 'low';
-      const when = formatShortDateTime(cell.from);
-      const title =
-        cell.cpu == null
-          ? when
-          : t(cell.bad ? 'detail.cellTitleErrors' : 'detail.cellTitle', {
-              when,
-              label: useCpu ? t('detail.charts.cpu') : t('detail.charts.memory'),
-              value: cell.cpu.toFixed(1),
-              unit: useCpu ? '%' : ' MB',
-            });
-      return { from: cell.from, tone, title };
-    });
-  }, [data, t]);
-
-  if (cells.length === 0) return null;
-  const start = new Date(data.points[0]!.ts);
-  const end = new Date(data.points[data.points.length - 1]!.ts);
-  const time = (date: Date) => formatShortDateTime(date.getTime());
-
-  return (
-    <div className="range-map">
-      <div className="range-map__cells" role="img" aria-label={t('detail.rangeMapLabel')}>
-        {cells.map((cell) => (
-          <span key={cell.from} className={`range-map__cell is-${cell.tone}`} title={cell.title} />
-        ))}
-      </div>
-      <div className="range-map__scale">
-        <span>{time(start)}</span>
-        <span>{time(end)}</span>
-      </div>
-    </div>
-  );
-}
-
 export function AppDetailPage() {
   const { appId = '' } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const range = searchParams.get('range') || '24h';
   const { auth } = useAuth();
   const { t } = useTranslation();
+  const [time, move] = useState<number | null>(null);
+  const [paused, setPaused] = useState(false);
   const [data, setData] = useState<DetailPayload | null>(null);
   const [error, setError] = useState<unknown>(null);
 
@@ -189,6 +117,7 @@ export function AppDetailPage() {
       }
     }
 
+    if (paused) return;
     void load();
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void load();
@@ -204,7 +133,7 @@ export function AppDetailPage() {
       window.removeEventListener('focus', onWake);
       document.removeEventListener('visibilitychange', onWake);
     };
-  }, [appId, range, auth.status]);
+  }, [appId, range, auth.status, paused]);
 
   const errorText = error ? describeError(error, 'detail.loadFailed') : null;
 
@@ -219,6 +148,9 @@ export function AppDetailPage() {
             role="tablist"
             aria-label={t('common.timeRange')}
           >
+            <button className="tab" onClick={() => setPaused(!paused)}>
+              {t(paused ? 'monitor.resume' : 'monitor.pause')}
+            </button>
             {RANGES.map((item) => (
               <button
                 key={item}
@@ -226,7 +158,11 @@ export function AppDetailPage() {
                 className={range === item ? 'tab active' : 'tab'}
                 role="tab"
                 aria-selected={range === item}
-                onClick={() => setSearchParams({ range: item })}
+                onClick={() => {
+                  move(null);
+                  setPaused(false);
+                  setSearchParams({ range: item });
+                }}
               >
                 {t(`ranges.${item}`)}
               </button>
@@ -244,91 +180,8 @@ export function AppDetailPage() {
 
       {data ? (
         <>
-          <RangeMap data={data} />
-          {hasSeries(data.points.map((p) => ({ ts: p.ts, value: p.cpu }))) ? (
-            <MetricSparkline
-              variant="hero"
-              title={t('detail.charts.cpu')}
-              unit="%"
-              points={data.points.map((p) => ({ ts: p.ts, value: p.cpu }))}
-              from={data.from}
-              to={data.to}
-              bucketMs={data.bucketMs}
-            />
-          ) : null}
-          <ChartStrip
-            data={data}
-            charts={[
-              {
-                title: t('detail.charts.memory'),
-                unit: 'MB',
-                points: data.points.map((p) => ({ ts: p.ts, value: p.rssMb })),
-              },
-              {
-                title: t('detail.charts.lag'),
-                unit: 'ms',
-                points: data.points.map((p) => ({ ts: p.ts, value: p.lagP95Ms })),
-              },
-              {
-                title: t('detail.charts.requestRate'),
-                unit: 'req/s',
-                points: data.http.map((p) => ({ ts: p.ts, value: p.reqPerSec })),
-              },
-              {
-                title: t('detail.charts.errorRate'),
-                unit: '%',
-                colorVar: 'var(--color-danger)',
-                points: data.http.map((p) => ({
-                  ts: p.ts,
-                  value: p.errorRate == null ? null : p.errorRate * 100,
-                })),
-              },
-              {
-                title: t('detail.charts.httpLatency'),
-                unit: 'ms',
-                points: data.http.map((p) => ({ ts: p.ts, value: p.latencyP95Ms })),
-              },
-            ]}
-          />
-
-          <section className="space-y-3">
-            <h2 className="text-foreground text-lg font-semibold">{t('detail.process')}</h2>
-            <ChartStrip
-              data={data}
-              charts={[
-                {
-                  title: t('detail.charts.heapUsed'),
-                  unit: 'MB',
-                  points: data.points.map((p) => ({ ts: p.ts, value: p.heapMb })),
-                },
-                {
-                  title: t('detail.charts.heapTotal'),
-                  unit: 'MB',
-                  points: data.points.map((p) => ({ ts: p.ts, value: p.heapTotalMb })),
-                },
-                {
-                  title: t('detail.charts.heapExternal'),
-                  unit: 'MB',
-                  points: data.points.map((p) => ({ ts: p.ts, value: p.heapExternalMb })),
-                },
-                {
-                  title: t('detail.charts.elu'),
-                  unit: '%',
-                  points: data.points.map((p) => ({
-                    ts: p.ts,
-                    value: p.elu == null ? null : p.elu * 100,
-                  })),
-                },
-                {
-                  title: t('detail.charts.gc'),
-                  unit: 'ms',
-                  points: data.points.map((p) => ({ ts: p.ts, value: p.gcP95Ms })),
-                },
-              ]}
-            />
-          </section>
-
-          <section>
+          <ProcessCharts data={data} time={time} move={move} />
+          <section className="glass-shell monitor-panel">
             <h2 className="text-foreground text-lg font-semibold">{t('detail.events')}</h2>
             {data.events.length === 0 ? (
               <p className="text-muted mt-3 text-sm">{t('detail.noEvents')}</p>
@@ -338,9 +191,18 @@ export function AppDetailPage() {
                   const crash = event.kind.toLowerCase().includes('crash');
                   return (
                     <li key={event.id}>
-                      <time dateTime={new Date(event.ts).toISOString()}>
-                        {formatDateTime(event.ts)}
-                      </time>
+                      <button
+                        className="text-accent"
+                        onClick={() => {
+                          move(event.ts);
+                          setPaused(true);
+                          window.scrollTo({ top: 0 });
+                        }}
+                      >
+                        <time dateTime={new Date(event.ts).toISOString()}>
+                          {formatDateTime(event.ts)}
+                        </time>
+                      </button>
                       <span>
                         <span className={crash ? 'text-danger font-medium' : 'font-medium'}>
                           {event.kind}
@@ -363,4 +225,113 @@ export function AppDetailPage() {
       ) : null}
     </div>
   );
+}
+
+function ProcessCharts({
+  data,
+  time,
+  move,
+}: {
+  data: DetailPayload;
+  time: number | null;
+  move: (ts: number | null) => void;
+}) {
+  const { t } = useTranslation();
+  const cursor = useMemo(() => ({ time, move, events: data.events }), [data, move, time]);
+  const charts = useMemo(
+    () => (
+      <>
+        {hasSeries(data.points.map((p) => ({ ts: p.ts, value: p.cpu }))) ? (
+          <MetricSparkline
+            variant="hero"
+            title={t('detail.charts.cpu')}
+            unit="%"
+            points={data.points.map((p) => ({ ts: p.ts, value: p.cpu }))}
+            from={data.from}
+            to={data.to}
+            bucketMs={data.bucketMs}
+          />
+        ) : null}
+        <ChartStrip
+          data={data}
+          charts={[
+            {
+              title: t('detail.charts.memory'),
+              unit: 'MB',
+              points: data.points.map((p) => ({ ts: p.ts, value: p.rssMb })),
+            },
+            {
+              title: t('detail.charts.lag'),
+              unit: 'ms',
+              points: data.points.map((p) => ({ ts: p.ts, value: p.lagP95Ms })),
+            },
+          ]}
+        />
+        {data.http.length > 0 && <h2 className="text-lg font-semibold">{t('monitor.traffic')}</h2>}
+        <ChartStrip
+          data={data}
+          charts={[
+            {
+              title: t('detail.charts.requestRate'),
+              unit: 'req/s',
+              points: data.http.map((p) => ({ ts: p.ts, value: p.reqPerSec })),
+            },
+            {
+              title: t('detail.charts.errorRate'),
+              unit: '%',
+              colorVar: 'var(--color-danger)',
+              points: data.http.map((p) => ({
+                ts: p.ts,
+                value: p.errorRate == null ? null : p.errorRate * 100,
+              })),
+            },
+            {
+              title: t('detail.charts.httpLatency'),
+              unit: 'ms',
+              points: data.http.map((p) => ({ ts: p.ts, value: p.latencyP95Ms })),
+            },
+          ]}
+        />
+
+        <section className="space-y-3">
+          <h2 className="text-foreground text-lg font-semibold">{t('detail.process')}</h2>
+          <ChartStrip
+            data={data}
+            charts={[
+              {
+                title: t('detail.charts.heapUsed'),
+                unit: 'MB',
+                points: data.points.map((p) => ({ ts: p.ts, value: p.heapMb })),
+              },
+              {
+                title: t('detail.charts.heapTotal'),
+                unit: 'MB',
+                points: data.points.map((p) => ({ ts: p.ts, value: p.heapTotalMb })),
+              },
+              {
+                title: t('detail.charts.heapExternal'),
+                unit: 'MB',
+                points: data.points.map((p) => ({ ts: p.ts, value: p.heapExternalMb })),
+              },
+              {
+                title: t('detail.charts.elu'),
+                unit: '%',
+                points: data.points.map((p) => ({
+                  ts: p.ts,
+                  value: p.elu == null ? null : p.elu * 100,
+                })),
+              },
+              {
+                title: t('detail.charts.gc'),
+                unit: 'ms',
+                points: data.points.map((p) => ({ ts: p.ts, value: p.gcP95Ms })),
+              },
+            ]}
+          />
+        </section>
+      </>
+    ),
+    [data, t],
+  );
+  return <Cursor.Provider value={cursor}>{charts}</Cursor.Provider>;
 }

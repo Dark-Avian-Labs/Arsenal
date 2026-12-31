@@ -13,6 +13,9 @@ import { App } from '../App';
 import { SentinelRouteSkeleton } from '../features/shell/skeletons';
 import { APP_PATHS } from './paths';
 
+const HistoryPage = lazy(() =>
+  import('../features/home/Timeline').then((m) => ({ default: m.HistoryPage })),
+);
 const HomePage = lazy(() =>
   import('../features/home/HomePage').then((mod) => ({
     default: mod.HomePage,
@@ -44,12 +47,20 @@ export const router = createBrowserRouter(
         </ErrorBoundary>
       }
     >
-      <Route element={<Layout suspenseFallback={<SentinelRouteSkeleton />} />}>
+      <Route element={<Layout showSearch={false} suspenseFallback={<SentinelRouteSkeleton />} />}>
         <Route
           path={APP_PATHS.home}
           element={
             <ProtectedRoute requireAdmin pending={<SentinelRouteSkeleton />}>
               <HomePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={APP_PATHS.history}
+          element={
+            <ProtectedRoute requireAdmin pending={<SentinelRouteSkeleton />}>
+              <HistoryPage />
             </ProtectedRoute>
           }
         />

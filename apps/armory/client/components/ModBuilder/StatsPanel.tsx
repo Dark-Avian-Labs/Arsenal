@@ -36,12 +36,14 @@ interface StatsPanelProps {
   displayName?: string;
   abilities?: ReactNode;
   slots?: ModSlot[];
+  originalSlots?: ModSlot[];
   shardSlots?: ShardSlotConfig[];
   shardTypes?: ShardType[];
   valenceBonus?: ValenceBonus | null;
   incarnonEnabled?: boolean;
   incarnonData?: IncarnonData | null;
   incarnonSelections?: IncarnonSelection[];
+  readOnly?: boolean;
   headerActions?: ReactNode;
 }
 
@@ -51,12 +53,14 @@ export function StatsPanel({
   displayName,
   abilities,
   slots,
+  originalSlots,
   shardSlots,
   shardTypes,
   valenceBonus,
   incarnonEnabled = false,
   incarnonData = null,
   incarnonSelections,
+  readOnly,
   headerActions,
 }: StatsPanelProps) {
   const { t } = useTranslation();
@@ -65,7 +69,7 @@ export function StatsPanel({
     <div className="glass-panel overflow-visible p-4">
       <div className="mb-3 flex items-start justify-between gap-2">
         <h3 className="text-muted text-sm font-semibold tracking-wider uppercase">
-          {t('stats.title')}
+          {originalSlots ? t('builder.preview') : t('stats.title')}
         </h3>
         {headerActions ? (
           <div className="flex shrink-0 items-center gap-1">{headerActions}</div>
@@ -75,10 +79,12 @@ export function StatsPanel({
       {isAvatar ? (
         <AvatarStats
           avatar={equipment as AvatarEquipment}
+          readOnly={readOnly}
           compact={type === 'companion'}
           displayName={displayName}
           abilities={type === 'warframe' ? abilities : undefined}
           slots={slots}
+          originalSlots={originalSlots}
           shardSlots={type === 'warframe' ? shardSlots : undefined}
           shardTypes={type === 'warframe' ? shardTypes : undefined}
         />
@@ -86,6 +92,7 @@ export function StatsPanel({
         <WeaponStats
           weapon={equipment as Weapon}
           slots={slots}
+          originalSlots={originalSlots}
           valenceBonus={valenceBonus}
           incarnonEnabled={incarnonEnabled}
           incarnonData={incarnonData}
@@ -98,18 +105,22 @@ export function StatsPanel({
 
 function AvatarStats({
   avatar,
+  readOnly,
   compact,
   displayName,
   abilities,
   slots,
+  originalSlots,
   shardSlots,
   shardTypes,
 }: {
   avatar: AvatarEquipment;
+  readOnly?: boolean;
   compact: boolean;
   displayName?: string;
   abilities?: ReactNode;
   slots?: ModSlot[];
+  originalSlots?: ModSlot[];
   shardSlots?: ShardSlotConfig[];
   shardTypes?: ShardType[];
 }) {
@@ -139,10 +150,15 @@ function AvatarStats({
         )
       : undefined;
 
+  const original = useMemo(
+    () => (originalSlots ? calculateWarframeStats(entity, originalSlots, shardBonuses) : null),
+    [originalSlots, entity, shardBonuses],
+  );
   const baseStatsDisplay: Array<{
     label: string;
     baseDisplay: string | undefined;
     moddedDisplay?: string;
+    previous?: string;
     color?: StatColor;
   }> = [
     (() => {
@@ -152,6 +168,7 @@ function AvatarStats({
         label: t('stats.health'),
         baseDisplay: base?.toFixed(0),
         moddedDisplay: m != null ? m.toFixed(0) : undefined,
+        previous: original ? original.health.modded.toFixed(0) : undefined,
         color: base != null && m != null ? statColor(base, m) : undefined,
       };
     })(),
@@ -162,6 +179,7 @@ function AvatarStats({
         label: t('stats.shield'),
         baseDisplay: base?.toFixed(0),
         moddedDisplay: m != null ? m.toFixed(0) : undefined,
+        previous: original ? original.shield.modded.toFixed(0) : undefined,
         color: base != null && m != null ? statColor(base, m) : undefined,
       };
     })(),
@@ -172,6 +190,7 @@ function AvatarStats({
         label: t('stats.armor'),
         baseDisplay: base?.toFixed(0),
         moddedDisplay: m != null ? m.toFixed(0) : undefined,
+        previous: original ? original.armor.modded.toFixed(0) : undefined,
         color: base != null && m != null ? statColor(base, m) : undefined,
       };
     })(),
@@ -184,6 +203,7 @@ function AvatarStats({
               label: t('stats.sprintSpeed'),
               baseDisplay: base?.toFixed(2),
               moddedDisplay: m != null ? m.toFixed(2) : undefined,
+              previous: original ? original.sprintSpeed.modded.toFixed(2) : undefined,
               color: base != null && m != null ? statColor(base, m) : undefined,
             };
           })(),
@@ -196,6 +216,7 @@ function AvatarStats({
         label: t('stats.energy'),
         baseDisplay: base?.toFixed(0),
         moddedDisplay: m != null ? m.toFixed(0) : undefined,
+        previous: original ? original.energy.modded.toFixed(0) : undefined,
         color: base != null && m != null ? statColor(base, m) : undefined,
       };
     })(),
@@ -205,6 +226,7 @@ function AvatarStats({
     label: string;
     baseDisplay: string;
     moddedDisplay?: string;
+    previous?: string;
     color?: StatColor;
   }> =
     !compact && calc
@@ -213,24 +235,28 @@ function AvatarStats({
             label: t('stats.duration'),
             baseDisplay: '100%',
             moddedDisplay: `${calc.abilityDuration.modded.toFixed(0)}%`,
+            previous: original ? `${original.abilityDuration.modded.toFixed(0)}%` : undefined,
             color: statColor(100, calc.abilityDuration.modded),
           },
           {
             label: t('stats.efficiency'),
             baseDisplay: '100%',
             moddedDisplay: `${calc.abilityEfficiency.modded.toFixed(0)}%`,
+            previous: original ? `${original.abilityEfficiency.modded.toFixed(0)}%` : undefined,
             color: statColor(100, calc.abilityEfficiency.modded),
           },
           {
             label: t('stats.range'),
             baseDisplay: '100%',
             moddedDisplay: `${calc.abilityRange.modded.toFixed(0)}%`,
+            previous: original ? `${original.abilityRange.modded.toFixed(0)}%` : undefined,
             color: statColor(100, calc.abilityRange.modded),
           },
           {
             label: t('stats.strength'),
             baseDisplay: '100%',
             moddedDisplay: `${calc.abilityStrength.modded.toFixed(0)}%`,
+            previous: original ? `${original.abilityStrength.modded.toFixed(0)}%` : undefined,
             color: statColor(100, calc.abilityStrength.modded),
           },
         ]
@@ -280,7 +306,11 @@ function AvatarStats({
                 <span
                   className={`font-mono font-medium tabular-nums ${stat.moddedDisplay != null && stat.color !== 'text-foreground' ? stat.color : 'text-foreground'}`}
                 >
-                  {stat.moddedDisplay ?? stat.baseDisplay}
+                  <StatValue
+                    before={stat.previous}
+                    after={stat.moddedDisplay ?? stat.baseDisplay}
+                    lower={stat.label === t('stats.reload')}
+                  />
                 </span>
               </div>
             ),
@@ -299,7 +329,11 @@ function AvatarStats({
                 <span
                   className={`font-mono font-medium tabular-nums ${stat.moddedDisplay != null && stat.color !== 'text-foreground' ? stat.color : 'text-foreground'}`}
                 >
-                  {stat.moddedDisplay ?? stat.baseDisplay}
+                  <StatValue
+                    before={stat.previous}
+                    after={stat.moddedDisplay ?? stat.baseDisplay}
+                    lower={stat.label === t('stats.reload')}
+                  />
                 </span>
               </div>
             ))}
@@ -308,12 +342,17 @@ function AvatarStats({
       )}
 
       {passiveText && (
-        <div className="border-glass-divider mt-3 border-t pt-2">
-          <div className="text-muted text-[10px] font-semibold uppercase">{t('stats.passive')}</div>
+        <details
+          open={!readOnly || passiveText.length < 200}
+          className="border-glass-divider mt-3 border-t pt-2"
+        >
+          <summary className="text-muted cursor-pointer text-[10px] font-semibold uppercase">
+            {t('stats.passive')}
+          </summary>
           <div className="text-muted mt-1 text-xs leading-relaxed">
             <PassiveText text={passiveText} />
           </div>
-        </div>
+        </details>
       )}
 
       {abilities && <div className="border-glass-divider mt-3 border-t pt-2">{abilities}</div>}
@@ -455,6 +494,28 @@ function statColor(base: number, modded: number, lowerIsBetter = false): StatCol
   return positive ? 'text-success' : 'text-danger';
 }
 
+function StatValue({
+  before,
+  after,
+  lower = false,
+  color,
+}: {
+  before?: string;
+  after?: string | number;
+  lower?: boolean;
+  color?: StatColor;
+}) {
+  if (!before || before === after) return <>{after}</>;
+  return (
+    <>
+      <span className="text-muted">{before} → </span>
+      <span className={color ?? statColor(parseFloat(before), parseFloat(String(after)), lower)}>
+        {after}
+      </span>
+    </>
+  );
+}
+
 function formatBigNumber(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
   if (n >= 10_000) return `${(n / 1000).toFixed(1)}k`;
@@ -466,6 +527,7 @@ function formatBigNumber(n: number): string {
 function WeaponStats({
   weapon,
   slots,
+  originalSlots,
   valenceBonus,
   incarnonEnabled = false,
   incarnonData = null,
@@ -473,6 +535,7 @@ function WeaponStats({
 }: {
   weapon: Weapon;
   slots?: ModSlot[];
+  originalSlots?: ModSlot[];
   valenceBonus?: ValenceBonus | null;
   incarnonEnabled?: boolean;
   incarnonData?: IncarnonData | null;
@@ -497,10 +560,22 @@ function WeaponStats({
   const rivenDisposition = getEffectiveRivenDisposition(weapon);
   const dispositionPips = rivenDisposition != null ? getDispositionPips(rivenDisposition) : null;
 
+  const original = useMemo(
+    () =>
+      originalSlots
+        ? calculateWeaponDps(weapon, originalSlots, valenceBonus, {
+            enabled: incarnonEnabled,
+            data: incarnonData,
+            selections: incarnonSelections,
+          })
+        : null,
+    [weapon, originalSlots, valenceBonus, incarnonEnabled, incarnonData, incarnonSelections],
+  );
   const moddedStats: Array<{
     label: string;
     baseDisplay: string | number | undefined;
     moddedDisplay?: string;
+    previous?: string;
     color?: StatColor;
   }> = [
     (() => {
@@ -510,6 +585,7 @@ function WeaponStats({
         label: t('stats.totalDamage'),
         baseDisplay: base?.toFixed(1),
         moddedDisplay: m != null ? m.toFixed(1) : undefined,
+        previous: original ? original.modded.totalDamage.toFixed(1) : undefined,
         color: base != null && m != null ? statColor(base, m) : undefined,
       };
     })(),
@@ -520,6 +596,7 @@ function WeaponStats({
         label: t('stats.critChance'),
         baseDisplay: base ? formatPercent(base) : undefined,
         moddedDisplay: m != null ? formatPercent(m) : undefined,
+        previous: original ? formatPercent(original.modded.critChance) : undefined,
         color: base != null && m != null ? statColor(base, m) : undefined,
       };
     })(),
@@ -530,6 +607,7 @@ function WeaponStats({
         label: t('stats.critMultiplier'),
         baseDisplay: base ? `${base.toFixed(1)}x` : undefined,
         moddedDisplay: m != null ? `${m.toFixed(1)}x` : undefined,
+        previous: original ? `${original.modded.critMultiplier.toFixed(1)}x` : undefined,
         color: base != null && m != null ? statColor(base, m) : undefined,
       };
     })(),
@@ -540,6 +618,7 @@ function WeaponStats({
         label: t('stats.statusChance'),
         baseDisplay: base ? formatPercent(base) : undefined,
         moddedDisplay: m != null ? formatPercent(m) : undefined,
+        previous: original ? formatPercent(original.modded.statusChance) : undefined,
         color: base != null && m != null ? statColor(base, m) : undefined,
       };
     })(),
@@ -550,6 +629,7 @@ function WeaponStats({
         label: isMelee ? t('stats.attackSpeed') : t('stats.fireRate'),
         baseDisplay: base?.toFixed(2),
         moddedDisplay: m != null ? m.toFixed(2) : undefined,
+        previous: original ? original.modded.fireRate.toFixed(2) : undefined,
         color: base != null && m != null ? statColor(base, m) : undefined,
       };
     })(),
@@ -562,6 +642,7 @@ function WeaponStats({
               label: t('stats.multishot'),
               baseDisplay: base.toFixed(2),
               moddedDisplay: m != null ? m.toFixed(2) : undefined,
+              previous: original ? original.modded.multishot.toFixed(2) : undefined,
               color: m != null ? statColor(base, m) : undefined,
             };
           })(),
@@ -576,6 +657,7 @@ function WeaponStats({
               label: t('stats.magazine'),
               baseDisplay: base,
               moddedDisplay: m != null ? String(m) : undefined,
+              previous: original ? String(original.modded.magazineSize) : undefined,
               color: base != null && m != null ? statColor(base, m) : undefined,
             };
           })(),
@@ -586,6 +668,7 @@ function WeaponStats({
               label: t('stats.reload'),
               baseDisplay: base ? `${base.toFixed(1)}s` : undefined,
               moddedDisplay: m != null ? `${m.toFixed(2)}s` : undefined,
+              previous: original ? `${original.modded.reloadTime.toFixed(2)}s` : undefined,
               color: base != null && m != null ? statColor(base, m, true) : undefined,
             };
           })(),
@@ -639,7 +722,11 @@ function WeaponStats({
                 <span
                   className={`font-mono font-medium tabular-nums ${stat.moddedDisplay != null && stat.color !== 'text-foreground' ? stat.color : 'text-foreground'}`}
                 >
-                  {stat.moddedDisplay ?? stat.baseDisplay}
+                  <StatValue
+                    before={stat.previous}
+                    after={stat.moddedDisplay ?? stat.baseDisplay}
+                    lower={stat.label === t('stats.reload')}
+                  />
                 </span>
               </div>
             ),
@@ -688,27 +775,44 @@ function WeaponStats({
             <div className="flex justify-between text-xs">
               <span className="text-muted">{t('stats.avgHit')}</span>
               <span className="text-foreground font-mono font-semibold tabular-nums">
-                {formatBigNumber(calc.averageHit)}
+                <StatValue
+                  before={original ? formatBigNumber(original.averageHit) : undefined}
+                  after={formatBigNumber(calc.averageHit)}
+                  color={original ? statColor(original.averageHit, calc.averageHit) : undefined}
+                />
               </span>
             </div>
             <div className="flex justify-between text-xs">
               <span className="text-muted">{t('stats.burstDps')}</span>
               <span className="text-accent font-mono font-semibold tabular-nums">
-                {formatBigNumber(calc.burstDps)}
+                <StatValue
+                  before={original ? formatBigNumber(original.burstDps) : undefined}
+                  after={formatBigNumber(calc.burstDps)}
+                  color={original ? statColor(original.burstDps, calc.burstDps) : undefined}
+                />
               </span>
             </div>
             {!isMelee && (
               <div className="flex justify-between text-xs">
                 <span className="text-muted">{t('stats.sustainedDps')}</span>
                 <span className="text-accent font-mono font-semibold tabular-nums">
-                  {formatBigNumber(calc.sustainedDps)}
+                  <StatValue
+                    before={original ? formatBigNumber(original.sustainedDps) : undefined}
+                    after={formatBigNumber(calc.sustainedDps)}
+                    color={
+                      original ? statColor(original.sustainedDps, calc.sustainedDps) : undefined
+                    }
+                  />
                 </span>
               </div>
             )}
             <div className="flex justify-between text-xs">
               <span className="text-muted">{t('stats.statusPerSec')}</span>
               <span className="text-foreground font-mono font-medium tabular-nums">
-                {calc.statusPerSec.toFixed(2)}
+                <StatValue
+                  before={original?.statusPerSec.toFixed(2)}
+                  after={calc.statusPerSec.toFixed(2)}
+                />
               </span>
             </div>
           </div>

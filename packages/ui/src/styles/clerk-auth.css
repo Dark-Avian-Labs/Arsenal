@@ -1,5 +1,31 @@
-.clerk-auth-page {
-  min-height: calc(100vh - var(--app-chrome-height, 220px));
+#main-content:has(.clerk-auth-page) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: safe center;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.clerk-auth-shell .cl-cardBox {
+  border-radius: 0 !important;
+  overflow: visible !important;
+}
+
+.clerk-auth-shell .cl-card-inner {
+  padding: 0 !important;
+}
+
+.clerk-auth-shell .cl-main {
+  gap: 1rem !important;
+}
+
+@media (max-height: 800px) {
+  .clerk-auth-shell {
+    padding-block: 1rem;
+  }
+
+  .clerk-auth-shell .cl-main .cl-divider-row {
+    margin-block: 0;
+  }
 }
 
 .clerk-auth-shell {
@@ -351,7 +377,7 @@
 /*
  * Clerk UserProfile modal. It is built from Clerk's own markup, so it only gets the same tokens the
  * app's own modals use (.modal / .modal-overlay): surface, border, radius and shadow per UI style
- * (Ink, Acrylic) and colour mode, plus Acrylic's blur, noise and exclusion layers.
+ * and colour mode, plus Acrylic's optional blur.
  */
 .clerk-profile-backdrop {
   background: oklch(8% 0.01 260 / 0.62) !important;
@@ -469,69 +495,8 @@ html.ui-acrylic:not(.dark) .clerk-profile-backdrop {
 }
 
 html.ui-acrylic .clerk-profile-glass,
-html.ui-acrylic .clerk-profile-backdrop .cl-cardBox {
-  overflow: visible !important;
-  background: var(--color-glass) !important;
-  box-shadow: var(--acrylic-inset), var(--shadow-panel) !important;
-  -webkit-backdrop-filter: var(--acrylic-backdrop);
-  backdrop-filter: var(--acrylic-backdrop);
-}
-
+html.ui-acrylic .clerk-profile-backdrop .cl-cardBox,
 html.ui-acrylic .clerk-profile-menu {
-  background: var(--color-glass) !important;
-  box-shadow: var(--acrylic-inset), var(--shadow-panel) !important;
-  -webkit-backdrop-filter: var(--acrylic-backdrop);
-  backdrop-filter: var(--acrylic-backdrop);
-}
-
-html.ui-acrylic .clerk-profile-glass::before,
-html.ui-acrylic .clerk-profile-backdrop .cl-cardBox::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: var(--acrylic-exclusion);
-  opacity: 0.04;
-  mix-blend-mode: exclusion;
-}
-
-html.ui-acrylic .clerk-profile-glass::after,
-html.ui-acrylic .clerk-profile-backdrop .cl-cardBox::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background-image: var(--acrylic-noise);
-  background-size: 128px 128px;
-  opacity: 0.055;
-  mix-blend-mode: overlay;
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  html.ui-acrylic .clerk-profile-glass,
-  html.ui-acrylic .clerk-profile-backdrop .cl-cardBox,
-  html.ui-acrylic .clerk-profile-menu {
-    background: var(--acrylic-fallback) !important;
-  }
-}
-
-html.ui-acrylic .clerk-auth-shell .clerk-secured-strip {
-  -webkit-backdrop-filter: var(--acrylic-backdrop);
-  backdrop-filter: var(--acrylic-backdrop);
-  box-shadow: var(--acrylic-inset);
-}
-
-html.ui-acrylic .clerk-auth-shell .cl-social-btn {
-  -webkit-backdrop-filter: var(--acrylic-backdrop);
-  backdrop-filter: var(--acrylic-backdrop);
-}
-
-html.ui-acrylic .clerk-auth-shell :is(.cl-field-input, .cl-formFieldInput),
-html.ui-acrylic .clerk-auth-shell .cl-otp-cell,
-html.ui-acrylic .clerk-auth-shell .cl-identity-preview {
-  border-radius: var(--radius-ui) !important;
+  -webkit-backdrop-filter: var(--acrylic-backdrop, none);
+  backdrop-filter: var(--acrylic-backdrop, none);
 }

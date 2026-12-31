@@ -121,6 +121,23 @@ describe('builds API routes', () => {
     expect(res.body.is_owner).toBe(false);
   });
 
+  it('copies an editable build into the admin’s private builds without changing the owner’s original', async () => {
+    const app = createTestApp();
+    const id = insertTestBuild(dbState.db!, { name: 'Original', visibility: 'public' });
+    auth.asAdmin('armory', 'user_admin');
+    const source = await request(app).get(`/api/builds/${id}`).expect(200);
+    expect(source.body).toMatchObject({ can_edit: true, is_owner: false });
+
+    const copy = await request(app).post(`/api/builds/${id}/copy`).send({ name: 'Original 2' }).expect(200);
+    expect(copy.body.id).not.toBe(id);
+    const saved = await request(app).get(`/api/builds/${copy.body.id}`).expect(200);
+    expect(saved.body).toMatchObject({ is_owner: true, build: { name: 'Original 2', visibility: 'private' } });
+
+    auth.signIn('user_owner');
+    const original = await request(app).get(`/api/builds/${id}`).expect(200);
+    expect(original.body).toMatchObject({ is_owner: true, build: source.body.build });
+  });
+
   it('allows reading public builds from non-owners', async () => {
     insertTestBuild(dbState.db!, { name: 'Public', visibility: 'public' });
     auth.signIn('user_other');
@@ -223,6 +240,49 @@ describe('builds API routes', () => {
     expect(res.body.error).toBe(`Build limit reached (max ${MAX_BUILDS_PER_USER} per user)`);
   });
 
+  it('only discovers public builds and loadouts, including when combining equipment filters', async () => {
+    const db = dbState.db!,
+      app = createTestApp();
+    const frame = insertTestBuild(db, { name: 'Find frame', visibility: 'public', equipmentUniqueName: 'Frame' });
+    const gun = insertTestBuild(db, {
+      name: 'Find gun',
+      visibility: 'public',
+      equipmentUniqueName: 'Gun',
+      equipmentType: 'primary',
+    });
+    const kit = insertTestLoadout(db, { name: 'Find kit', visibility: 'public' });
+    linkLoadoutBuild(db, kit, frame);
+    linkLoadoutBuild(db, kit, gun, 'primary');
+    for (const visibility of ['private', 'unlisted']) {
+      const hidden = insertTestBuild(db, { visibility, name: 'Find hidden', equipmentUniqueName: visibility });
+      linkLoadoutBuild(db, kit, hidden, visibility === 'private' ? 'secondary' : 'melee');
+      linkLoadoutBuild(db, insertTestLoadout(db, { visibility, name: 'Find secret' }), frame);
+    }
+    const get = async (path: string) =>
+      (
+        await request(app)
+          .get('/api/' + path)
+          .expect(200)
+      ).body;
+    const search = await get('search?q=find&community=1');
+    expect(search.builds).toHaveLength(2);
+    expect(search.loadouts).toEqual([{ id: kit, name: 'Find kit' }]);
+    auth.asAdmin('armory', 'user_owner');
+    const latest = await get('builds/latest?limit=2');
+    expect(latest.builds).toHaveLength(2);
+    expect(latest.moreBuilds).toBe(false);
+    expect(latest.builds[0]).not.toHaveProperty('owner_user_id');
+    expect((await get('builds/latest?limit=1')).moreBuilds).toBe(true);
+    expect((await get('builds/catalog')).entries.map((e: { loadout_count: number }) => e.loadout_count)).toEqual([
+      1, 1,
+    ]);
+    const found = await get('builds/by-equipment?equipment_type=warframe&equipment_unique_name=Frame');
+    expect(found.loadouts).toHaveLength(1);
+    expect(found.loadouts[0].builds).toHaveLength(2);
+    expect((await get('builds/loadouts?item=Frame&item=Gun')).loadouts).toHaveLength(1);
+    expect((await get('builds/loadouts?item=Frame&item=unlisted')).loadouts).toEqual([]);
+  });
+
   it('caches public build catalog responses and busts on create', async () => {
     insertTestBuild(dbState.db!, {
       name: 'Public',
@@ -237,6 +297,7 @@ describe('builds API routes', () => {
         equipment_type: 'warframe',
         equipment_unique_name: '/Lotus/Powersuits/Excalibur/Excalibur',
         build_count: 1,
+        loadout_count: 0,
       },
     ]);
 
@@ -305,6 +366,8 @@ describe('builds API routes', () => {
     expect((await request(app).post(`/api/builds/${buildId}/favorite`)).status).toBe(200);
     const favBefore = await request(app).get('/api/builds/favorites');
     expect(favBefore.body.builds).toHaveLength(1);
+    expect(favBefore.body.builds[0]).toMatchObject({ owner_username: 'testuser', owner_deleted: false });
+    expect(favBefore.body.builds[0]).not.toHaveProperty('share_token');
 
     const cardPublic = await request(app).get(`/api/builds/${buildId}/card.svg`);
     expect(cardPublic.status).toBe(200);

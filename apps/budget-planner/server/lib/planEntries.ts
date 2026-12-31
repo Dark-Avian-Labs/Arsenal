@@ -3,7 +3,7 @@ import type { SqliteDatabase } from '@dark-avian-labs/server-kit';
 import type { EntryFrequency, EntryKind } from '../db/appSchema.ts';
 
 export const ENTRY_SELECT = `id, plan_id, category_id, account_id, name, amount_cents, kind, frequency,
-              due_day, due_month, due_year, comment, provider, end_date, final_amount_cents, archived_at, sort_order`;
+              due_day, due_month, due_year, comment, provider, start_date, amount_history, end_date, final_amount_cents, archived_at, sort_order`;
 
 export type PlanEntryRow = {
   id: string;
@@ -19,6 +19,8 @@ export type PlanEntryRow = {
   due_year: number | null;
   comment: string | null;
   provider: string | null;
+  start_date: string | null;
+  amount_history: Record<string, number>;
   end_date: string | null;
   final_amount_cents: number | null;
   archived_at: string | null;
@@ -78,6 +80,11 @@ export function syncOnceArchiveState(
   tx();
 }
 
+export function readEntry(row: unknown): PlanEntryRow {
+  const entry = row as Omit<PlanEntryRow, 'amount_history'> & { amount_history: string };
+  return { ...entry, amount_history: JSON.parse(entry.amount_history) };
+}
+
 export function listPlanEntries(
   db: SqliteDatabase,
   planId: string,
@@ -88,7 +95,8 @@ export function listPlanEntries(
   if (includeAllArchived) {
     return db
       .prepare(`SELECT ${ENTRY_SELECT} FROM entries WHERE plan_id = ? ORDER BY sort_order, name`)
-      .all(planId) as PlanEntryRow[];
+      .all(planId)
+      .map(readEntry);
   }
 
   return db
@@ -101,5 +109,6 @@ export function listPlanEntries(
          )
        ORDER BY sort_order, name`,
     )
-    .all(planId, year, month) as PlanEntryRow[];
+    .all(planId, year, month)
+    .map(readEntry);
 }

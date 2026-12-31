@@ -1,9 +1,11 @@
 import { apiFetch, SelectDropdown, useAuth } from '@dark-avian-labs/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 
 import { describeError, responseError } from '../../i18n/apiErrors';
 import { formatDateTime, formatMs, formatTime } from '../../i18n/format';
+import { runLink } from '../home/Timeline';
 import { SentinelTabs } from '../shell/SentinelTabs';
 import { ForgejoSkeleton } from '../shell/skeletons';
 import { ActionsChart, type ChartPoint } from './ActionsChart';
@@ -221,30 +223,6 @@ export function ForgejoPage() {
                 {t('common.updated', { time: formatTime(updatedAt) })}
               </span>
             ) : null}
-            <dl className="text-muted ml-auto flex flex-wrap items-center gap-x-5 gap-y-1 px-2 text-sm">
-              <div>
-                {t('forgejo.stats.runs')}{' '}
-                <span className="text-foreground font-medium">{summary?.runCount ?? '-'}</span>
-              </div>
-              <div>
-                {t('forgejo.stats.fail')}{' '}
-                <span className="text-foreground font-medium">
-                  {summary?.failurePercent == null ? '-' : `${summary.failurePercent.toFixed(0)}%`}
-                </span>
-              </div>
-              <div>
-                {t('forgejo.stats.p50')}{' '}
-                <span className="text-foreground font-medium">
-                  {summary?.medianDurationMs == null ? '-' : formatMs(summary.medianDurationMs)}
-                </span>
-              </div>
-              <div>
-                {t('forgejo.stats.p95')}{' '}
-                <span className="text-foreground font-medium">
-                  {summary?.p95DurationMs == null ? '-' : formatMs(summary.p95DurationMs)}
-                </span>
-              </div>
-            </dl>
           </>
         }
       />
@@ -306,7 +284,7 @@ export function ForgejoPage() {
 
       {error || runs !== null ? (
         <>
-          <div className="summary-readout">
+          <div className="summary-readout glass-shell monitor-panel">
             <MetricCard
               label={t('forgejo.cards.runs')}
               value={summary ? String(summary.runCount) : '-'}
@@ -369,6 +347,25 @@ export function ForgejoPage() {
         </p>
       ) : null}
 
+      {status === 'any' && summary && summary.failureCount > 0 && (
+        <div className="glass-shell monitor-tools p-3">
+          <button className="tab text-danger" onClick={() => setStatus('failure')}>
+            {t('monitor.failures')} · {summary.failureCount}
+          </button>
+          {runs
+            ?.filter((r) => r.status === 'failure' && r.startedAt && r.startedAt > 0)
+            .slice(0, 3)
+            .map((r) => (
+              <Link
+                className="tab"
+                key={r.owner + r.repo + r.runId}
+                to={runLink(r, r.startedAt!, r.stoppedAt)}
+              >
+                {r.repo} · {r.workflowId} #{r.runNumber}
+              </Link>
+            ))}
+        </div>
+      )}
       {summary && filters.workflow && summary.repos.length > 0 ? (
         <div className="table-container glass-surface">
           <div className="table-scroll">
@@ -449,9 +446,21 @@ export function ForgejoPage() {
                       </a>
                     </td>
                     <td title={run.title}>
-                      <span className="block truncate">{run.workflowId}</span>
+                      {run.startedAt && run.startedAt > 0 ? (
+                        <Link
+                          className="text-accent block truncate"
+                          to={runLink(run, run.startedAt, run.stoppedAt)}
+                        >
+                          {run.workflowId} #{run.runNumber} ↗
+                        </Link>
+                      ) : (
+                        run.workflowId
+                      )}
                     </td>
-                    <td className={statusClass(run.status)}>{statusLabel(run.status)}</td>
+                    <td className={statusClass(run.status)}>
+                      {run.status === 'running' && <span className="running-light" aria-hidden />}
+                      {statusLabel(run.status)}
+                    </td>
                     <td>{run.event || '-'}</td>
                     <td className="truncate">{run.ref || '-'}</td>
                     <td>

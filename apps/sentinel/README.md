@@ -18,9 +18,11 @@ It is for the person who wants the graphs when something feels slow, without sta
 
 ## Features
 
-**A fleet list.** Each app shows how many restarts and crashes it had in the last day. Open one for the charts.
+**Fleet.** Check host CPU, load, memory and peak concurrent local jobs on one timeline. Select a time to see overlapping jobs. Each process has its own 24-hour scale. Open it for synchronized charts and restart markers.
 
-**Forgejo Actions.** The Forgejo tab polls workflow runs across your owners, filters by workflow and status, and charts volume and duration.
+**History.** Host samples are kept for 48 hours, hourly summaries for 365 days and daily summaries indefinitely. Add a dated change and compare equal windows before and after it. The comparison skips the interval containing the change. HTTP summaries cover 90 days and Forgejo runs cover 180 days, so older comparisons can have gaps.
+
+**Forgejo Actions.** The Forgejo tab polls workflow runs across your owners, filters by workflow and status, and charts volume and duration. Select a workflow to see its jobs. Sentinel estimates execution windows from the first and last timed steps. Queued work has no execution window. Local concurrency uses the Shockwave labels in [the Actions client](server/actions/client.ts). Windows and unknown labels appear in job details only. If you move a runner, update the label mapping before collecting more jobs.
 
 **The numbers that explain a stall.** CPU and memory sit next to HTTP p95 latency and event-loop lag. A process can look idle on CPU and still be late on requests. Both are on the same page.
 
@@ -30,7 +32,7 @@ It is for the person who wants the graphs when something feels slow, without sta
 
 ## What you should know
 
-The dashboard is limited to admin accounts. A normal Dark Avian Labs sign-in is not enough. The same account system is the one Codex and Armory use. The left rail still jumps between the hosted apps.
+The dashboard is limited to admin accounts. A normal Dark Avian Labs sign-in is not enough. The same account system is the one Codex and Armory use.
 
 Ping and error digests stay in pm2-discord. Sentinel is the page you open for the graphs.
 

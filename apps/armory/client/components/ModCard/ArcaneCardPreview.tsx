@@ -76,7 +76,11 @@ export function ArcaneCardPreview({
           >
             <img
               src={arcaneArt}
-              alt="art"
+              key={arcaneArt}
+              alt=""
+              onError={(event) => {
+                event.currentTarget.hidden = true;
+              }}
               className="object-cover"
               style={{
                 width: L.artWidth * s,

@@ -10,13 +10,14 @@ import {
   remapAccountColor,
   type AccountColor,
 } from '../../../shared/accountColors';
-import { MAX_PLAN_YEAR, MIN_PLAN_YEAR, type PlanMonth } from '../../../shared/planMonth';
+import { priceAt, paymentDate } from '../../../shared/dueThisMonth';
+import { monthKey, MAX_PLAN_YEAR, MIN_PLAN_YEAR, type PlanMonth } from '../../../shared/planMonth';
 import { PAYMENT_PROVIDERS } from '../../../shared/providers';
 import { AccountColorPicker } from '../../components/budget/AccountColorPicker';
 import { FormSelect } from '../../components/ui/FormSelect';
 import { apiErrorMessage } from '../../lib/apiError';
 import { entryPayloadFieldErrors, type EntryPayload } from '../../lib/entryPayload';
-import { centsToInput, parseAmountToCents } from '../../lib/format';
+import { formatMoney, formatIsoDate, centsToInput, parseAmountToCents } from '../../lib/format';
 import { applyEntryToPlan } from '../../lib/planEntriesState';
 import type {
   Account,
@@ -113,7 +114,7 @@ export function EntrySheet({
   onRequestDelete,
 }: {
   open: boolean;
-  mode: 'create' | 'edit';
+  mode: 'create' | 'edit' | 'manage';
   planId: string;
   entry: Entry | null;
   data: PlanDetail;
@@ -128,6 +129,17 @@ export function EntrySheet({
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
+  const manage = mode === 'manage';
+  const firstDay = monthKey(selectedMonth.year, selectedMonth.month) + '-01';
+  const current = entry
+    ? priceAt(entry, paymentDate(selectedMonth.year, selectedMonth.month, entry.due_day))
+    : null;
+  const [start, setStart] = useState(entry ? (entry.start_date ?? '') : firstDay);
+  const [effective, setEffective] = useState(
+    current?.from && current.from > firstDay ? current.from : firstDay,
+  );
+  const [correct, setCorrect] = useState(false);
+  const [remove, setRemove] = useState('');
   const [form, setForm] = useState<EntryFormState>(() =>
     emptyForm(data.categories[0]?.id ?? '', selectedMonth.year, selectedMonth.month),
   );
@@ -147,7 +159,8 @@ export function EntrySheet({
 
   useEffect(() => {
     if (!open) return;
-    if (mode === 'edit' && entry) setForm(entryToForm(entry, locale));
+    if (mode === 'edit' && entry)
+      setForm({ ...entryToForm(entry, locale), amount: centsToInput(current!.amount, locale) });
     else setForm(emptyForm(data.categories[0]?.id ?? '', selectedMonth.year, selectedMonth.month));
     resetFieldEditors();
   }, [open, mode, entry?.id]); // Snapshot category and month when the sheet opens. Adding a category must not reset the form.
@@ -301,8 +314,15 @@ export function EntrySheet({
     onRequestDelete({ kind: 'entry', id: entry.id, name: entry.name });
   }
 
+  const typed = parseAmountToCents(form.amount, locale);
+  const changed =
+    entry && entry.frequency !== 'once' && form.frequency !== 'once' && typed !== current?.amount;
+  const history = Object.entries(entry?.amount_history ?? {}).sort(([a], [b]) =>
+    a.localeCompare(b),
+  );
+  const pendingDate = correct ? current?.from : effective;
   async function saveEntry() {
-    const amount = parseAmountToCents(form.amount, locale);
+    const amount = typed;
     if (amount == null) {
       onError(t('entry.invalidAmount'));
       return;
@@ -319,6 +339,9 @@ export function EntrySheet({
     const payload: EntryPayload = {
       name: form.name.trim(),
       amount_cents: amount,
+      start_date: form.frequency === 'once' ? null : start || null,
+      ...(changed ? { effective_from: pendingDate } : {}),
+      ...(remove ? { remove_change: remove } : {}),
       kind: form.kind,
       frequency: form.frequency,
       due_day: Number(form.due_day),
@@ -328,9 +351,16 @@ export function EntrySheet({
       account_id: form.account_id || null,
       provider: form.provider || null,
       comment: form.comment.trim() || null,
-      end_date: form.kind === 'credit' && form.end_date ? form.end_date : null,
+      end_date: form.frequency !== 'once' && form.end_date ? form.end_date : null,
       final_amount_cents: finalAmountCents,
     };
+    if (
+      (changed && !correct && !effective) ||
+      (payload.start_date && payload.end_date && payload.start_date > payload.end_date)
+    ) {
+      onError(t('budget.dates'));
+      return;
+    }
     const fieldErrors = entryPayloadFieldErrors(payload);
     if (fieldErrors.length) {
       onError(formatEntryFieldsMessage(fieldErrors, t));
@@ -343,7 +373,10 @@ export function EntrySheet({
       if (mode === 'edit' && entry) {
         const result = await apiJson<{ entry: Entry }>(`/api/plans/${planId}/entries/${entry.id}`, {
           method: 'PATCH',
-          body: JSON.stringify(payload),
+          body: JSON.stringify({
+            ...payload,
+            amount_cents: !changed && entry.frequency !== 'once' ? undefined : amount,
+          }),
         });
         onPlanChange((prev) => applyEntryToPlan(prev, result.entry));
       } else {
@@ -369,239 +402,153 @@ export function EntrySheet({
     <Modal
       open={open}
       onClose={onClose}
-      className="glass-modal-surface max-w-md"
+      className="glass-modal-surface budget-editor"
       ariaLabelledBy="entry-form-title"
     >
-      <h2 id="entry-form-title" className="text-lg font-semibold">
-        {mode === 'create' ? t('plan.newEntry') : t('app.edit')}
-      </h2>
-      {error ? (
-        <p className="text-danger mt-3 text-sm" role="alert">
+      <header>
+        <h2 id="entry-form-title">
+          {manage
+            ? t('budget.settings')
+            : mode === 'create'
+              ? t('plan.newEntry')
+              : t('budget.edit')}
+        </h2>
+        <button className="icon-toggle-btn" aria-label={t('app.cancel')} onClick={onClose}>
+          <MaterialSymbol name="close" />
+        </button>
+      </header>
+      {error && (
+        <p className="text-danger px-6 py-2" role="alert">
           {error}
         </p>
-      ) : null}
-      <div className="mt-4 flex flex-col gap-3">
-        <label className="form-group">
-          <span>{t('entry.name')}</span>
-          <Input
-            value={form.name}
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-          />
-        </label>
-        <label className="form-group">
-          <span>{t('entry.amount')}</span>
-          <Input
-            inputMode="decimal"
-            value={form.amount}
-            onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
-          />
-        </label>
-        <FormSelect
-          label={t('entry.kind')}
-          value={form.kind}
-          options={[
-            { value: 'expense', label: t('entry.expense') },
-            { value: 'income', label: t('entry.income') },
-            { value: 'credit', label: t('entry.credit') },
-          ]}
-          onChange={(value) => setForm((f) => ({ ...f, kind: value as EntryKind }))}
-        />
-        <FormSelect
-          label={t('entry.frequency')}
-          value={form.frequency}
-          options={[
-            { value: 'monthly', label: t('entry.monthly') },
-            { value: 'quarterly', label: t('entry.quarterly') },
-            { value: 'halfyearly', label: t('entry.halfyearly') },
-            { value: 'yearly', label: t('entry.yearly') },
-            { value: 'once', label: t('entry.once') },
-          ]}
-          onChange={(value) => setForm((f) => ({ ...f, frequency: value as EntryFrequency }))}
-        />
-        <div className="grid grid-cols-2 gap-3">
-          <label className="form-group">
-            <span>{t('entry.dueDay')}</span>
-            <Input
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={31}
-              value={form.due_day}
-              onChange={(e) => setForm((f) => ({ ...f, due_day: e.target.value }))}
-            />
-          </label>
-          {form.frequency !== 'monthly' ? (
-            <label className="form-group">
-              <span>{t('entry.dueMonth')}</span>
-              <Input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={12}
-                value={form.due_month}
-                onChange={(e) => setForm((f) => ({ ...f, due_month: e.target.value }))}
-              />
-            </label>
-          ) : null}
-        </div>
-        {form.frequency === 'once' ? (
-          <label className="form-group">
-            <span>{t('entry.dueYear')}</span>
-            <Input
-              type="number"
-              inputMode="numeric"
-              min={MIN_PLAN_YEAR}
-              max={MAX_PLAN_YEAR}
-              value={form.due_year}
-              onChange={(e) => setForm((f) => ({ ...f, due_year: e.target.value }))}
-            />
-          </label>
-        ) : null}
-        <div className="flex flex-col gap-2">
-          <div className="flex items-end gap-2">
-            <FormSelect
-              className="min-w-0 flex-1"
-              label={t('entry.category')}
-              value={form.category_id}
-              options={data.categories.map((c) => ({ value: c.id, label: c.name }))}
-              onChange={(value) => {
-                setForm((f) => ({ ...f, category_id: value }));
-                setCategoryEditor('closed');
-              }}
-            />
-            <button
-              type="button"
-              className="icon-toggle-btn mb-0.5 shrink-0"
-              aria-label={t('plan.addCategory')}
-              title={t('plan.addCategory')}
-              onClick={() => {
-                setAccountEditor('closed');
-                setNewCategoryName('');
-                setCategoryEditor((v) => (v === 'add' ? 'closed' : 'add'));
-              }}
-            >
-              <MaterialSymbol name={categoryEditor === 'add' ? 'close' : 'add'} />
-            </button>
-            <button
-              type="button"
-              className="icon-toggle-btn mb-0.5 shrink-0"
-              aria-label={t('plan.renameCategory')}
-              title={t('plan.renameCategory')}
-              disabled={!form.category_id}
-              onClick={beginRenameCategory}
-            >
-              <MaterialSymbol name="edit" />
-            </button>
-            <button
-              type="button"
-              className="icon-toggle-btn mb-0.5 shrink-0"
-              aria-label={t('plan.deleteCategory')}
-              title={t('plan.deleteCategory')}
-              disabled={!form.category_id}
-              onClick={requestDeleteCategory}
-            >
-              <MaterialSymbol name="delete" />
-            </button>
-          </div>
-          {categoryEditor !== 'closed' ? (
-            <div className="flex items-end gap-2">
-              <label className="form-group min-w-0 flex-1">
-                <span>{t('plan.categoryName')}</span>
+      )}
+      <div className="budget-fields">
+        {!manage && (
+          <>
+            <div className="budget-tabs">
+              {(['expense', 'income', 'credit'] as const).map((kind) => (
+                <button
+                  key={kind}
+                  aria-pressed={form.kind === kind}
+                  onClick={() => setForm({ ...form, kind })}
+                >
+                  {t('entry.' + kind)}
+                </button>
+              ))}
+            </div>
+            <div className="budget-pair">
+              <label className="form-group">
+                <span>{t('entry.name')}</span>
                 <Input
-                  value={newCategoryName}
-                  onChange={(e) => setNewCategoryName(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      void (categoryEditor === 'rename' ? renameCategory() : createCategory());
-                    }
-                  }}
-                  autoFocus
+                  value={form.name}
+                  onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                 />
               </label>
-              <Button
-                variant="accent"
-                className="!min-h-10 shrink-0"
-                disabled={saving || !newCategoryName.trim()}
-                onClick={() =>
-                  void (categoryEditor === 'rename' ? renameCategory() : createCategory())
-                }
-              >
-                {categoryEditor === 'rename' ? t('app.save') : t('app.add')}
-              </Button>
+              <label className="form-group">
+                <span>{t('entry.amount')}</span>
+                <Input
+                  inputMode="decimal"
+                  value={form.amount}
+                  onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
+                />
+              </label>
             </div>
-          ) : null}
-        </div>
-        <div className="flex flex-col gap-2">
-          <div className="flex items-end gap-2">
-            <FormSelect
-              className="min-w-0 flex-1"
-              label={t('entry.account')}
-              value={form.account_id}
-              placeholder={t('plan.noAccount')}
-              options={[
-                { value: '', label: t('plan.noAccount') },
-                ...data.accounts.map((a) => {
-                  const color = remapAccountColor(a.color);
-                  return {
-                    value: a.id,
-                    label: a.name,
-                    swatchClass: color ? `account-swatch--${color}` : undefined,
-                  };
-                }),
-              ]}
-              onChange={(value) => {
-                setForm((f) => ({ ...f, account_id: value }));
-                setAccountEditor('closed');
-              }}
-            />
-            <button
-              type="button"
-              className="icon-toggle-btn mb-0.5 shrink-0"
-              aria-label={t('plan.addAccount')}
-              title={t('plan.addAccount')}
-              onClick={() => {
-                setCategoryEditor('closed');
-                setNewAccountName('');
-                setAccountColorDraft(nextAccountColor(data.accounts.map((a) => a.color)));
-                setAccountEditor((v) => (v === 'add' ? 'closed' : 'add'));
-              }}
-            >
-              <MaterialSymbol name={accountEditor === 'add' ? 'close' : 'add'} />
-            </button>
-            <button
-              type="button"
-              className="icon-toggle-btn mb-0.5 shrink-0"
-              aria-label={t('plan.renameAccount')}
-              title={t('plan.renameAccount')}
-              disabled={!form.account_id}
-              onClick={beginRenameAccount}
-            >
-              <MaterialSymbol name="edit" />
-            </button>
-            <button
-              type="button"
-              className="icon-toggle-btn mb-0.5 shrink-0"
-              aria-label={t('plan.deleteAccount')}
-              title={t('plan.deleteAccount')}
-              disabled={!form.account_id}
-              onClick={requestDeleteAccount}
-            >
-              <MaterialSymbol name="delete" />
-            </button>
-          </div>
-          {accountEditor !== 'closed' ? (
-            <div className="flex flex-col gap-3">
+            {changed && (
+              <div className="budget-change">
+                <strong>
+                  {formatMoney(current!.amount, data.plan.currency, locale)} →{' '}
+                  {typed != null ? formatMoney(typed, data.plan.currency, locale) : '…'}
+                </strong>
+                <label>
+                  <input type="radio" checked={!correct} onChange={() => setCorrect(false)} />{' '}
+                  {t('budget.from')}
+                </label>
+                <Input
+                  aria-label={t('budget.from')}
+                  type="date"
+                  value={effective}
+                  onChange={(e) => {
+                    setCorrect(false);
+                    setEffective(e.target.value);
+                  }}
+                />
+                <label>
+                  <input type="radio" checked={correct} onChange={() => setCorrect(true)} />{' '}
+                  <span>
+                    {t('budget.correct')} ·{' '}
+                    {current?.from ? formatIsoDate(current.from, locale) : t('budget.original')}
+                  </span>
+                </label>
+                {!correct && entry.amount_history?.[effective] != null && (
+                  <small>{t('budget.replace')}</small>
+                )}
+              </div>
+            )}
+          </>
+        )}
+        <div className={manage ? 'budget-management' : 'budget-pair'}>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-end gap-2">
+              <FormSelect
+                className="min-w-0 flex-1"
+                label={t('entry.category')}
+                value={form.category_id}
+                options={data.categories.map((c) => ({ value: c.id, label: c.name }))}
+                onChange={(value) => {
+                  setForm((f) => ({ ...f, category_id: value }));
+                  setCategoryEditor('closed');
+                }}
+              />
+              <button
+                type="button"
+                className="icon-toggle-btn mb-0.5 shrink-0"
+                aria-label={t('plan.addCategory')}
+                title={t('plan.addCategory')}
+                onClick={() => {
+                  setAccountEditor('closed');
+                  setNewCategoryName('');
+                  setCategoryEditor((v) => (v === 'add' ? 'closed' : 'add'));
+                }}
+              >
+                <MaterialSymbol name={categoryEditor === 'add' ? 'close' : 'add'} />
+              </button>
+              {manage && (
+                <>
+                  {' '}
+                  <button
+                    type="button"
+                    className="icon-toggle-btn mb-0.5 shrink-0"
+                    aria-label={t('plan.renameCategory')}
+                    title={t('plan.renameCategory')}
+                    disabled={!form.category_id}
+                    onClick={beginRenameCategory}
+                  >
+                    <MaterialSymbol name="edit" />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-toggle-btn mb-0.5 shrink-0"
+                    aria-label={t('plan.deleteCategory')}
+                    title={t('plan.deleteCategory')}
+                    disabled={!form.category_id}
+                    onClick={requestDeleteCategory}
+                  >
+                    <MaterialSymbol name="delete" />
+                  </button>
+                </>
+              )}{' '}
+            </div>
+            {categoryEditor !== 'closed' ? (
               <div className="flex items-end gap-2">
                 <label className="form-group min-w-0 flex-1">
-                  <span>{t('plan.accountName')}</span>
+                  <span>{t('plan.categoryName')}</span>
                   <Input
-                    value={newAccountName}
-                    onChange={(e) => setNewAccountName(e.target.value)}
+                    value={newCategoryName}
+                    onChange={(e) => setNewCategoryName(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
-                        void (accountEditor === 'rename' ? renameAccount() : createAccount());
+                        void (categoryEditor === 'rename' ? renameCategory() : createCategory());
                       }
                     }}
                     autoFocus
@@ -610,74 +557,273 @@ export function EntrySheet({
                 <Button
                   variant="accent"
                   className="!min-h-10 shrink-0"
-                  disabled={saving || !newAccountName.trim()}
+                  disabled={saving || !newCategoryName.trim()}
                   onClick={() =>
-                    void (accountEditor === 'rename' ? renameAccount() : createAccount())
+                    void (categoryEditor === 'rename' ? renameCategory() : createCategory())
                   }
                 >
-                  {accountEditor === 'rename' ? t('app.save') : t('app.add')}
+                  {categoryEditor === 'rename' ? t('app.save') : t('app.add')}
                 </Button>
               </div>
-              <AccountColorPicker value={accountColorDraft} onChange={setAccountColorDraft} />
+            ) : null}
+          </div>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-end gap-2">
+              <FormSelect
+                className="min-w-0 flex-1"
+                label={t('entry.account')}
+                value={form.account_id}
+                placeholder={t('plan.noAccount')}
+                options={[
+                  { value: '', label: t('plan.noAccount') },
+                  ...data.accounts.map((a) => {
+                    const color = remapAccountColor(a.color);
+                    return {
+                      value: a.id,
+                      label: a.name,
+                      swatchClass: color ? `account-swatch--${color}` : undefined,
+                    };
+                  }),
+                ]}
+                onChange={(value) => {
+                  setForm((f) => ({ ...f, account_id: value }));
+                  setAccountEditor('closed');
+                }}
+              />
+              <button
+                type="button"
+                className="icon-toggle-btn mb-0.5 shrink-0"
+                aria-label={t('plan.addAccount')}
+                title={t('plan.addAccount')}
+                onClick={() => {
+                  setCategoryEditor('closed');
+                  setNewAccountName('');
+                  setAccountColorDraft(nextAccountColor(data.accounts.map((a) => a.color)));
+                  setAccountEditor((v) => (v === 'add' ? 'closed' : 'add'));
+                }}
+              >
+                <MaterialSymbol name={accountEditor === 'add' ? 'close' : 'add'} />
+              </button>
+              {manage && (
+                <>
+                  {' '}
+                  <button
+                    type="button"
+                    className="icon-toggle-btn mb-0.5 shrink-0"
+                    aria-label={t('plan.renameAccount')}
+                    title={t('plan.renameAccount')}
+                    disabled={!form.account_id}
+                    onClick={beginRenameAccount}
+                  >
+                    <MaterialSymbol name="edit" />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-toggle-btn mb-0.5 shrink-0"
+                    aria-label={t('plan.deleteAccount')}
+                    title={t('plan.deleteAccount')}
+                    disabled={!form.account_id}
+                    onClick={requestDeleteAccount}
+                  >
+                    <MaterialSymbol name="delete" />
+                  </button>
+                </>
+              )}{' '}
             </div>
-          ) : null}
+            {accountEditor !== 'closed' ? (
+              <div className="flex flex-col gap-3">
+                <div className="flex items-end gap-2">
+                  <label className="form-group min-w-0 flex-1">
+                    <span>{t('plan.accountName')}</span>
+                    <Input
+                      value={newAccountName}
+                      onChange={(e) => setNewAccountName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          void (accountEditor === 'rename' ? renameAccount() : createAccount());
+                        }
+                      }}
+                      autoFocus
+                    />
+                  </label>
+                  <Button
+                    variant="accent"
+                    className="!min-h-10 shrink-0"
+                    disabled={saving || !newAccountName.trim()}
+                    onClick={() =>
+                      void (accountEditor === 'rename' ? renameAccount() : createAccount())
+                    }
+                  >
+                    {accountEditor === 'rename' ? t('app.save') : t('app.add')}
+                  </Button>
+                </div>
+                <AccountColorPicker value={accountColorDraft} onChange={setAccountColorDraft} />
+              </div>
+            ) : null}
+          </div>
         </div>
-        <FormSelect
-          label={t('entry.provider')}
-          value={form.provider}
-          placeholder={t('entry.noProvider')}
-          options={[
-            { value: '', label: t('entry.noProvider') },
-            ...PAYMENT_PROVIDERS.map((id) => ({
-              value: id,
-              label: t(`entry.providers.${id}`),
-            })),
-          ]}
-          onChange={(value) => setForm((f) => ({ ...f, provider: value }))}
-        />
-        <label className="form-group">
-          <span>{t('entry.comment')}</span>
-          <textarea
-            className="form-input min-h-20"
-            value={form.comment}
-            onChange={(e) => setForm((f) => ({ ...f, comment: e.target.value }))}
-          />
-        </label>
-        {form.kind === 'credit' ? (
+        {!manage && (
           <>
-            <label className="form-group">
-              <span>{t('entry.endDate')}</span>
-              <Input
-                type="date"
-                value={form.end_date}
-                onChange={(e) => setForm((f) => ({ ...f, end_date: e.target.value }))}
+            <h3>{t('budget.schedule')}</h3>
+            <div className="budget-pair">
+              <FormSelect
+                label={t('entry.frequency')}
+                value={form.frequency}
+                options={[
+                  { value: 'monthly', label: t('entry.monthly') },
+                  { value: 'quarterly', label: t('entry.quarterly') },
+                  { value: 'halfyearly', label: t('entry.halfyearly') },
+                  { value: 'yearly', label: t('entry.yearly') },
+                  ...(history.length ? [] : [{ value: 'once', label: t('entry.once') }]),
+                ]}
+                onChange={(value) => setForm((f) => ({ ...f, frequency: value as EntryFrequency }))}
               />
-            </label>
-            <label className="form-group">
-              <span>{t('entry.finalAmount')}</span>
-              <Input
-                inputMode="decimal"
-                value={form.final_amount}
-                onChange={(e) => setForm((f) => ({ ...f, final_amount: e.target.value }))}
+
+              <label className="form-group">
+                <span>{t('entry.dueDay')}</span>
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={31}
+                  value={form.due_day}
+                  onChange={(e) => setForm((f) => ({ ...f, due_day: e.target.value }))}
+                />
+              </label>
+              {form.frequency !== 'monthly' ? (
+                <label className="form-group">
+                  <span>{t('entry.dueMonth')}</span>
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={12}
+                    value={form.due_month}
+                    onChange={(e) => setForm((f) => ({ ...f, due_month: e.target.value }))}
+                  />
+                </label>
+              ) : null}
+
+              {form.frequency === 'once' ? (
+                <label className="form-group">
+                  <span>{t('entry.dueYear')}</span>
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    min={MIN_PLAN_YEAR}
+                    max={MAX_PLAN_YEAR}
+                    value={form.due_year}
+                    onChange={(e) => setForm((f) => ({ ...f, due_year: e.target.value }))}
+                  />
+                </label>
+              ) : null}
+
+              {form.frequency !== 'once' && (
+                <>
+                  <label className="form-group">
+                    <span>{t('budget.start')}</span>
+                    <Input type="date" value={start} onChange={(e) => setStart(e.target.value)} />
+                  </label>
+                  <label className="form-group">
+                    <span>{t('budget.end')}</span>
+                    <Input
+                      type="date"
+                      value={form.end_date}
+                      onChange={(e) => setForm({ ...form, end_date: e.target.value })}
+                    />
+                  </label>
+                  {form.kind === 'credit' && (
+                    <>
+                      {' '}
+                      <label className="form-group">
+                        <span>{t('entry.finalAmount')}</span>
+                        <Input
+                          inputMode="decimal"
+                          value={form.final_amount}
+                          onChange={(e) => setForm((f) => ({ ...f, final_amount: e.target.value }))}
+                        />
+                      </label>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+            {entry && form.frequency !== 'once' && (
+              <details>
+                <summary>
+                  {t('budget.history')} · {history.length + 1}
+                </summary>
+                <div className="budget-history">
+                  <span>{t('budget.original')}</span>
+                  <strong>{formatMoney(entry.amount_cents, data.plan.currency, locale)}</strong>
+                </div>
+                {history.map(([date, value]) => (
+                  <div className="budget-history" key={date}>
+                    <span>{formatIsoDate(date, locale)}</span>
+                    <strong>{formatMoney(value, data.plan.currency, locale)}</strong>
+                    <button
+                      className="text-accent"
+                      disabled={!!changed}
+                      onClick={() => setRemove(remove === date ? '' : date)}
+                    >
+                      {remove === date ? t('app.cancel') : t('app.delete')}
+                    </button>
+                  </div>
+                ))}
+              </details>
+            )}
+            {remove && (
+              <p className="text-danger">
+                {t('budget.remove', { date: formatIsoDate(remove, locale) })}
+              </p>
+            )}
+            <details>
+              <summary>{t('budget.more')}</summary>
+              <FormSelect
+                label={t('entry.provider')}
+                value={form.provider}
+                placeholder={t('entry.noProvider')}
+                options={[
+                  { value: '', label: t('entry.noProvider') },
+                  ...PAYMENT_PROVIDERS.map((id) => ({
+                    value: id,
+                    label: t(`entry.providers.${id}`),
+                  })),
+                ]}
+                onChange={(value) => setForm((f) => ({ ...f, provider: value }))}
               />
-            </label>
+              <label className="form-group">
+                <span>{t('entry.comment')}</span>
+                <textarea
+                  className="form-input min-h-20"
+                  value={form.comment}
+                  onChange={(e) => setForm((f) => ({ ...f, comment: e.target.value }))}
+                />
+              </label>
+            </details>
           </>
-        ) : null}
+        )}
       </div>
-      <div className="modal-actions">
-        {mode === 'edit' ? (
+      <footer>
+        {mode === 'edit' && (
           <Button variant="danger" disabled={saving} onClick={requestDeleteEntry}>
             {t('app.delete')}
           </Button>
-        ) : (
-          <Button variant="cancel" onClick={onClose}>
-            {t('app.cancel')}
+        )}
+        <Button variant="cancel" className="ml-auto" onClick={onClose}>
+          {manage ? t('app.done') : t('app.cancel')}
+        </Button>
+        {!manage && (
+          <Button
+            variant="accent"
+            disabled={saving || !!(remove && changed)}
+            onClick={() => void saveEntry()}
+          >
+            {t('app.save')}
           </Button>
         )}
-        <Button variant="accent" disabled={saving} onClick={() => void saveEntry()}>
-          {t('app.save')}
-        </Button>
-      </div>
+      </footer>
     </Modal>
   );
 }

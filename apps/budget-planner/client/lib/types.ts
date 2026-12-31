@@ -19,7 +19,16 @@ export interface Category {
   sort_order: number;
 }
 
+export interface Contribution {
+  account_id: string;
+  period: string;
+  first_id: string;
+  second_id: string;
+  share: number;
+  first_cents: number | null;
+}
 export interface Account {
+  purpose?: 'personal' | 'shared' | 'savings';
   id: string;
   plan_id: string;
   name: string;
@@ -41,6 +50,8 @@ export interface Entry {
   due_year: number | null;
   comment: string | null;
   provider: string | null;
+  start_date?: string | null;
+  amount_history?: Record<string, number>;
   end_date: string | null;
   final_amount_cents: number | null;
   archived_at: string | null;
@@ -64,6 +75,7 @@ export interface PlanDetail {
   categories: Category[];
   archivedEntryCounts: Record<string, number>;
   accounts: Account[];
+  contributions?: Contribution[];
   entries: Entry[];
   totals: MonthTotals;
   month: { year: number; month: number };

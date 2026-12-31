@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback } from 'react';
 
 import { useCompare } from '../../../context/CompareContext';
 import type { IncarnonData, IncarnonSelection } from '../../../types/incarnon';
@@ -6,7 +6,6 @@ import type { EquipmentType, ModSlot, ValenceBonus, Weapon } from '../../../type
 import { calculateBuildDamage } from '../../../utils/damage';
 import { calculateWeaponDps } from '../../../utils/damageCalc';
 
-const COMPARE_TOAST_MS = 1500;
 const MAX_COMPARE_SNAPSHOTS = 3;
 
 export function useAddToCompare(args: {
@@ -20,26 +19,14 @@ export function useAddToCompare(args: {
   incarnonData: IncarnonData | null;
   incarnonSelections: IncarnonSelection[] | undefined;
 }): {
-  addToCompare: () => void;
-  compareToast: boolean;
+  addToCompare: () => boolean;
   compareCount: number;
   compareFull: boolean;
 } {
   const { addSnapshot, snapshots } = useCompare();
-  const [compareToast, setCompareToast] = useState(false);
-  const compareToastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (compareToastTimeoutRef.current !== null) {
-        clearTimeout(compareToastTimeoutRef.current);
-      }
-    };
-  }, []);
-
   const addToCompare = useCallback(() => {
     const weapon = args.selectedEquipment;
-    if (!weapon || args.equipmentType === 'warframe') return;
+    if (!weapon || args.equipmentType === 'warframe') return false;
     const vb = args.effectiveValenceBonus;
     const incarnonInput =
       args.hasIncarnon && args.incarnonEnabled
@@ -63,14 +50,7 @@ export function useAddToCompare(args: {
       totalElementDamage: totalDamage,
       timestamp: Date.now(),
     });
-    setCompareToast(true);
-    if (compareToastTimeoutRef.current !== null) {
-      clearTimeout(compareToastTimeoutRef.current);
-    }
-    compareToastTimeoutRef.current = setTimeout(() => {
-      setCompareToast(false);
-      compareToastTimeoutRef.current = null;
-    }, COMPARE_TOAST_MS);
+    return true;
   }, [
     addSnapshot,
     args.buildName,
@@ -86,7 +66,6 @@ export function useAddToCompare(args: {
 
   return {
     addToCompare,
-    compareToast,
     compareCount: snapshots.length,
     compareFull: snapshots.length >= MAX_COMPARE_SNAPSHOTS,
   };

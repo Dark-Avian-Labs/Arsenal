@@ -1,10 +1,4 @@
-import {
-  GEAR_STAT_LABELS,
-  SUBSTAT_RANGE,
-  gaugeRatio,
-  type GearPrefix,
-  type GearStatKey,
-} from './catalog.ts';
+import { SUBSTAT_RANGE, gaugeRatio, type GearPrefix, type GearStatKey } from './catalog.ts';
 import {
   HIGH_ROLL,
   KEEP_RULES,
@@ -17,9 +11,9 @@ import {
   type KeepRule,
   type RateableGear,
 } from './gearRating.ts';
-import { SET_BY_KEY } from './sets.ts';
 
-const REROLL_TOOL_IDS = [
+export const REROLL_TOOL_IDS = [
+  'evolution_gem',
   'recasting_hammer',
   'advanced_recasting_hammer',
   'refining_crystal',
@@ -56,6 +50,12 @@ export const REROLL_TOOLS: {
   icon: string;
   hint: string;
 }[] = [
+  {
+    id: 'evolution_gem',
+    label: 'Evolution Gem',
+    icon: '/materials/evolution-gem.webp',
+    hint: 'Preview T2 and T3 outcomes within the same gear category.',
+  },
   {
     id: 'recasting_hammer',
     label: 'Gear Recasting Hammer',
@@ -106,9 +106,7 @@ export const REROLL_TOOLS: {
   },
 ];
 
-export const BULLION_ICON = '/materials/eternal-bullion.webp';
-
-const SET_ASCEND: Record<string, { to: string; tool: RerollToolId }> = {
+export const SET_ASCEND: Record<string, { to: string; tool: RerollToolId }> = {
   calamity: { to: 'warlord', tool: 'kukulkans_spirit' },
   life_force: { to: 'immortal_warrior', tool: 'kukulkans_spirit' },
   night_terror: { to: 'ageless_wrath', tool: 'primitive_spirit' },
@@ -121,11 +119,11 @@ function isAncientOrVariant(prefix: GearPrefix): boolean {
   return prefix === 'ancient' || prefix === 'variant';
 }
 
-function hammerTool(prefix: GearPrefix): RerollToolId {
+export function hammerTool(prefix: GearPrefix): RerollToolId {
   return isAncientOrVariant(prefix) ? 'advanced_recasting_hammer' : 'recasting_hammer';
 }
 
-function crystalTool(prefix: GearPrefix): RerollToolId {
+export function crystalTool(prefix: GearPrefix): RerollToolId {
   return isAncientOrVariant(prefix) ? 'advanced_refining_crystal' : 'refining_crystal';
 }
 
@@ -176,7 +174,7 @@ function getValue(piece: RateableGear, slot: SubSlot): number | null {
   }
 }
 
-function setSub(
+export function setSub(
   piece: RateableGear,
   slot: SubSlot,
   stat: GearStatKey,
@@ -194,7 +192,7 @@ function setSub(
   }
 }
 
-function occupiedStats(piece: RateableGear, skip: SubSlot): Set<GearStatKey> {
+export function occupiedStats(piece: RateableGear, skip: SubSlot): Set<GearStatKey> {
   const taken = new Set<GearStatKey>([piece.main_stat]);
   for (const slot of SUB_SLOTS) {
     if (slot === skip) continue;
@@ -252,7 +250,7 @@ function dumpScore(piece: RateableGear, suggestion: RerollSuggestion): number {
   const fromStat = suggestion.fromStat;
   if (slot == null || fromStat == null) return 0;
   const value = getValue(piece, slot) ?? 0;
-  const fill = 1 - gaugeRatio(fromStat, value);
+  const fill = gaugeRatio(fromStat, value);
   const rule = KEEP_RULES.find((entry) => entry.name === suggestion.projected.ruleName);
   const inPool = rule ? rule.subPool.includes(fromStat) : true;
   return (inPool ? 0 : 2) + fill;
@@ -332,7 +330,7 @@ function suggestRefine(piece: RerollableGear, current: GearRating): RerollSugges
 }
 
 function suggestRecast(piece: RerollableGear, current: GearRating): RerollSuggestion | null {
-  if (!isRatedKeep(current) || current.rank !== 'A') return null;
+  if (!isRatedKeep(current) || isAwesome(current.rank)) return null;
   const projected = rateGear(recastPiece(piece));
   if (!worthIt(current.rank, projected.rank)) return null;
   return {
@@ -349,7 +347,7 @@ function suggestRecast(piece: RerollableGear, current: GearRating): RerollSugges
 }
 
 function suggestTransmute(piece: RerollableGear, current: GearRating): RerollSuggestion | null {
-  if (!isAncientOrVariant(piece.prefix) || current.rank === 'SSS' || current.rank === 'D') {
+  if (!isAncientOrVariant(piece.prefix) || current.rank === 'D') {
     return null;
   }
   const allowed = allowedToStats(piece, isRatedKeep(current));
@@ -365,7 +363,14 @@ function suggestTransmute(piece: RerollableGear, current: GearRating): RerollSug
     for (const toStat of allowed) {
       if (toStat === fromStat || taken.has(toStat)) continue;
       const projected = rateGear(setSub(piece, slot, toStat, valueAtRatio(toStat, ratio)));
-      if (!worthIt(current.rank, projected.rank) || projected.ruleName == null) continue;
+      if (!projected.ruleName) continue;
+      const rule = KEEP_RULES.find((r) => r.name === projected.ruleName);
+      if (!rule || !rule.subPool.includes(toStat)) continue;
+      if (
+        !worthIt(current.rank, projected.rank) &&
+        !(current.rank === 'SSS' && projected.rank === 'SSS' && !rule.subPool.includes(fromStat))
+      )
+        continue;
       const candidate: RerollSuggestion = {
         tool: 'transmutation_gem',
         current,
@@ -381,7 +386,8 @@ function suggestTransmute(piece: RerollableGear, current: GearRating): RerollSug
       if (ratio < HIGH_ROLL) lowOnly.push(candidate);
     }
   }
-  const pool = lowOnly.length > 0 ? lowOnly : any;
+  const pool = any.filter((row) => fitForTool(piece, row).ideal);
+  if (!pool.length) pool.push(...(lowOnly.length ? lowOnly : any));
   let best: RerollSuggestion | null = null;
   for (const candidate of pool) {
     best = best ? betterTransmute(piece, best, candidate) : candidate;
@@ -406,31 +412,46 @@ function suggestAscend(piece: RerollableGear, current: GearRating): RerollSugges
   };
 }
 
+export function fitForTool(piece: RerollableGear, row: RerollSuggestion) {
+  const rule = KEEP_RULES.find(
+    (r) => r.name === (row.fromStat !== row.toStat ? row.projected : row.current).ruleName,
+  );
+  const fills = SUB_SLOTS.flatMap((slot) => {
+    const stat = getStat(piece, slot),
+      value = getValue(piece, slot);
+    return !stat || value == null || !rule?.subPool.includes(stat) ? [] : [gaugeRatio(stat, value)];
+  });
+  const high = fills.filter((v) => v >= HIGH_ROLL).length;
+  const wanted = fills.length;
+  const target = row.subSlot ? getValue(piece, row.subSlot) : null;
+  const fill = row.fromStat && target != null ? gaugeRatio(row.fromStat, target) : 0;
+  if (row.fromSet)
+    return { wanted, high, ideal: !!row.projected.ruleName, score: RANK_SCORE[row.current.rank] };
+  if (row.tool === 'transmutation_gem') {
+    const usefulSwap = row.fromStat && !rule?.subPool.includes(row.fromStat);
+    return {
+      wanted,
+      high,
+      ideal: !!usefulSwap && (high >= 3 || (high >= 2 && fill >= HIGH_ROLL)),
+      score: high + fill,
+    };
+  }
+  if (row.subSlot)
+    return {
+      wanted,
+      high,
+      ideal: high >= 2 && !!row.fromStat && !!rule?.subPool.includes(row.fromStat),
+      score: high * 10 + 1 - fill,
+    };
+  return { wanted, high, ideal: wanted >= 3 && high === 0, score: wanted - Math.max(0, ...fills) };
+}
+
 export function suggestReroll(piece: RerollableGear): RerollSuggestion[] {
   const current = rateGear(piece);
   const refine = suggestRefine(piece, current);
-  const recast = refine ? null : suggestRecast(piece, current);
+  const recast =
+    refine && fitForTool(piece, refine).high > 0 ? null : suggestRecast(piece, current);
   const transmute = suggestTransmute(piece, current);
   const ascend = suggestAscend(piece, current);
   return [refine, recast, transmute, ascend].filter((row): row is RerollSuggestion => row != null);
-}
-
-function setDisplayName(setKey: string): string {
-  return SET_BY_KEY[setKey]?.name ?? setKey;
-}
-
-export function rerollActionLabel(suggestion: RerollSuggestion): string {
-  if (suggestion.fromSet && suggestion.toSet) {
-    return `${setDisplayName(suggestion.fromSet)} → ${setDisplayName(suggestion.toSet)}`;
-  }
-  if (suggestion.tool === 'transmutation_gem' && suggestion.fromStat && suggestion.toStat) {
-    return `${GEAR_STAT_LABELS[suggestion.fromStat]} → ${GEAR_STAT_LABELS[suggestion.toStat]}`;
-  }
-  if (
-    (suggestion.tool === 'refining_crystal' || suggestion.tool === 'advanced_refining_crystal') &&
-    suggestion.fromStat
-  ) {
-    return `Reroll ${GEAR_STAT_LABELS[suggestion.fromStat]}`;
-  }
-  return 'Reroll all substats';
 }

@@ -12,16 +12,20 @@ import { readSharedCookie, writeSharedCookie } from '../lib/sharedCookie';
 
 export type ThemeMode = 'light' | 'dark';
 
-export const UI_STYLES = ['ink', 'acrylic'] as const;
+export const UI_STYLES = ['dusk', 'spring', 'summer', 'autumn', 'winter'] as const;
 
 export type UiStyle = (typeof UI_STYLES)[number];
 
 export const UI_STYLE_LABELS: Record<UiStyle, string> = {
-  ink: 'Ink',
-  acrylic: 'Acrylic',
+  dusk: 'Dusk',
+  spring: 'Spring',
+  summer: 'Summer',
+  autumn: 'Autumn',
+  winter: 'Winter',
 };
 
 const LEGACY_UI_STYLE_CLASSES = [
+  'ui-ink',
   'ui-plate',
   'ui-folio',
   'ui-bronze',
@@ -34,6 +38,8 @@ interface ThemeContextValue {
   mode: ThemeMode;
   setMode: (mode: ThemeMode) => void;
   toggleMode: () => void;
+  acrylic: boolean;
+  toggleAcrylic: () => void;
   uiStyle: UiStyle;
   setUiStyle: (style: UiStyle) => void;
   cycleUiStyle: () => void;
@@ -42,7 +48,7 @@ interface ThemeContextValue {
 const SHARED_THEME_STORAGE_KEY = 'dal.theme.mode';
 const THEME_COOKIE = 'dal.theme.mode';
 const UI_STYLE_STORAGE_KEY = 'dal.ui.style';
-const UI_STYLE_COOKIE = 'dal.ui.style';
+const ACRYLIC_KEY = 'dal.ui.acrylic';
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
@@ -64,25 +70,6 @@ function isUiStyle(raw: string): raw is UiStyle {
   return UI_STYLES.some((style) => style === raw);
 }
 
-function normalizeUiStyle(raw: string | null | undefined): UiStyle | null {
-  if (!raw) return null;
-  if (
-    raw === 'plate' ||
-    raw === 'folio' ||
-    raw === 'bronze' ||
-    raw === 'prism' ||
-    raw === 'shadow' ||
-    raw === 'clear'
-  ) {
-    return 'ink';
-  }
-  return isUiStyle(raw) ? raw : null;
-}
-
-function parseUiStyleCookie(): UiStyle | null {
-  return normalizeUiStyle(readSharedCookie(UI_STYLE_COOKIE));
-}
-
 function readStoredMode(keys: string[]): ThemeMode | null {
   for (const key of keys) {
     const stored = safeReadStorage(key);
@@ -98,15 +85,24 @@ function resolveInitialMode(appStorageKey: string, legacyKeys: string[]): ThemeM
   return readStoredMode([SHARED_THEME_STORAGE_KEY, ...legacyKeys, appStorageKey]) ?? 'dark';
 }
 
-function resolveInitialUiStyle(legacyUiStyleKeys: string[]): UiStyle {
-  if (typeof window === 'undefined') return 'ink';
-  const fromCookie = parseUiStyleCookie();
-  if (fromCookie) return fromCookie;
-  for (const key of [UI_STYLE_STORAGE_KEY, ...legacyUiStyleKeys]) {
-    const stored = normalizeUiStyle(safeReadStorage(key));
-    if (stored) return stored;
-  }
-  return 'ink';
+function resolveAppearance(legacyKeys: string[]) {
+  const saved = [
+    readSharedCookie(UI_STYLE_STORAGE_KEY),
+    readSharedCookie('bp.ui.style'),
+    ...[UI_STYLE_STORAGE_KEY, ...legacyKeys].map(safeReadStorage),
+  ].find(
+    (value) =>
+      value &&
+      (isUiStyle(value) ||
+        value === 'acrylic' ||
+        LEGACY_UI_STYLE_CLASSES.some((name) => name === `ui-${value}`)),
+  );
+  const style = saved && isUiStyle(saved) ? saved : 'dusk';
+  const acrylic =
+    (readSharedCookie(ACRYLIC_KEY) ??
+      safeReadStorage(ACRYLIC_KEY) ??
+      (saved === 'acrylic' ? '1' : '0')) === '1';
+  return { style, acrylic, migrate: saved === 'acrylic' || saved === 'ink' };
 }
 
 function writeThemeCookie(mode: ThemeMode): void {
@@ -126,7 +122,9 @@ export function ThemeProvider({
 }) {
   const hasMountedRef = useRef(false);
   const [mode, setMode] = useState<ThemeMode>(() => resolveInitialMode(appStorageKey, legacyKeys));
-  const [uiStyle, setUiStyle] = useState<UiStyle>(() => resolveInitialUiStyle(legacyUiStyleKeys));
+  const [initial] = useState(() => resolveAppearance(legacyUiStyleKeys));
+  const [uiStyle, setUiStyle] = useState<UiStyle>(initial.style);
+  const [acrylic, setAcrylic] = useState(initial.acrylic);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -156,16 +154,28 @@ export function ThemeProvider({
       root.classList.remove(legacy);
     }
     root.classList.add(`ui-${uiStyle}`);
-    if (!hasMountedRef.current) {
+    if (!hasMountedRef.current && !initial.migrate) {
       return;
     }
     try {
-      writeSharedCookie(UI_STYLE_COOKIE, uiStyle);
+      writeSharedCookie(UI_STYLE_STORAGE_KEY, uiStyle);
       window.localStorage.setItem(UI_STYLE_STORAGE_KEY, uiStyle);
     } catch (error) {
       console.warn('Failed to persist UI style to localStorage or cookie.', error);
     }
-  }, [uiStyle]);
+  }, [uiStyle, initial.migrate]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('ui-acrylic', acrylic);
+    if (!hasMountedRef.current && !initial.migrate) return;
+    const value = acrylic ? '1' : '0';
+    writeSharedCookie(ACRYLIC_KEY, value);
+    try {
+      window.localStorage.setItem(ACRYLIC_KEY, value);
+    } catch (error) {
+      console.warn('Failed to persist Acrylic preference to localStorage.', error);
+    }
+  }, [acrylic, initial.migrate]);
 
   useEffect(() => {
     hasMountedRef.current = true;
@@ -176,15 +186,17 @@ export function ThemeProvider({
       mode,
       setMode,
       toggleMode: () => setMode((prev) => (prev === 'dark' ? 'light' : 'dark')),
+      acrylic,
+      toggleAcrylic: () => setAcrylic((prev) => !prev),
       uiStyle,
       setUiStyle,
       cycleUiStyle: () =>
         setUiStyle((prev) => {
           const index = UI_STYLES.indexOf(prev);
-          return UI_STYLES[(index + 1) % UI_STYLES.length] ?? 'ink';
+          return UI_STYLES[(index + 1) % UI_STYLES.length] ?? 'dusk';
         }),
     }),
-    [mode, uiStyle],
+    [mode, uiStyle, acrylic],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

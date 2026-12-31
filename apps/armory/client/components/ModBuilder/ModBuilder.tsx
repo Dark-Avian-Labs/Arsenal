@@ -1,5 +1,5 @@
 import { Show, SignInButton } from '@clerk/react';
-import { MaterialSymbol, Modal } from '@dark-avian-labs/ui';
+import { MaterialSymbol, Modal, Toast } from '@dark-avian-labs/ui';
 import { useAuth } from '@dark-avian-labs/ui';
 import { apiFetch } from '@dark-avian-labs/ui';
 import {
@@ -33,7 +33,12 @@ import {
   reconcileStoredBuildModSlots,
   type BuildModSlot,
 } from '../../../shared/buildSlotLayout.js';
-import { buildEditPath, buildReadOnlyPath, userBuildsPath } from '../../app/paths';
+import {
+  buildLoadoutPath,
+  buildEditPath,
+  buildReadOnlyPath,
+  userBuildsPath,
+} from '../../app/paths';
 import { useApi } from '../../hooks/useApi';
 import { useBuildFavorites } from '../../hooks/useBuildFavorites';
 import { useBuildStorage } from '../../hooks/useBuildStorage';
@@ -112,14 +117,11 @@ import { useAddToCompare } from './hooks/useAddToCompare';
 import { useDocumentPictureInPicture } from './hooks/useDocumentPictureInPicture';
 import { useModBuilderState } from './hooks/useModBuilderState';
 import { IncarnonUpgradePanel } from './IncarnonUpgradePanel';
-import { ModBuilderToasts } from './ModBuilderToasts';
 import { ModSlotGrid } from './ModSlotGrid';
 import { StatsPanel } from './StatsPanel';
 import { ValenceBonusPanel, DEFAULT_VALENCE_BONUS } from './ValenceBonusPanel';
 
 const FILTER_PANEL_IDLE_TIMEOUT_MS = 2000;
-const TOAST_DURATION_SUCCESS_MS = 2500;
-const TOAST_DURATION_ERROR_MS = 4000;
 
 const FilterPanelLazy = lazy(() =>
   import('./FilterPanel').then((m) => ({ default: m.FilterPanel })),
@@ -148,6 +150,7 @@ const IncarnonPickerPanel = lazy(() =>
 import { useTranslation } from 'react-i18next';
 
 import {
+  equipMod,
   applySetPieceDelta,
   applySetRankDelta,
   getAbilityName,
@@ -222,8 +225,8 @@ export function ModBuilder() {
     setLoaded,
     equipmentLoadError,
     setEquipmentLoadError,
-    isOwnBuild,
-    setIsOwnBuild,
+    canEditBuild,
+    setCanEditBuild,
     isBuildOwner,
     setIsBuildOwner,
     isFavorited,
@@ -436,7 +439,19 @@ export function ModBuilder() {
 
   const isDirty = dirtyBaseline !== null && livePersistFingerprintRef.current !== dirtyBaseline;
 
-  const { addToCompare, compareToast, compareCount, compareFull } = useAddToCompare({
+  const [toast, setToast] = useState<{
+    tone: 'success' | 'error' | 'warning' | 'info';
+    message: string;
+    id: number;
+  } | null>(null);
+  const showToast = useCallback(
+    (tone: 'success' | 'error' | 'warning' | 'info', message: string) => {
+      setToast((previous) => ({ tone, message, id: (previous?.id ?? 0) + 1 }));
+    },
+    [],
+  );
+  const warn = useCallback((message: string) => showToast('warning', message), [showToast]);
+  const { addToCompare, compareCount, compareFull } = useAddToCompare({
     selectedEquipment:
       selectedEquipment && equipmentType !== 'warframe' ? (selectedEquipment as Weapon) : null,
     equipmentType,
@@ -448,7 +463,7 @@ export function ModBuilder() {
     incarnonData,
     incarnonSelections,
   });
-  const { openPip: openBuildPip, pipToastMessage } = useDocumentPictureInPicture(buildName);
+  const { openPip: openBuildPip } = useDocumentPictureInPicture(buildName, warn);
 
   const resolveSpecialItem = useCallback(
     async (targetUniqueName: string): Promise<Equipment | null> => {
@@ -510,7 +525,7 @@ export function ModBuilder() {
         build?: { visibility?: string; share_token?: string | null };
       };
       if (!alive) return;
-      setIsOwnBuild(body.can_edit === true);
+      setCanEditBuild(body.can_edit === true);
       setIsBuildOwner(body.is_owner === true);
       setIsFavorited(body.is_favorited === true);
       setBuildOwnerUserId(
@@ -564,7 +579,7 @@ export function ModBuilder() {
       setBuildDescription(typeof body.build.description === 'string' ? body.build.description : '');
       setTargetEquipmentUniqueName(body.build.equipment_unique_name);
       setCurrentBuildId(String(body.build.id));
-      setIsOwnBuild(body.can_edit === true);
+      setCanEditBuild(body.can_edit === true);
       setIsBuildOwner(body.is_owner === true);
       setIsFavorited(body.is_favorited === true);
       setBuildOwnerUserId(
@@ -611,7 +626,7 @@ export function ModBuilder() {
         setBuildDescription(typeof stored.description === 'string' ? stored.description : '');
         setTargetEquipmentUniqueName(stored.equipment_unique_name);
         setCurrentBuildId(stored.id);
-        setIsOwnBuild(true);
+        setCanEditBuild(true);
         setIsBuildOwner(true);
         setBuildOwnerUserId(null);
         setBuildOwnerUsername(null);
@@ -688,7 +703,8 @@ export function ModBuilder() {
 
     if (buildId && !loaded) {
       const targetUniqueName =
-        targetEquipmentUniqueName ?? (isOwnBuild ? getBuild(buildId)?.equipment_unique_name : null);
+        targetEquipmentUniqueName ??
+        (canEditBuild ? getBuild(buildId)?.equipment_unique_name : null);
       if (targetUniqueName) {
         const item = equipmentData.items.find((i) => i.unique_name === targetUniqueName);
         if (item) {
@@ -720,7 +736,7 @@ export function ModBuilder() {
     buildId,
     equipmentId,
     getBuild,
-    isOwnBuild,
+    canEditBuild,
     loaded,
     targetEquipmentUniqueName,
     resolveSpecialItem,
@@ -730,20 +746,20 @@ export function ModBuilder() {
 
   const slotsSyncedBuildIdRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!loaded || !buildId || !isOwnBuild) return;
+    if (!loaded || !buildId || !canEditBuild) return;
     if (slotsSyncedBuildIdRef.current === buildId) return;
     const stored = getBuild(buildId);
     if (stored?.slots?.length) {
       slotsSyncedBuildIdRef.current = buildId;
       setSlots(stored.slots);
     }
-  }, [loaded, buildId, getBuild, isOwnBuild]);
+  }, [loaded, buildId, getBuild, canEditBuild]);
 
   useEffect(() => {
     if (
       compactOverview ||
       readOnly ||
-      !isOwnBuild ||
+      !canEditBuild ||
       equipmentLoadError ||
       !loaded ||
       !selectedEquipment
@@ -762,7 +778,7 @@ export function ModBuilder() {
   }, [
     compactOverview,
     readOnly,
-    isOwnBuild,
+    canEditBuild,
     equipmentLoadError,
     loaded,
     selectedEquipment,
@@ -770,11 +786,11 @@ export function ModBuilder() {
   ]);
 
   useEffect(() => {
-    if (!buildId || !loaded || isOwnBuild || readOnly) return;
+    if (!buildId || !loaded || canEditBuild || readOnly) return;
     const next = new URLSearchParams(searchParams);
     next.set('view', '1');
     navigate(`${buildEditPath(buildId)}?${next.toString()}`, { replace: true });
-  }, [buildId, loaded, isOwnBuild, readOnly, navigate, searchParams]);
+  }, [buildId, loaded, canEditBuild, readOnly, navigate, searchParams]);
 
   const shouldBlockNavigation = useCallback<BlockerFunction>(
     ({ currentLocation, nextLocation }) => {
@@ -783,25 +799,25 @@ export function ModBuilder() {
         return false;
       }
       if (isArmoryAuthPath(nextLocation.pathname)) return false;
-      if (!isDirty || readOnly || !isOwnBuild || compactOverview) return false;
+      if (!isDirty || readOnly || !canEditBuild || compactOverview) return false;
       return (
         `${currentLocation.pathname}${currentLocation.search}` !==
         `${nextLocation.pathname}${nextLocation.search}`
       );
     },
-    [isDirty, readOnly, isOwnBuild, compactOverview],
+    [isDirty, readOnly, canEditBuild, compactOverview],
   );
 
   const navigationBlocker = useBlocker(shouldBlockNavigation);
 
   useEffect(() => {
-    if (!isDirty || readOnly || !isOwnBuild || compactOverview) return undefined;
+    if (!isDirty || readOnly || !canEditBuild || compactOverview) return undefined;
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [isDirty, readOnly, isOwnBuild, compactOverview]);
+  }, [isDirty, readOnly, canEditBuild, compactOverview]);
 
   const equippedMods = useMemo(
     () => hydratedSlots.filter((s) => s.mod).map((s) => s.mod!),
@@ -1113,91 +1129,98 @@ export function ModBuilder() {
     autoInstallStanceMod,
   ]);
 
-  const placementOptions = { requiredExaltedStanceName: selectedRequiredExaltedStanceName };
+  const placementOptions = useMemo(
+    () => ({ requiredExaltedStanceName: selectedRequiredExaltedStanceName }),
+    [selectedRequiredExaltedStanceName],
+  );
+  const editor = useRef<HTMLDivElement>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const positionPicker = useCallback((open: boolean) => {
+    if (!window.matchMedia('(max-width: 760px)').matches) return;
+    setPickerOpen(open);
+    // Focus and scroll anchoring follow the picker when it moves between grid rows.
+    requestAnimationFrame(() => editor.current?.scrollIntoView({ block: 'start' }));
+  }, []);
+  const picking =
+    pickerOpen && activeSlotIndex !== undefined && !formaMode && rightPanelMode === 'mods';
+  const [hoverMod, setHoverMod] = useState<Mod | null>(null);
+  const [dragTarget, setDragTarget] = useState<number>();
+  const [hoverRank, setHoverRank] = useState<number | null>(null);
+  const targetIndex = useCallback(
+    (mod: Mod) =>
+      activeSlotIndex ??
+      findEmptySlotForMod(slots, mod, {
+        ...placementOptions,
+        activeSlotType,
+        isRivenPlaceholder: mod.unique_name === RIVEN_PLACEHOLDER_UNIQUE,
+      })?.index,
+    [activeSlotIndex, activeSlotType, placementOptions, slots],
+  );
+  const displaySlots = useMemo(() => {
+    if (readOnly || formaMode || rightPanelMode !== 'mods') return hydratedSlots;
+    if (hoverMod) {
+      const index = dragTarget ?? targetIndex(hoverMod);
+      if (index !== undefined) return equipMod(hydratedSlots, index, hoverMod, placementOptions);
+    }
+    if (hoverRank !== null && activeSlotIndex !== undefined) {
+      return hydratedSlots.map((s) =>
+        s.index === activeSlotIndex ? { ...s, rank: hoverRank } : s,
+      );
+    }
+    return hydratedSlots;
+  }, [
+    readOnly,
+    formaMode,
+    rightPanelMode,
+    hydratedSlots,
+    hoverMod,
+    dragTarget,
+    targetIndex,
+    placementOptions,
+    hoverRank,
+    activeSlotIndex,
+  ]);
+  const previewing = displaySlots !== hydratedSlots;
+  useEffect(() => {
+    setHoverMod(null);
+    setDragTarget(undefined);
+    setHoverRank(null);
+  }, [activeSlotIndex, rightPanelMode, slots, formaMode]);
 
   const [searchResetKey, setSearchResetKey] = useState(0);
-  const openRivenEditorForSlotRef = useRef<number | null>(null);
-  const placedNewRivenRef = useRef(false);
-  const showRivenLimitToastRef = useRef(false);
-
-  const getDefaultRivenConfig = useCallback((): RivenConfig => {
-    return {
-      polarity: 'AP_ATTACK',
-      positive: [
-        { stat: '', value: 0, isNegative: false },
-        { stat: '', value: 0, isNegative: false },
-        { stat: '', value: 0, isNegative: false },
-      ],
-      negative: undefined,
-    };
-  }, []);
-
+  const [draftRivenArt, setDraftRivenArt] = useState<string>();
   const handleModDrop = useCallback(
     (slotIndex: number, mod: Mod) => {
       if (readOnly) return;
-      const isRivenPlaceholder = mod.unique_name === RIVEN_PLACEHOLDER_UNIQUE;
-      openRivenEditorForSlotRef.current = null;
-      placedNewRivenRef.current = false;
-      showRivenLimitToastRef.current = false;
-      setSlots((prev) => {
-        const targetSlot = prev.find((s) => s.index === slotIndex);
-        if (!targetSlot) return prev;
-
-        if (isRivenPlaceholder && targetSlot.type !== 'general') return prev;
-        if (!isRivenPlaceholder && !canPlaceModInSlot(mod, targetSlot.type, placementOptions)) {
-          return prev;
-        }
-
-        if (isRivenPlaceholder) {
-          if (targetSlot.mod && isRivenMod(targetSlot.mod)) {
-            openRivenEditorForSlotRef.current = slotIndex;
-            return prev;
-          }
-          const existingRiven = prev.find((s) => s.mod && isRivenMod(s.mod));
-          if (existingRiven && existingRiven.index !== slotIndex) {
-            showRivenLimitToastRef.current = true;
-            return prev;
-          }
-        }
-
-        const currentMods = prev.filter((s) => s.mod && s.index !== slotIndex).map((s) => s.mod!);
-
-        if (!isRivenPlaceholder && isModLockedOut(mod, currentMods)) {
-          return prev;
-        }
-
-        const rivenConfig = getDefaultRivenConfig();
-        const resolvedMod = isRivenPlaceholder ? createRivenMod(rivenConfig, mod.image_path) : mod;
-        if (isRivenPlaceholder) {
-          openRivenEditorForSlotRef.current = slotIndex;
-          placedNewRivenRef.current = true;
-        }
-
-        const updated = prev.map((s) =>
-          s.index === slotIndex
-            ? {
-                ...s,
-                mod: resolvedMod,
-                rank: resolvedMod.fusion_limit ?? 0,
-                setRank: resolvedMod.set_stats ? 1 : undefined,
-                riven_config: isRivenPlaceholder ? rivenConfig : undefined,
-                riven_art_path: isRivenPlaceholder ? mod.image_path : undefined,
-              }
-            : s,
-        );
-        return applySetPieceDelta(prev, updated);
-      });
-      if (showRivenLimitToastRef.current) {
-        setRivenToastMessage(t('builder.oneRiven'));
+      setHoverMod(null);
+      if (mod.unique_name !== RIVEN_PLACEHOLDER_UNIQUE) {
+        setSlots((prev) => equipMod(prev, slotIndex, mod, placementOptions));
+        setSearchResetKey((k) => k + 1);
         return;
       }
-      if (openRivenEditorForSlotRef.current !== null) {
-        setEditingRivenSlot(openRivenEditorForSlotRef.current);
-        setDraftRivenSlot(placedNewRivenRef.current ? openRivenEditorForSlotRef.current : null);
+      const target = slots.find((s) => s.index === slotIndex);
+      if (!target || target.type !== 'general') return;
+      const existing = slots.find((s) => s.mod && isRivenMod(s.mod));
+      if (existing && existing.index !== slotIndex) {
+        warn(t('builder.oneRiven'));
+        return;
       }
+      setDraftRivenSlot(existing ? null : slotIndex);
+      setDraftRivenArt(mod.image_path ?? undefined);
+      setEditingRivenSlot(slotIndex);
       setSearchResetKey((k) => k + 1);
     },
-    [getDefaultRivenConfig, placementOptions, readOnly],
+    [slots, placementOptions, readOnly, t, warn],
+  );
+
+  const pickMod = useCallback(
+    (mod: Mod) => {
+      const index = targetIndex(mod);
+      if (index === undefined) return;
+      handleModDrop(index, mod);
+      positionPicker(false);
+    },
+    [targetIndex, handleModDrop, positionPicker],
   );
 
   const handleSetRankChange = useCallback(
@@ -1317,8 +1340,8 @@ export function ModBuilder() {
   );
 
   const capacity = useMemo(
-    () => calculateTotalCapacity(hydratedSlots, modCapacityBase, orokinReactor),
-    [hydratedSlots, modCapacityBase, orokinReactor],
+    () => calculateTotalCapacity(displaySlots, modCapacityBase, orokinReactor),
+    [displaySlots, modCapacityBase, orokinReactor],
   );
 
   const formaCost = useMemo<FormaCount>(
@@ -1449,75 +1472,40 @@ export function ModBuilder() {
       if (editingRivenSlot === null) return;
       const rank = config.rivenRank ?? 8;
       setSlots((prev) =>
-        prev.map((slot) => {
-          if (slot.index !== editingRivenSlot) return slot;
-          if (!slot.mod || !isRivenMod(slot.mod)) return slot;
-          return {
-            ...slot,
-            rank,
-            riven_config: config,
-            mod: createRivenMod(config, slot.riven_art_path ?? slot.mod.image_path),
-          };
-        }),
+        applySetPieceDelta(
+          prev,
+          prev.map((slot) => {
+            if (slot.index !== editingRivenSlot) return slot;
+            const art =
+              draftRivenSlot === editingRivenSlot
+                ? draftRivenArt
+                : (slot.riven_art_path ?? slot.mod?.image_path);
+            return {
+              ...slot,
+              rank,
+              setRank: undefined,
+              riven_config: config,
+              riven_art_path: art,
+              mod: createRivenMod(config, art),
+            };
+          }),
+        ),
       );
       setEditingRivenSlot(null);
       setDraftRivenSlot(null);
     },
-    [editingRivenSlot],
+    [editingRivenSlot, draftRivenArt, draftRivenSlot],
   );
 
-  const [rivenToastMessage, setRivenToastMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!rivenToastMessage) return undefined;
-    const timer = window.setTimeout(() => setRivenToastMessage(null), 2500);
-    return () => window.clearTimeout(timer);
-  }, [rivenToastMessage]);
-
   const handleRivenClose = useCallback(() => {
-    if (editingRivenSlot !== null && draftRivenSlot === editingRivenSlot) {
-      setSlots((prev) =>
-        prev.map((s) =>
-          s.index === editingRivenSlot
-            ? {
-                ...s,
-                mod: undefined,
-                rank: undefined,
-                setRank: undefined,
-                riven_config: undefined,
-                riven_art_path: undefined,
-              }
-            : s,
-        ),
-      );
-    }
     setEditingRivenSlot(null);
     setDraftRivenSlot(null);
-  }, [draftRivenSlot, editingRivenSlot]);
+  }, []);
 
-  const [showSaveModal, setShowSaveModal] = useState(false);
-  const [saveMode, setSaveMode] = useState<'save' | 'copy' | 'save-as-copy'>('save');
+  const [saveMode, setSaveMode] = useState<'save' | 'copy' | 'save-as-copy' | null>(null);
   const [showShareModal, setShowShareModal] = useState(false);
   const [saveModalName, setSaveModalName] = useState('');
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [saveToast, setSaveToast] = useState<{ tone: 'success' | 'error'; message: string } | null>(
-    null,
-  );
-  const saveToastTimerRef = useRef<number | null>(null);
-  const showSaveToast = useCallback((tone: 'success' | 'error', message: string): void => {
-    if (saveToastTimerRef.current !== null) {
-      window.clearTimeout(saveToastTimerRef.current);
-    }
-    setSaveToast({ tone, message });
-    saveToastTimerRef.current = window.setTimeout(
-      () => {
-        saveToastTimerRef.current = null;
-        setSaveToast(null);
-      },
-      tone === 'success' ? TOAST_DURATION_SUCCESS_MS : TOAST_DURATION_ERROR_MS,
-    );
-  }, []);
-
   const draftWasDirtyRef = useRef(false);
 
   useEffect(() => {
@@ -1548,7 +1536,7 @@ export function ModBuilder() {
     setOrokinReactor(draft.orokinReactor);
     setValenceBonus(draft.valenceBonus);
     if (draft.currentBuildId) setCurrentBuildId(draft.currentBuildId);
-    showSaveToast('success', t('builder.draftRestored'));
+    showToast('success', t('builder.draftRestored'));
   }, [
     buildId,
     compactOverview,
@@ -1569,12 +1557,12 @@ export function ModBuilder() {
     setShardSlots,
     setSlots,
     setValenceBonus,
-    showSaveToast,
+    showToast,
     t,
   ]);
 
   useEffect(() => {
-    if (readOnly || compactOverview || !loaded || !selectedEquipment || !isOwnBuild) return;
+    if (readOnly || compactOverview || !loaded || !selectedEquipment || !canEditBuild) return;
     if (dirtyBaseline === null || draftHandledRouteRef.current !== routeKey) return;
     if (!isDirty) {
       if (draftWasDirtyRef.current) {
@@ -1616,7 +1604,7 @@ export function ModBuilder() {
     incarnonEnabled,
     incarnonSelections,
     isDirty,
-    isOwnBuild,
+    canEditBuild,
     loaded,
     orokinReactor,
     readOnly,
@@ -1625,29 +1613,13 @@ export function ModBuilder() {
     shardSlots,
     slots,
   ]);
-  useEffect(() => {
-    return () => {
-      if (saveToastTimerRef.current !== null) {
-        window.clearTimeout(saveToastTimerRef.current);
-      }
-    };
-  }, []);
-
-  const openSaveModal = () => {
-    if (!selectedEquipment) return;
-    setSaveMode(isOwnBuild ? 'save' : 'copy');
-    setSaveModalName(buildName);
+  const openSaveModal = (mode: NonNullable<typeof saveMode>) => {
+    if (!selectedEquipment || (mode !== 'save' && !currentBuildId)) return;
+    setSaveMode(mode);
+    setSaveModalName(
+      mode === 'save-as-copy' ? `Copy of ${buildName.trim() || 'Build'}`.slice(0, 255) : buildName,
+    );
     setSaveError(null);
-    setShowSaveModal(true);
-  };
-
-  const openSaveAsCopy = () => {
-    if (!selectedEquipment || !currentBuildId) return;
-    setSaveMode('save-as-copy');
-    const prefixed = `Copy of ${buildName.trim() || 'Build'}`;
-    setSaveModalName(prefixed.length > 255 ? prefixed.slice(0, 255) : prefixed);
-    setSaveError(null);
-    setShowSaveModal(true);
   };
 
   const handleToggleFavorite = async () => {
@@ -1660,28 +1632,27 @@ export function ModBuilder() {
     }
     const message = nextFavorited ? t('favorites.addFailed') : t('favorites.removeFailed');
     console.error(message);
-    showSaveToast('error', message);
+    showToast('error', message);
   };
 
   const readOnlyActionButtonClass =
-    'btn btn-secondary flex h-9 w-9 shrink-0 items-center justify-center p-0';
+    'btn btn-secondary bg-glass flex h-9 w-9 shrink-0 items-center justify-center p-0';
   const readOnlyAdminEditButtonClass =
-    'btn btn-danger flex h-9 w-9 shrink-0 items-center justify-center p-0';
+    'btn btn-danger bg-glass flex h-9 w-9 shrink-0 items-center justify-center p-0';
 
   const confirmSave = async () => {
-    if (!selectedEquipment) return;
+    if (!selectedEquipment || !saveMode) return;
+    if (saveMode !== 'copy' && (readOnly || !canEditBuild)) return;
     setSaveError(null);
     try {
       const finalName = saveModalName.trim() || buildName;
-      setBuildName(finalName);
-      const savingAsCopy = saveMode === 'save-as-copy';
-
-      if (!savingAsCopy && !isOwnBuild && currentBuildId) {
+      if (saveMode === 'copy') {
+        if (!currentBuildId) return;
         const newId = await copyBuildFromId(currentBuildId, finalName, shareTokenQuery);
         clearBuilderDraft(routeKey);
         setCurrentBuildId(newId);
-        setIsOwnBuild(true);
-        setShowSaveModal(false);
+        setCanEditBuild(true);
+        setSaveMode(null);
         allowNavigationBypassRef.current = true;
         navigate(buildEditPath(newId), { replace: true });
         queueMicrotask(() => {
@@ -1689,14 +1660,14 @@ export function ModBuilder() {
             allowNavigationBypassRef.current = false;
           }
         });
-        showSaveToast('success', 'Build saved successfully');
+        showToast('success', 'Build saved successfully');
         return;
       }
 
       const warframeForSave = equipmentType === 'warframe' ? (selectedEquipment as Warframe) : null;
 
       const config: BuildConfig = {
-        id: savingAsCopy || !isOwnBuild ? undefined : currentBuildId,
+        id: saveMode === 'save' ? currentBuildId : undefined,
         name: finalName,
         equipment_type: equipmentType,
         equipment_unique_name: selectedEquipment.unique_name,
@@ -1721,12 +1692,13 @@ export function ModBuilder() {
         buildVisibility,
         buildDescription,
       );
+      setBuildName(finalName);
       setBuildVisibility(saved.visibility ?? 'private');
       setBuildShareToken(saved.share_token ?? null);
       setBuildDescription(typeof saved.description === 'string' ? saved.description : '');
       setCurrentBuildId(saved.id);
-      setIsOwnBuild(true);
-      setShowSaveModal(false);
+      setCanEditBuild(true);
+      setSaveMode(null);
       clearBuilderDraft(routeKey);
       draftWasDirtyRef.current = false;
 
@@ -1749,7 +1721,21 @@ export function ModBuilder() {
         }),
       );
 
-      if (savingAsCopy && saved.id) {
+      const from = searchParams.get('fromLoadout');
+      if (!buildId && from && /^\d+$/.test(from)) {
+        allowNavigationBypassRef.current = true;
+        navigate(
+          buildLoadoutPath(from) +
+            '/edit?' +
+            new URLSearchParams({
+              slot: searchParams.get('slot') || equipmentType,
+              candidate: saved.id,
+            }),
+          { replace: true },
+        );
+        return;
+      }
+      if (saveMode === 'save-as-copy' && saved.id) {
         allowNavigationBypassRef.current = true;
         navigate(buildEditPath(saved.id), { replace: true });
         queueMicrotask(() => {
@@ -1757,15 +1743,15 @@ export function ModBuilder() {
             allowNavigationBypassRef.current = false;
           }
         });
-        showSaveToast('success', 'Saved as a new build');
+        showToast('success', 'Saved as a new build');
         return;
       }
 
-      showSaveToast('success', 'Build saved successfully');
+      showToast('success', 'Build saved successfully');
     } catch (error) {
       const message = error instanceof Error ? error.message : t('builder.saveFailed');
       setSaveError(message);
-      showSaveToast('error', message);
+      showToast('error', message);
     }
   };
 
@@ -1904,17 +1890,115 @@ export function ModBuilder() {
 
   return (
     <div
-      className="mx-auto max-w-[2000px] space-y-6"
+      onDragEnd={() => {
+        setHoverMod(null);
+        setDragTarget(undefined);
+      }}
+      className={`mx-auto space-y-5 ${readOnly ? 'max-w-[1200px]' : 'max-w-[2000px]'}`}
       onClick={hasSelection ? handleBackgroundClick : undefined}
     >
-      <div className="flex flex-col gap-6 2xl:flex-row 2xl:items-stretch">
-        <div className="w-full shrink-0 space-y-4 2xl:w-72">
+      {readOnly && (
+        <header className="arsenal-masthead flex flex-wrap items-center justify-between gap-4 py-0">
+          <div className="flex min-w-0 flex-auto flex-col gap-1 [text-shadow:0_1px_4px_#22254066]">
+            <h1 className="display-title text-[clamp(1.75rem,3vw,2.5rem)] leading-tight tracking-tight [overflow-wrap:anywhere]">
+              {buildName}
+            </h1>
+            <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
+              {selectedEquipment && <span>{warframeDisplayName ?? selectedEquipment.name}</span>}
+              {viewOwnerUserId != null &&
+                (viewOwnerUsername ? (
+                  <Link to={userBuildsPath(viewOwnerUsername)} className="hover:underline">
+                    {t('builds.by')} {viewOwnerUsername}
+                  </Link>
+                ) : buildOwnerUsername === deletedOwnerLabel ? (
+                  <span>
+                    {t('builds.by')} {deletedOwnerLabel}
+                  </span>
+                ) : null)}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {currentBuildId ? (
+              <>
+                {canEditBuild ? (
+                  <button
+                    type="button"
+                    className={
+                      !isBuildOwner ? readOnlyAdminEditButtonClass : readOnlyActionButtonClass
+                    }
+                    onClick={() => navigate(buildEditPath(currentBuildId))}
+                    title={!isBuildOwner ? t('builder.editAdmin') : t('builder.edit')}
+                    aria-label={!isBuildOwner ? t('builder.editAdmin') : t('builder.edit')}
+                  >
+                    <MaterialSymbol name="edit_document" style={{ fontSize: 22 }} />
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className={readOnlyActionButtonClass}
+                  onClick={() => setShowShareModal(true)}
+                  title={t('builder.shareImage')}
+                  aria-label={t('builder.shareImage')}
+                >
+                  <MaterialSymbol name="share" style={{ fontSize: 22 }} />
+                </button>
+                <Show when="signed-in">
+                  <button
+                    type="button"
+                    className={`${readOnlyActionButtonClass}${isFavorited ? ' text-accent' : ''}`}
+                    onClick={() => {
+                      void handleToggleFavorite();
+                    }}
+                    disabled={favoriteBusy}
+                    title={isFavorited ? t('favorites.remove') : t('favorites.add')}
+                    aria-label={isFavorited ? t('favorites.remove') : t('favorites.add')}
+                    aria-pressed={isFavorited}
+                  >
+                    <MaterialSymbol name="favorite" filled={isFavorited} style={{ fontSize: 22 }} />
+                  </button>
+                </Show>
+                <Show when="signed-out">
+                  <SignInButton
+                    mode="modal"
+                    forceRedirectUrl={`${window.location.pathname}${window.location.search}`}
+                  >
+                    <button
+                      type="button"
+                      className={readOnlyActionButtonClass}
+                      title={t('favorites.signIn')}
+                      aria-label={t('favorites.signIn')}
+                    >
+                      <MaterialSymbol name="favorite" style={{ fontSize: 22 }} />
+                    </button>
+                  </SignInButton>
+                </Show>
+                {!isBuildOwner ? (
+                  <button
+                    type="button"
+                    className="btn btn-accent gap-2"
+                    onClick={() => openSaveModal('copy')}
+                    title={t('builder.copyBuild')}
+                    aria-label={t('builder.copyBuild')}
+                  >
+                    <MaterialSymbol name="content_copy" style={{ fontSize: 18 }} />
+                    {t('builder.copyBuild')}
+                  </button>
+                ) : null}
+              </>
+            ) : null}
+          </div>
+        </header>
+      )}
+      <div ref={editor} className={readOnly ? 'armory-view' : 'armory-editor'}>
+        <div className="editor-stats min-w-0 space-y-3">
           {selectedEquipment && (
             <StatsPanel
+              readOnly={readOnly}
+              originalSlots={previewing ? hydratedSlots : undefined}
               equipment={selectedEquipment as Warframe | Weapon}
               type={equipmentType}
               displayName={warframeDisplayName}
-              slots={hydratedSlots}
+              slots={displaySlots}
               shardSlots={equipmentType === 'warframe' ? shardSlots : undefined}
               shardTypes={equipmentType === 'warframe' ? shardTypes : undefined}
               valenceBonus={effectiveValenceBonus}
@@ -1923,15 +2007,17 @@ export function ModBuilder() {
               incarnonSelections={incarnonSelections}
               headerActions={
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    className="btn btn-secondary flex h-9 w-9 shrink-0 items-center justify-center p-0"
-                    onClick={() => setShowShareModal(true)}
-                    title={t('builder.shareImage')}
-                    aria-label={t('builder.shareImage')}
-                  >
-                    <MaterialSymbol name="share" style={{ fontSize: 22 }} />
-                  </button>
+                  {!readOnly && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary flex h-9 w-9 shrink-0 items-center justify-center p-0"
+                      onClick={() => setShowShareModal(true)}
+                      title={t('builder.shareImage')}
+                      aria-label={t('builder.shareImage')}
+                    >
+                      <MaterialSymbol name="share" style={{ fontSize: 22 }} />
+                    </button>
+                  )}
                   {isBuildOwner &&
                   buildVisibility === 'unlisted' &&
                   buildShareToken &&
@@ -1942,8 +2028,8 @@ export function ModBuilder() {
                       onClick={() => {
                         const url = `${window.location.origin}${buildReadOnlyPath(currentBuildId)}&token=${encodeURIComponent(buildShareToken)}`;
                         navigator.clipboard.writeText(url).then(
-                          () => showSaveToast('success', 'Share link copied'),
-                          () => showSaveToast('error', 'Could not copy the share link'),
+                          () => showToast('success', 'Share link copied'),
+                          () => showToast('error', 'Could not copy the share link'),
                         );
                       }}
                       title={t('share.copyLink')}
@@ -2012,275 +2098,220 @@ export function ModBuilder() {
           {selectedEquipment && equipmentType !== 'warframe' && (
             <ElementOutput
               weapon={selectedEquipment as Weapon}
-              slots={hydratedSlots}
+              slots={displaySlots}
               valenceBonus={effectiveValenceBonus}
             />
           )}
         </div>
 
         <div
-          className={`flex min-h-0 w-full flex-col gap-4 ${readOnly ? 'min-w-0 flex-1' : 'shrink-0 2xl:w-[820px]'}`}
+          className={`flex min-h-0 w-full flex-col gap-4 ${readOnly ? 'view-build min-w-0' : 'editor-build min-w-0'}`}
         >
-          <div className="glass-shell shrink-0 p-4 sm:p-5">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="min-w-0 space-y-1">
-                {readOnly ? (
-                  <div className="flex flex-col gap-0.5">
-                    <span className="display-title text-foreground text-[2rem] leading-tight">
-                      {buildName}
-                    </span>
-                    {viewOwnerUserId != null &&
-                      (viewOwnerUsername ? (
-                        <Link
-                          to={userBuildsPath(viewOwnerUsername)}
-                          className="text-muted hover:text-accent w-fit text-sm transition-colors"
-                        >
-                          {t('builds.by')} {viewOwnerUsername}
-                        </Link>
-                      ) : buildOwnerUsername === deletedOwnerLabel ? (
-                        <span className="text-muted text-sm">
-                          {t('builds.by')} {deletedOwnerLabel}
-                        </span>
-                      ) : null)}
-                    <span className="text-muted/70 text-xs">{t('builder.viewOnly')}</span>
-                  </div>
-                ) : (
+          {!readOnly && (
+            <div className="glass-shell shrink-0 p-4 sm:p-5">
+              <div className="build-title-row flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
                     <span className="display-title text-foreground text-[2rem]">{buildName}</span>
-                    {!isOwnBuild && (
+                    {!canEditBuild && (
                       <span className="text-muted/70 text-xs">{t('builder.readOnlyShared')}</span>
                     )}
                   </div>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {equipmentType !== 'warframe' && (
-                  <button
-                    className="btn btn-secondary text-sm"
-                    onClick={addToCompare}
-                    disabled={readOnly || compareFull}
-                    title={compareFull ? t('compare.max') : t('compare.addCurrent')}
-                  >
-                    {t('compare.title')}
-                  </button>
-                )}
-                {readOnly && currentBuildId ? (
-                  <>
-                    {!isBuildOwner ? (
-                      <button
-                        type="button"
-                        className={readOnlyActionButtonClass}
-                        onClick={openSaveModal}
-                        title={t('builder.copyBuild')}
-                        aria-label={t('builder.copyBuild')}
-                      >
-                        <MaterialSymbol name="content_copy" style={{ fontSize: 22 }} />
-                      </button>
-                    ) : null}
-                    {isOwnBuild ? (
-                      <button
-                        type="button"
-                        className={
-                          !isBuildOwner ? readOnlyAdminEditButtonClass : readOnlyActionButtonClass
-                        }
-                        onClick={() => navigate(buildEditPath(currentBuildId))}
-                        title={!isBuildOwner ? t('builder.editAdmin') : t('builder.edit')}
-                        aria-label={!isBuildOwner ? t('builder.editAdmin') : t('builder.edit')}
-                      >
-                        <MaterialSymbol name="edit_document" style={{ fontSize: 22 }} />
-                      </button>
-                    ) : null}
-                    <Show when="signed-in">
-                      <button
-                        type="button"
-                        className={`${readOnlyActionButtonClass}${isFavorited ? ' text-accent' : ''}`}
-                        onClick={() => {
-                          void handleToggleFavorite();
-                        }}
-                        disabled={favoriteBusy}
-                        title={isFavorited ? t('favorites.remove') : t('favorites.add')}
-                        aria-label={isFavorited ? t('favorites.remove') : t('favorites.add')}
-                        aria-pressed={isFavorited}
-                      >
-                        <MaterialSymbol
-                          name="favorite"
-                          filled={isFavorited}
-                          style={{ fontSize: 22 }}
-                        />
-                      </button>
-                    </Show>
-                    <Show when="signed-out">
-                      <SignInButton
-                        mode="modal"
-                        forceRedirectUrl={`${window.location.pathname}${window.location.search}`}
-                      >
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {equipmentType !== 'warframe' && (
+                    <button
+                      className="btn btn-secondary text-sm"
+                      onClick={() => {
+                        if (!addToCompare()) return;
+                        showToast('info', t('compare.added') + ' (' + (compareCount + 1) + '/3)');
+                      }}
+                      disabled={compareFull}
+                      title={compareFull ? t('compare.max') : t('compare.addCurrent')}
+                    >
+                      {t('compare.title')}
+                    </button>
+                  )}
+                  {canEditBuild ? (
+                    <>
+                      <Show when="signed-in">
+                        {currentBuildId ? (
+                          <button
+                            type="button"
+                            className="btn btn-secondary"
+                            onClick={() => openSaveModal('save-as-copy')}
+                          >
+                            {t('builder.saveAsCopy')}
+                          </button>
+                        ) : null}
                         <button
                           type="button"
-                          className={readOnlyActionButtonClass}
-                          title={t('favorites.signIn')}
-                          aria-label={t('favorites.signIn')}
+                          className="btn btn-accent"
+                          onClick={() => openSaveModal('save')}
                         >
-                          <MaterialSymbol name="favorite" style={{ fontSize: 22 }} />
+                          {t('builder.saveBuild')}
                         </button>
-                      </SignInButton>
-                    </Show>
-                  </>
-                ) : null}
-                {!readOnly && isOwnBuild ? (
-                  <>
-                    <Show when="signed-in">
-                      {currentBuildId ? (
-                        <button
-                          type="button"
-                          className="btn btn-secondary"
-                          onClick={openSaveAsCopy}
+                      </Show>
+                      <Show when="signed-out">
+                        <SignInButton
+                          mode="modal"
+                          forceRedirectUrl={`${window.location.pathname}${window.location.search}`}
                         >
-                          {t('builder.saveAsCopy')}
-                        </button>
-                      ) : null}
-                      <button type="button" className="btn btn-accent" onClick={openSaveModal}>
-                        {t('builder.saveBuild')}
-                      </button>
-                    </Show>
-                    <Show when="signed-out">
-                      <SignInButton
-                        mode="modal"
-                        forceRedirectUrl={`${window.location.pathname}${window.location.search}`}
-                      >
-                        <button type="button" className="btn btn-accent">
-                          {t('builder.signInToSave')}
-                        </button>
-                      </SignInButton>
-                    </Show>
-                  </>
-                ) : null}
+                          <button type="button" className="btn btn-accent">
+                            {t('builder.signInToSave')}
+                          </button>
+                        </SignInButton>
+                      </Show>
+                    </>
+                  ) : null}
+                </div>
               </div>
+              {currentBuildId && (
+                <BuildLoadoutsPanel key={currentBuildId} buildId={currentBuildId} editing />
+              )}
             </div>
-          </div>
+          )}
+          <div
+            className={readOnly ? 'view-board glass-shell flex flex-col p-1 sm:p-2' : 'contents'}
+          >
+            <div className="shrink-0">
+              {selectedEquipment ? (
+                <ModSlotGrid
+                  slots={hydratedSlots}
+                  onDrop={handleModDrop}
+                  onSwap={handleModSwap}
+                  onRemove={handleModRemove}
+                  onRankPreview={setHoverRank}
+                  onDragTarget={setDragTarget}
+                  onRankChange={handleRankChange}
+                  onSetRankChange={handleSetRankChange}
+                  onEditRiven={(slotIndex) => {
+                    if (readOnly) return;
+                    const slot = slots.find((s) => s.index === slotIndex);
+                    if (!slot?.mod || !isRivenMod(slot.mod)) return;
+                    setEditingRivenSlot(slotIndex);
+                    setDraftRivenSlot(null);
+                  }}
+                  activeSlotIndex={readOnly ? undefined : activeSlotIndex}
+                  onSlotClick={(slotIndex, slotType) => {
+                    if (readOnly) return;
+                    if (
+                      activeSlotIndex === slotIndex &&
+                      (picking || !window.matchMedia('(max-width: 760px)').matches)
+                    ) {
+                      setActiveSlotType(undefined);
+                      setActiveSlotIndex(undefined);
+                    } else {
+                      setActiveSlotType(slotType);
+                      setActiveSlotIndex(slotIndex);
+                      positionPicker(true);
+                    }
+                    setRightPanelMode('mods');
+                    setActiveAbilityIndex(null);
+                    setActiveArcaneSlot(null);
+                    setActiveShardSlot(null);
+                    setActiveIncarnonTier(null);
+                  }}
+                  formaMode={formaMode}
+                  onPolarityChange={handlePolarityChange}
+                  equipmentType={equipmentType}
+                  equipmentName={selectedEquipment.name}
+                  readOnly={readOnly}
+                />
+              ) : (
+                <div className="glass-shell empty-state">
+                  <h2 className="empty-state__title">{t('builder.preparing')}</h2>
+                  <p className="empty-state__body">
+                    {equipmentLoadError
+                      ? t('builder.equipmentLoadError', { equipmentLoadError })
+                      : t('builder.preparingHint')}
+                  </p>
+                </div>
+              )}
+            </div>
 
-          <div className="shrink-0">
-            {selectedEquipment ? (
-              <ModSlotGrid
-                slots={hydratedSlots}
-                onDrop={handleModDrop}
-                onSwap={handleModSwap}
-                onRemove={handleModRemove}
-                onRankChange={handleRankChange}
-                onSetRankChange={handleSetRankChange}
-                onEditRiven={(slotIndex) => {
-                  if (readOnly) return;
-                  const slot = slots.find((s) => s.index === slotIndex);
-                  if (!slot?.mod || !isRivenMod(slot.mod)) return;
-                  setEditingRivenSlot(slotIndex);
-                  setDraftRivenSlot(null);
-                }}
-                activeSlotIndex={readOnly ? undefined : activeSlotIndex}
-                onSlotClick={(slotIndex, slotType) => {
-                  if (readOnly) return;
-                  if (activeSlotIndex === slotIndex) {
-                    setActiveSlotType(undefined);
-                    setActiveSlotIndex(undefined);
-                  } else {
-                    setActiveSlotType(slotType);
-                    setActiveSlotIndex(slotIndex);
-                  }
-                  setRightPanelMode('mods');
-                  setActiveAbilityIndex(null);
-                  setActiveArcaneSlot(null);
-                  setActiveShardSlot(null);
-                  setActiveIncarnonTier(null);
-                }}
+            <div className={readOnly ? 'order-first' : 'shrink-0'}>
+              <CapacityBar
+                previewing={previewing}
+                capacity={capacity}
+                formaCost={formaCost}
                 formaMode={formaMode}
-                onPolarityChange={handlePolarityChange}
-                equipmentType={equipmentType}
-                equipmentName={selectedEquipment.name}
+                onFormaToggle={readOnly ? undefined : () => setFormaMode((p) => !p)}
+                orokinReactor={orokinReactor}
+                onOrokinReactorToggle={
+                  !readOnly && canEditBuild ? () => setOrokinReactor((p) => !p) : undefined
+                }
+                incarnonEnabled={incarnonEnabled}
+                onIncarnonToggle={
+                  !readOnly && canEditBuild && hasIncarnon ? handleIncarnonToggle : undefined
+                }
+                incarnonAvailable={hasIncarnon}
+                buildVisibility={buildVisibility}
+                onBuildVisibilityChange={!readOnly && canEditBuild ? setBuildVisibility : undefined}
                 readOnly={readOnly}
               />
-            ) : (
-              <div className="glass-shell empty-state">
-                <h2 className="empty-state__title">{t('builder.preparing')}</h2>
-                <p className="empty-state__body">
-                  {equipmentLoadError
-                    ? t('builder.equipmentLoadError', { equipmentLoadError })
-                    : t('builder.preparingHint')}
-                </p>
+            </div>
+
+            {selectedEquipment && (supportsArcanes || equipmentType === 'warframe') && (
+              <div
+                className={
+                  readOnly ? 'border-glass-divider mx-3 border-t py-4' : 'glass-shell shrink-0 p-4'
+                }
+              >
+                <div
+                  className={`flex flex-wrap items-start justify-between gap-3 overflow-visible ${readOnly ? '' : 'min-h-[136px]'}`}
+                >
+                  {supportsArcanes && (
+                    <div className={readOnly ? 'opacity-95' : undefined}>
+                      <ArcaneSlots
+                        readOnly={readOnly}
+                        slotCount={arcaneSlotCount}
+                        slots={arcaneSlots}
+                        activeSlot={activeArcaneSlot}
+                        onSlotClick={handleArcaneSlotClick}
+                        onRankChange={handleArcaneRankChange}
+                        onRemove={handleArcaneRemove}
+                        onDrop={(slotIndex, arcane) => {
+                          setArcaneSlots((prev) => {
+                            const next = [...prev];
+                            next[slotIndex] = { arcane, rank: getMaxRank(arcane) };
+                            return next;
+                          });
+                        }}
+                      />
+                    </div>
+                  )}
+                  {equipmentType === 'warframe' && (
+                    <div className={readOnly ? 'opacity-95' : undefined}>
+                      <ArchonShardSlots
+                        readOnly={readOnly}
+                        slots={shardSlots}
+                        shards={shardTypes}
+                        activeSlot={activeShardSlot}
+                        onSlotClick={handleShardSlotClick}
+                        onRemove={handleShardRemove}
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>
-
-          <div className="shrink-0">
-            <CapacityBar
-              capacity={capacity}
-              formaCost={formaCost}
-              formaMode={formaMode}
-              onFormaToggle={readOnly ? undefined : () => setFormaMode((p) => !p)}
-              orokinReactor={orokinReactor}
-              onOrokinReactorToggle={
-                !readOnly && isOwnBuild ? () => setOrokinReactor((p) => !p) : undefined
-              }
-              incarnonEnabled={incarnonEnabled}
-              onIncarnonToggle={
-                !readOnly && isOwnBuild && hasIncarnon ? handleIncarnonToggle : undefined
-              }
-              incarnonAvailable={hasIncarnon}
-              buildVisibility={buildVisibility}
-              onBuildVisibilityChange={!readOnly && isOwnBuild ? setBuildVisibility : undefined}
-              readOnly={readOnly}
-            />
-          </div>
-
-          {selectedEquipment && (
-            <div className="glass-shell shrink-0 p-4">
-              <div className="flex min-h-[136px] items-start justify-between gap-3 overflow-visible">
-                {supportsArcanes && (
-                  <div className={readOnly ? 'opacity-95' : undefined}>
-                    <ArcaneSlots
-                      readOnly={readOnly}
-                      slotCount={arcaneSlotCount}
-                      slots={arcaneSlots}
-                      activeSlot={activeArcaneSlot}
-                      onSlotClick={handleArcaneSlotClick}
-                      onRankChange={handleArcaneRankChange}
-                      onRemove={handleArcaneRemove}
-                      onDrop={(slotIndex, arcane) => {
-                        setArcaneSlots((prev) => {
-                          const next = [...prev];
-                          next[slotIndex] = { arcane, rank: getMaxRank(arcane) };
-                          return next;
-                        });
-                      }}
-                    />
-                  </div>
-                )}
-                {equipmentType === 'warframe' && (
-                  <div className={readOnly ? 'opacity-95' : undefined}>
-                    <ArchonShardSlots
-                      readOnly={readOnly}
-                      slots={shardSlots}
-                      shards={shardTypes}
-                      activeSlot={activeShardSlot}
-                      onSlotClick={handleShardSlotClick}
-                      onRemove={handleShardRemove}
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
           {selectedEquipment ? (
             <BuildDescriptionPanel
               value={buildDescription}
               onChange={setBuildDescription}
               readOnly={readOnly}
-              className="min-h-0"
+              className={readOnly ? 'view-notes' : 'editor-notes min-h-0'}
             />
           ) : null}
-          {readOnly && buildId ? <BuildLoadoutsPanel buildId={buildId} /> : null}
+          {readOnly && buildId ? (
+            <BuildLoadoutsPanel key={buildId} buildId={buildId} editing={false} />
+          ) : null}
         </div>
 
         {!readOnly ? (
-          <div className="min-w-0 flex-1">
+          <div className={`editor-picker min-w-0 flex-1 ${picking ? 'is-picking' : ''}`}>
             <div className="glass-shell p-4 sm:p-5">
               <div>
                 <div className={rightPanelMode !== 'mods' ? 'hidden' : ''}>
@@ -2290,16 +2321,7 @@ export function ModBuilder() {
                         active={rightPanelMode === 'mods'}
                         searchResetKey={searchResetKey}
                         equipmentType={equipmentType}
-                        equipment={
-                          selectedEquipment
-                            ? {
-                                unique_name: selectedEquipment.unique_name,
-                                name: selectedEquipment.name,
-                                product_category: (selectedEquipment as Weapon).product_category,
-                                image_path: selectedEquipment.image_path,
-                              }
-                            : undefined
-                        }
+                        equipment={selectedEquipment ?? undefined}
                         equippedMods={equippedMods}
                         targetSlotType={activeSlotType}
                         onModRemove={() => {
@@ -2307,17 +2329,14 @@ export function ModBuilder() {
                             handleModRemove(activeSlotIndex);
                           }
                         }}
-                        onModSelect={(mod) => {
-                          const emptySlot = findEmptySlotForMod(slots, mod, {
-                            ...placementOptions,
-                            activeSlotType: activeSlotType,
-                            isRivenPlaceholder: mod.unique_name === RIVEN_PLACEHOLDER_UNIQUE,
-                          });
-
-                          if (emptySlot) {
-                            handleModDrop(emptySlot.index, mod);
-                          }
+                        onModSelect={pickMod}
+                        onPreview={setHoverMod}
+                        onDismiss={() => {
+                          setActiveSlotIndex(undefined);
+                          setActiveSlotType(undefined);
+                          positionPicker(false);
                         }}
+                        replacing={hydratedSlots.find((s) => s.index === activeSlotIndex)?.mod}
                       />
                     </Suspense>
                   ) : (
@@ -2463,7 +2482,7 @@ export function ModBuilder() {
       ) : null}
 
       <BuildSaveModal
-        open={showSaveModal}
+        open={saveMode !== null}
         title={
           saveMode === 'save-as-copy'
             ? t('builder.saveAsCopy')
@@ -2482,7 +2501,7 @@ export function ModBuilder() {
         name={saveModalName}
         error={saveError}
         onNameChange={setSaveModalName}
-        onClose={() => setShowSaveModal(false)}
+        onClose={() => setSaveMode(null)}
         onConfirm={() => {
           void confirmSave();
         }}
@@ -2511,20 +2530,25 @@ export function ModBuilder() {
         </Suspense>
       ) : null}
 
-      <ModBuilderToasts
-        saveToast={saveToast}
-        compareToast={compareToast}
-        compareCount={compareCount}
-        rivenToastMessage={rivenToastMessage}
-        pipToastMessage={pipToastMessage}
-      />
+      {toast && (
+        <Toast
+          key={toast.id}
+          tone={toast.tone}
+          message={toast.message}
+          onDismiss={() => setToast(null)}
+        />
+      )}
       {editingRivenSlot !== null && rivenWeaponType ? (
         <Suspense fallback={<LazySuspenseFallback />}>
           <RivenBuilder
             availableStats={getRivenStatsForType(equipmentType, selectedEquipment?.name)}
             weaponType={rivenWeaponType}
             weaponDisposition={rivenDisposition}
-            config={slots.find((s) => s.index === editingRivenSlot)?.riven_config}
+            config={
+              draftRivenSlot === editingRivenSlot
+                ? undefined
+                : slots.find((s) => s.index === editingRivenSlot)?.riven_config
+            }
             onSave={handleRivenSave}
             onClose={handleRivenClose}
           />

@@ -366,6 +366,7 @@ export function queryEvents(
 }
 
 export type HostPoint = {
+  cpu: number | null;
   ts: number;
   load1: number | null;
   load5: number | null;
@@ -380,7 +381,7 @@ export function queryHostSeries(
   const { from, to } = resolveRange(preset, now);
   return db
     .prepare(
-      `SELECT ts, load1, load5, mem_used_pct AS memUsedPct
+      `SELECT ts,cpu, load1, load5, mem_used_pct AS memUsedPct
        FROM host_raw WHERE ts >= ? AND ts <= ? ORDER BY ts`,
     )
     .all(from, to) as HostPoint[];
@@ -389,7 +390,7 @@ export function queryHostSeries(
 export function getLatestHost(db: SqliteDatabase): HostPoint | null {
   const row = db
     .prepare(
-      `SELECT ts, load1, load5, mem_used_pct AS memUsedPct
+      `SELECT ts,cpu, load1, load5, mem_used_pct AS memUsedPct
        FROM host_raw ORDER BY ts DESC LIMIT 1`,
     )
     .get() as HostPoint | undefined;

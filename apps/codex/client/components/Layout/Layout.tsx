@@ -1,26 +1,28 @@
-import { useUser } from '@clerk/react';
 import {
   ChunkErrorBoundary,
   DalAppNav,
-  MaterialSymbol,
+  SelectDropdown,
   StaleClientUpdateBanner,
-  UserMenu,
-  isSentinelAdmin,
-  useTheme,
 } from '@dark-avian-labs/ui';
 import { useAuth } from '@dark-avian-labs/ui';
-import feathers from '@dark-avian-labs/ui/feathers.svg';
 import worFavicon from '@dark-avian-labs/wor-assets/favicon.png';
 import { useEffect, Suspense, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Outlet, useLocation } from 'react-router';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 
-import { APP_DISPLAY_NAME, APP_ID, APP_VERSION } from '../../app/config';
+import { APP_DISPLAY_NAME, APP_VERSION } from '../../app/config';
 import { APP_PATHS } from '../../app/paths';
 import epic7Favicon from '../../assets/games/epic7/favicon.svg';
 import warframeFavicon from '../../assets/games/warframe/favicon.svg';
 import { rememberLastGamePath } from '../../features/auth/authRedirect';
 import { LazySuspenseFallback } from '../ui/LazySuspenseFallback';
+
+const games = [
+  { value: APP_PATHS.warframe, label: 'Warframe' },
+  { value: APP_PATHS.epic7, label: 'Epic Seven' },
+  { value: APP_PATHS.wor, label: 'Watcher of Realms' },
+];
+
 export type LayoutOutletContext = {
   setHeaderCenter: (node: ReactNode | null) => void;
   setHeaderActions: (node: ReactNode | null) => void;
@@ -30,32 +32,23 @@ export type LayoutOutletContext = {
 
 export function Layout() {
   const { t } = useTranslation();
-  const { mode, toggleMode } = useTheme();
   const location = useLocation();
+  const navigate = useNavigate();
   const { auth, refresh } = useAuth();
-  const { isLoaded: clerkUserLoaded, user: clerkUser } = useUser();
-  const showSentinel = clerkUserLoaded && isSentinelAdmin(clerkUser?.publicMetadata);
   const [headerCenter, setHeaderCenter] = useState<ReactNode | null>(null);
   const [headerActions, setHeaderActions] = useState<ReactNode | null>(null);
   const [subheaderTarget, setSubheaderTarget] = useState<HTMLDivElement | null>(null);
   const [collectionFill, setCollectionFill] = useState(false);
   const isWarframeRoute = location.pathname.startsWith(APP_PATHS.warframe);
   const isEpic7Route = location.pathname.startsWith(APP_PATHS.epic7);
-  const isWorRoute = location.pathname.startsWith(APP_PATHS.wor);
   const adminPath = isWarframeRoute
     ? APP_PATHS.warframeAdmin
     : isEpic7Route
       ? APP_PATHS.epic7Admin
       : APP_PATHS.admin;
-  const brandTitle = isWarframeRoute
-    ? 'Warframe'
-    : isEpic7Route
-      ? 'Epic7'
-      : isWorRoute
-        ? 'Watcher of Realms'
-        : '';
-  const baseTitle = APP_DISPLAY_NAME;
-
+  const game = games.find(
+    ({ value: path }) => location.pathname === path || location.pathname === `${path}/`,
+  );
   useEffect(() => {
     rememberLastGamePath(location.pathname);
   }, [location.pathname]);
@@ -86,49 +79,45 @@ export function Layout() {
   }, [location.pathname]);
 
   return (
-    <div className="flex h-dvh max-h-dvh flex-col overflow-hidden">
+    <div className="flex h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col overflow-hidden">
       <a href="#main-content" className="skip-link">
         {t('layout.skipToContent')}
       </a>
-      <DalAppNav currentAppId={APP_ID} showSentinel={showSentinel} />
-      <header className="relative z-30 min-h-14 shrink-0 px-6">
-        <div className="mx-auto grid min-h-14 w-full max-w-[2000px] grid-cols-[1fr_auto_1fr] items-center gap-4">
-          <div className="flex w-fit max-w-full min-w-0 items-baseline gap-2 justify-self-start">
-            <Link to={APP_PATHS.selector} className="brand-lockup w-fit">
-              <img src={feathers} alt={t('layout.brandAlt')} className="brand-lockup__icon" />
-              <span className="brand-lockup__title">{baseTitle}</span>
-              {brandTitle.length > 0 ? (
-                <span className="brand-lockup__title brand-lockup__title_small">{brandTitle}</span>
-              ) : null}
-            </Link>
-            <span
-              className="text-muted font-mono text-[11px] leading-none"
-              title={t('layout.clientVersion', { version: APP_VERSION })}
-            >
-              v{APP_VERSION}
-            </span>
-          </div>
-
+      <DalAppNav adminPath={adminPath} menuId="codex-user-menu" />
+      <header className="arsenal-masthead relative z-30 min-h-14 shrink-0 px-6">
+        <div className="arsenal-tools mx-auto min-h-14 w-full max-w-[2000px] grid-cols-[1fr_auto_1fr] items-center">
+          {game ? (
+            <div className="game-switch">
+              <span title={t('layout.clientVersion', { version: APP_VERSION })}>
+                {APP_DISPLAY_NAME}
+              </span>
+              <SelectDropdown
+                id="codex-game"
+                triggerClassName="game-trigger"
+                buttonAriaLabel={`${t('collection.game')}, ${game.label}`}
+                value={game.value}
+                options={games}
+                placement="floating"
+                preserveOrder
+                onChange={(path) => navigate(path)}
+              />
+            </div>
+          ) : (
+            <div className="flex items-baseline gap-2">
+              <Link to={APP_PATHS.selector} className="brand-lockup">
+                <span className="brand-lockup__title">{APP_DISPLAY_NAME}</span>
+              </Link>
+              <span
+                className="text-muted font-mono text-[11px]"
+                title={t('layout.clientVersion', { version: APP_VERSION })}
+              >
+                v{APP_VERSION}
+              </span>
+            </div>
+          )}
           <div className="justify-self-center">{headerCenter}</div>
 
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            {headerActions}
-            <button
-              type="button"
-              className="icon-toggle-btn"
-              onClick={toggleMode}
-              aria-label={mode === 'dark' ? t('layout.switchToLight') : t('layout.switchToDark')}
-              title={mode === 'dark' ? t('layout.switchToLight') : t('layout.switchToDark')}
-            >
-              {mode === 'dark' ? (
-                <MaterialSymbol name="light_mode" filled />
-              ) : (
-                <MaterialSymbol name="dark_mode" filled />
-              )}
-            </button>
-
-            <UserMenu adminPath={adminPath} menuId="codex-user-menu" />
-          </div>
+          <div className="flex flex-wrap items-center justify-end gap-3">{headerActions}</div>
         </div>
       </header>
 
@@ -141,9 +130,21 @@ export function Layout() {
 
       <main
         id="main-content"
+        onScrollCapture={(event) => {
+          const rows = event.target;
+          if (!collectionFill || !(rows instanceof HTMLElement) || rows.tagName !== 'TBODY') return;
+          // Tie the compact header to this table so changing collections resets it.
+          if (rows.scrollTop <= 0) rows.removeAttribute('data-browsing');
+          else if (
+            rows.scrollTop > 120 &&
+            !rows.hasAttribute('data-browsing') &&
+            window.matchMedia('(max-width: 740px)').matches
+          )
+            rows.setAttribute('data-browsing', '');
+        }}
         className={
           collectionFill
-            ? 'collection-fill relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden px-6 pb-4'
+            ? 'collection-fill relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden pb-4 min-[901px]:px-6'
             : 'relative z-10 min-h-0 flex-1 overflow-y-auto px-6 pb-6'
         }
       >

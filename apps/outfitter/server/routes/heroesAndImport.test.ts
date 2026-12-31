@@ -80,6 +80,46 @@ describe('Outfitter hero stats & import routes', () => {
     expect(ok.body.hero).toMatchObject({ slug: 'silas', hp: 10500, atk: 3200, def: 850 });
   });
 
+  it.each(['sync', 'restore'])('keeps only matching game IDs shortlisted after %s', async (mode) => {
+    const row = {
+      uid: 81,
+      level: 16,
+      slot: 'weapon',
+      suit_name: 'Life Force',
+      main_stat: 'atk',
+      main_value: 960,
+      main_bonus: 0,
+      sub_stats: [
+        { stat: 'hp', value: 100 },
+        { stat: 'def', value: 40 },
+        { stat: 'atkSpd', value: 10 },
+        { stat: 'critRate', value: 22 },
+      ],
+    };
+    const run = (gear: unknown[]) =>
+      request(harness.app)
+        .post('/api/import')
+        .send({ file: { gear, artifacts: [] }, gear_mode: mode, artifact_mode: 'skip' })
+        .expect(200);
+    await run([row]);
+    const db = dbState.db!;
+    const original = q.listGear(db, accountId)[0];
+    const plan = JSON.stringify({
+      tool: 'refining_crystal',
+      stat: 'critRate',
+      replacement: null,
+      set: null,
+      rolls: { critRate: 27 },
+    });
+    q.saveWorkshopPlan(db, accountId, original.id, plan);
+    await run([
+      { ...row, uid: 82 },
+      { ...row, main_value: 995 },
+    ]);
+    const pieces = q.listGear(db, accountId);
+    expect(pieces.find((g) => g.game_uid === '81')).toMatchObject({ workshop_plan: plan, main_value: 995 });
+    expect(pieces.find((g) => g.game_uid === '82')?.workshop_plan).toBeNull();
+  });
   it('POST /api/import/preview and POST /api/import respect delete_missing guard when gear_plus_16_only is true', async () => {
     const { app } = harness;
     // Seed one imported piece (with game_uid) and one manual piece (no game_uid)

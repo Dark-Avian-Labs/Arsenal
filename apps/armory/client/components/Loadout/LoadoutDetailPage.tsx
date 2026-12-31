@@ -1,24 +1,30 @@
 import { MaterialSymbol } from '@dark-avian-labs/ui';
 import { apiFetch } from '@dark-avian-labs/ui';
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { APP_PATHS, buildLoadoutPath, buildReadOnlyPath } from '../../app/paths';
+import { useApi } from '../../hooks/useApi';
 import { useModCatalog } from '../../hooks/useModCatalog';
 import type { Warframe, Weapon, ModSlot, EquipmentType, StoredBuild } from '../../types/warframe';
 import { extractArchonShardBonuses } from '../../utils/archonShardBonuses';
 import {
   type EquipmentLookupRow,
-  getLoadoutSlotDisplayLabel,
+  formatLoadoutSlotTypeLabel,
+  displaySlot,
+  loadoutRows,
 } from '../../utils/buildCatalogCategory';
 import { calculateWeaponDps } from '../../utils/damageCalc';
+import { enrichBuildFromCatalog } from '../../utils/enrichBuildFromCatalog';
 import { getModTypesForEquipment, NO_MOD_TYPES_FOR_EQUIPMENT } from '../../utils/equipmentModTypes';
 import { linkifyPlainText } from '../../utils/linkifyText';
 import { loadEquipmentLookup } from '../../utils/loadEquipmentLookup';
 import { hydrateSlotsWithModCatalog } from '../../utils/modCatalogHydration';
 import { parseStoredBuildFromApi } from '../../utils/parseStoredBuildFromApi';
 import { calculateWarframeStats } from '../../utils/warframeCalc';
+import type { ShardType } from '../ModBuilder/ArchonShardSlots';
+import { EquipmentThumb } from '../shared/EquipmentThumb';
 import { LoadoutSkeleton } from '../ui/skeletons';
 
 type LookupRecord = Record<string, Record<string, unknown>>;
@@ -129,35 +135,42 @@ export function LoadoutDetailPage() {
   }, [loadoutId, shareTokenParam]);
 
   const lookupRows = equipmentLookup as Record<string, EquipmentLookupRow>;
+  const rows = loadoutRows(
+    entries.map((entry) => {
+      const build = enrichBuildFromCatalog(entry.build, lookupRows);
+      return { build, slot_type: displaySlot(entry.slot_type, build, lookupRows) };
+    }),
+  );
+  const columns = Math.min(5, Math.max(2, ...rows.map((row) => row.length)));
 
   return (
-    <div className="mx-auto max-w-[2000px] space-y-4">
-      <div className="glass-shell flex flex-wrap items-center gap-3 px-4 py-3">
+    <div className="mx-auto space-y-5" style={{ maxWidth: Math.min(1200, columns * 360 + 80) }}>
+      <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
-          className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui-lg inline-flex h-9 w-9 items-center justify-center border text-lg transition-[color,background-color,border-color] duration-200"
+          className="border-glass-border bg-surface-400 text-muted hover:border-glass-border-hover hover:bg-surface-300 hover:text-foreground rounded-ui-lg inline-flex h-9 w-9 items-center justify-center border text-lg transition-[color,background-color,border-color] duration-200"
           onClick={() => navigate(-1)}
           aria-label={t('common.back')}
         >
           <MaterialSymbol name="arrow_back" style={{ fontSize: 22 }} />
         </button>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-foreground truncate text-lg font-semibold">
+        <div className="min-w-36 flex-1">
+          <h1 className="display-title text-3xl tracking-tight break-words sm:text-4xl">
             {loadoutName || 'Loadout'}
           </h1>
-          <p className="text-muted text-xs">
+          <p className="mt-1 text-sm">
             {visibility === 'public'
               ? t('loadouts.publicOne')
               : visibility === 'unlisted'
                 ? t('visibility.unlisted')
                 : t('visibility.private')}{' '}
-            · {entries.length} linked build{entries.length === 1 ? '' : 's'}
+            · {entries.length} {t('loadouts.buildsSuffix')}
           </p>
         </div>
         {isOwn && visibility === 'unlisted' && shareToken && loadoutId ? (
           <button
             type="button"
-            className="btn btn-secondary btn-sm"
+            className="btn btn-secondary bg-glass btn-sm"
             onClick={() => {
               const url = `${window.location.origin}${buildLoadoutPath(loadoutId)}?token=${encodeURIComponent(shareToken)}`;
               navigator.clipboard.writeText(url).then(
@@ -174,7 +187,10 @@ export function LoadoutDetailPage() {
           </button>
         ) : null}
         {isOwn ? (
-          <Link className="btn btn-secondary btn-sm" to={APP_PATHS.myBuilds}>
+          <Link
+            className="btn btn-secondary bg-glass btn-sm"
+            to={buildLoadoutPath(loadoutId!) + '/edit'}
+          >
             {t('loadouts.manage')}
           </Link>
         ) : null}
@@ -191,39 +207,66 @@ export function LoadoutDetailPage() {
         </div>
       ) : (
         <div className="space-y-4">
+          {!rows.length && <p className="glass-shell p-6 text-center">{t('loadouts.noBuilds')}</p>}
+          {rows.map((row) => {
+            const gap =
+              row.length < columns
+                ? row.findIndex(
+                    ({ slot_type }) =>
+                      !['companion', 'companion_weapon', 'beast_claws'].includes(slot_type),
+                  )
+                : -1;
+            return (
+              <div
+                key={row[0].slot_type}
+                className="loadout-gallery"
+                style={{ '--columns': columns } as React.CSSProperties}
+              >
+                {row.map(({ slot_type, build }, index) => (
+                  <Fragment key={`${slot_type}:${build.id}`}>
+                    {gap > 0 && gap === index && (
+                      <span aria-hidden="true" className="hidden min-[1001px]:block" />
+                    )}
+                    <LoadoutBuildSummaryCard
+                      build={build}
+                      gallery
+                      slotLabel={
+                        slot_type.startsWith('special_')
+                          ? t('loadouts.exalted')
+                          : formatLoadoutSlotTypeLabel(slot_type)
+                      }
+                      buildHref={
+                        buildReadOnlyPath(build.id) +
+                        (shareTokenParam && loadoutId
+                          ? `&loadout=${encodeURIComponent(loadoutId)}&token=${encodeURIComponent(shareTokenParam)}`
+                          : '')
+                      }
+                      equipmentRow={equipmentLookup[build.equipment_unique_name]}
+                    />
+                  </Fragment>
+                ))}
+              </div>
+            );
+          })}
           {loadoutDescription.trim() ? (
             <div className="glass-shell text-foreground/90 border-dashed px-[var(--pad-field-x)] py-[var(--pad-field-y)] text-sm leading-relaxed break-words whitespace-pre-wrap">
               {linkifyPlainText(loadoutDescription)}
             </div>
           ) : null}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {entries.map(({ slot_type, build }) => (
-              <LoadoutBuildSummaryCard
-                key={`${slot_type}:${build.id}`}
-                build={build}
-                slotLabel={getLoadoutSlotDisplayLabel(build, slot_type, lookupRows)}
-                buildHref={
-                  buildReadOnlyPath(build.id) +
-                  (shareTokenParam && loadoutId
-                    ? `&loadout=${encodeURIComponent(loadoutId)}&token=${encodeURIComponent(shareTokenParam)}`
-                    : '')
-                }
-                equipmentRow={equipmentLookup[build.equipment_unique_name]}
-              />
-            ))}
-          </div>
         </div>
       )}
     </div>
   );
 }
 
-function LoadoutBuildSummaryCard({
+export function LoadoutBuildSummaryCard({
   build,
   slotLabel,
   buildHref,
   equipmentRow,
+  gallery = false,
 }: {
+  gallery?: boolean;
   build: StoredBuild;
   slotLabel: string;
   buildHref: string;
@@ -252,12 +295,15 @@ function LoadoutBuildSummaryCard({
   const warframe = wfLike && equipmentRow ? (equipmentRow as unknown as Warframe) : null;
   const weapon = wpnLike && equipmentRow ? (equipmentRow as unknown as Weapon) : null;
 
+  const { data: shards } = useApi<{ shards: ShardType[] }>(
+    build.equipment_type === 'warframe' ? '/api/archon-shards' : null,
+  );
   const shardBonuses = useMemo(
     () =>
       build.equipment_type === 'warframe'
-        ? extractArchonShardBonuses(build.shardSlots, undefined)
+        ? extractArchonShardBonuses(build.shardSlots, shards?.shards)
         : {},
-    [build.equipment_type, build.shardSlots],
+    [build.equipment_type, build.shardSlots, shards],
   );
 
   const wfCalc = useMemo(() => {
@@ -295,21 +341,55 @@ function LoadoutBuildSummaryCard({
     }
   }, [warframe, isCompanion]);
 
+  if (gallery) {
+    const metric = wfCalc
+      ? isCompanion
+        ? [t('stats.shield'), wfCalc.shield.modded.toFixed(0)]
+        : [t('stats.strength'), wfCalc.abilityStrength.modded.toFixed(0) + '%']
+      : wpnCalc
+        ? [t('stats.burstDps'), Math.round(wpnCalc.burstDps).toLocaleString()]
+        : null;
+    return (
+      <Link to={buildHref} className="loadout-tile glass-shell group" title={build.name}>
+        <div className="loadout-art">
+          <span aria-hidden="true" className="loadout-initials">
+            {build.equipment_name
+              .split(' ')
+              .map((word) => word[0])
+              .join('')
+              .slice(0, 2)}
+          </span>
+          {build.equipment_image && (
+            <img
+              key={build.equipment_image}
+              alt=""
+              src={build.equipment_image}
+              onError={(e) => (e.currentTarget.hidden = true)}
+            />
+          )}
+          <span className="text-muted absolute top-3 left-3 text-xs font-medium">{slotLabel}</span>
+          {metric && (
+            <span className="rounded-ui bg-glass text-muted absolute right-2 bottom-2 px-2 py-1 text-xs">
+              {metric[0]} <b className="text-foreground ml-1 tabular-nums">{metric[1]}</b>
+            </span>
+          )}
+        </div>
+        <div className="flex items-center justify-between gap-1 px-3 py-3 sm:px-4">
+          <div className="min-w-0">
+            <h2 className="group-hover:text-accent leading-tight font-semibold break-words">
+              {build.equipment_name}
+            </h2>
+            <p className="text-muted mt-1 truncate text-xs">{build.name}</p>
+          </div>
+          <MaterialSymbol className="text-muted shrink-0 rotate-180" name="arrow_back" />
+        </div>
+      </Link>
+    );
+  }
   return (
     <div className="glass-shell flex flex-col gap-3 p-4">
       <div className="flex items-start gap-3">
-        <div className="bg-glass rounded-ui-lg flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden">
-          {build.equipment_image ? (
-            <img
-              src={build.equipment_image}
-              alt=""
-              className="h-full w-full object-cover"
-              draggable={false}
-            />
-          ) : (
-            <span className="text-muted/50 text-xs">?</span>
-          )}
-        </div>
+        <EquipmentThumb build={build} />
         <div className="min-w-0 flex-1">
           <div className="text-muted mb-0.5 text-[10px] font-semibold tracking-wider uppercase">
             {slotLabel}
@@ -390,6 +470,16 @@ function LoadoutBuildSummaryCard({
         </p>
       ) : null}
 
+      <div className="flex flex-wrap gap-1">
+        {slots.map(
+          (s) =>
+            s.mod && (
+              <span key={s.index} className="rounded-ui bg-glass-hover px-2 py-1 text-xs">
+                {s.mod.name}
+              </span>
+            ),
+        )}
+      </div>
       <button
         type="button"
         className="btn btn-accent btn-sm mt-auto self-start"

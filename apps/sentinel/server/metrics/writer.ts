@@ -9,6 +9,7 @@ import {
 
 export type HostSample = {
   ts?: number;
+  cpu?: number;
   load1?: number;
   load5?: number;
   load15?: number;
@@ -129,10 +130,11 @@ export function writeExitEvent(db: SqliteDatabase, sample: ExitEvent): void {
 export function writeHostSample(db: SqliteDatabase, sample: HostSample): void {
   const ts = sample.ts && sample.ts > 0 ? Math.floor(sample.ts) : Date.now();
   db.prepare(
-    `INSERT INTO host_raw (ts, load1, load5, load15, mem_used_pct, mem_total_mb, mem_free_mb)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO host_raw (ts,cpu, load1, load5, load15, mem_used_pct, mem_total_mb, mem_free_mb)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     ts,
+    sample.cpu ?? null,
     sample.load1 ?? null,
     sample.load5 ?? null,
     sample.load15 ?? null,
@@ -279,5 +281,17 @@ function rollupAndPruneTx(db: SqliteDatabase, now: number): void {
   db.prepare('DELETE FROM http_raw WHERE ts < ?').run(rawCutoff);
   db.prepare('DELETE FROM http_1h WHERE bucket_ts < ?').run(oneHCutoff);
   db.prepare('DELETE FROM events WHERE ts < ?').run(eventsCutoff);
+  // Recompute the open buckets and backfill retained samples on the first rollup.
+  for (const period of [HOUR_MS, 24 * HOUR_MS]) {
+    db.prepare(`INSERT OR REPLACE INTO host_history
+      SELECT (ts / ${period}) * ${period} AS bucket, ${period},AVG(cpu),MAX(cpu),
+       AVG(mem_used_pct),MAX(mem_used_pct),AVG(load1)
+      FROM host_raw WHERE ts >= COALESCE((SELECT MAX(ts) FROM host_history WHERE period=?),0)
+      GROUP BY bucket`).run(period);
+  }
+  db.prepare('DELETE FROM host_history WHERE period=? AND ts<?').run(
+    HOUR_MS,
+    now - 365 * 24 * HOUR_MS,
+  );
   db.prepare('DELETE FROM host_raw WHERE ts < ?').run(rawCutoff);
 }

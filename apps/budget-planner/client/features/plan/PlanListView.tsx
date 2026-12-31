@@ -2,10 +2,16 @@ import { MaterialSymbol } from '@dark-avian-labs/ui';
 import { move } from '@dnd-kit/helpers';
 import { DragDropProvider, useDroppable, type DragEndEvent } from '@dnd-kit/react';
 import { useSortable } from '@dnd-kit/react/sortable';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { amountForMonth, isDueInMonth } from '../../../shared/dueThisMonth';
+import {
+  paymentDate,
+  priceAt,
+  frequencyMonths,
+  amountForMonth,
+  isDueInMonth,
+} from '../../../shared/dueThisMonth';
 import { isPaymentProvider } from '../../../shared/providers';
 import { ProviderIcon } from '../../components/budget/ProviderIcon';
 import { formatDueDay, formatDueMonthDay, formatMoney } from '../../lib/format';
@@ -125,6 +131,7 @@ function SortableCategory({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
+  const [collapsed, setCollapsed] = useState(false);
   const { ref, handleRef, isDragging } = useSortable({
     id: catKey(category.id),
     index,
@@ -135,12 +142,23 @@ function SortableCategory({
   });
 
   return (
-    <section ref={ref} className={`flex flex-col gap-2${isDragging ? ' opacity-70' : ''}`}>
+    <section
+      ref={organizeMode ? ref : undefined}
+      className={`flex flex-col gap-2${isDragging ? ' opacity-70' : ''}`}
+    >
       <div className="flex items-center gap-1 px-1">
         {organizeMode ? (
           <SortableHandle handleRef={handleRef} label={t('plan.dragCategory')} />
         ) : null}
-        <h2 className="text-foreground min-w-0 flex-1 text-sm font-semibold">{category.name}</h2>
+        <h2 className="text-foreground min-w-0 flex-1 text-sm font-semibold">
+          <button
+            disabled={organizeMode}
+            aria-expanded={!collapsed || organizeMode}
+            onClick={() => setCollapsed(!collapsed)}
+          >
+            {category.name} {organizeMode ? '' : collapsed ? '▸' : '▾'}
+          </button>
+        </h2>
         {dueNet != null ? (
           <span
             className={`shrink-0 text-sm tabular-nums ${dueNet >= 0 ? 'text-success' : 'text-danger'}`}
@@ -149,7 +167,7 @@ function SortableCategory({
           </span>
         ) : null}
       </div>
-      {children}
+      {(!collapsed || organizeMode) && children}
     </section>
   );
 }
@@ -198,12 +216,15 @@ function SortableEntryRow({
     disabled: !organizeMode,
   });
 
-  const displayAmount = amountForMonth(entry, year, month) ?? entry.amount_cents;
+  const displayAmount =
+    amountForMonth(entry, year, month) ??
+    priceAt(entry, paymentDate(year, month, entry.due_day)).amount;
+  const interval = frequencyMonths(entry.frequency);
   const signed = entry.kind === 'income' ? displayAmount : -displayAmount;
 
   return (
     <li
-      ref={ref}
+      ref={organizeMode ? ref : undefined}
       className={`${due ? 'entry-row' : 'entry-row entry-row--inactive'}${isDragging ? ' opacity-70' : ''}`}
     >
       <div className="flex items-stretch gap-0">
@@ -241,6 +262,12 @@ function SortableEntryRow({
               }`}
             >
               {formatMoney(signed, currency, locale, true)}
+              {interval > 1 && (
+                <small className="text-muted block">
+                  {formatMoney(Math.round(displayAmount / interval), currency, locale)} /{' '}
+                  {t('budget.mo')}
+                </small>
+              )}
             </span>
             <span className="text-muted col-span-2 col-start-1 row-start-2 flex min-w-0 gap-3 text-xs sm:contents">
               <span className="shrink-0 whitespace-nowrap tabular-nums sm:col-start-2 sm:row-start-1">
@@ -316,7 +343,7 @@ export function PlanListView({
     if (payload) await onReorder(payload);
   }
 
-  if (sortedCategories.length === 0) {
+  if (!sortedCategories.length || (!entries.length && !organizeMode)) {
     return <p className="text-muted py-8 text-center text-sm">{t('plan.empty')}</p>;
   }
 

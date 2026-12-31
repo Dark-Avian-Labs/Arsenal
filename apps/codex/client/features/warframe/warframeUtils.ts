@@ -10,12 +10,6 @@ export function isHelminthNonSubsumableRow(row: WarframeRow): boolean {
   return isHelminthNonSubsumableItemName(rowItemLabel(row));
 }
 
-export function helminthCellGlyph(value: string, row: WarframeRow): string {
-  if (value === 'Yes') return '\u2713';
-  if (value === 'Unavailable' || isHelminthNonSubsumableRow(row)) return '\u2717';
-  return '\u2014';
-}
-
 export function nextStatus(current: string, columnName: string): string {
   const cycle = columnName === 'Helminth' ? HELMINTH_CYCLE : STATUS_CYCLE;
   const idx = cycle.indexOf(current);
@@ -107,7 +101,7 @@ export function advancedVariantsVisible(
   return hasPrime ? ['prime'] : ['normal'];
 }
 
-export function isRowAdvancedCompleted(row: WarframeRow, showAllVariants: boolean): boolean {
+function isRowAdvancedCompleted(row: WarframeRow, showAllVariants: boolean): boolean {
   const progress = row.advanced_progress;
   const relevance = row.advanced_relevance;
   if (!progress || !relevance) return false;

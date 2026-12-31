@@ -8,49 +8,36 @@ import {
 import { apiFetch } from '@dark-avian-labs/ui';
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 
-import { buildEditPath, buildReadOnlyPath } from '../../app/paths';
+import {
+  APP_PATHS,
+  userBuildsPath,
+  buildLoadoutPath,
+  buildEditPath,
+  buildReadOnlyPath,
+} from '../../app/paths';
 import { useBuildFavorites } from '../../hooks/useBuildFavorites';
 import { useBuildStorage } from '../../hooks/useBuildStorage';
 import { useLoadoutStorage, type Loadout } from '../../hooks/useLoadoutStorage';
-import { type BuildVisibility, type StoredBuild } from '../../types/warframe';
+import { type StoredBuild } from '../../types/warframe';
 import { readApiErrorMessage } from '../../utils/apiError';
 import {
-  formatLoadoutSlotTypeLabel,
+  loadoutRows,
+  displaySlot,
   getBuildPickerCategory,
-  getLoadoutSlotDisplayLabel,
   getSlotTypeForBuild,
 } from '../../utils/buildCatalogCategory';
 import { getUsedFormaCost } from '../../utils/buildFormaCost';
 import { enrichBuildFromCatalog } from '../../utils/enrichBuildFromCatalog';
-import type { FormaCount } from '../../utils/formaCounter';
 import { isClerkUserId } from '../../utils/isClerkUserId';
-import { linkifyPlainText } from '../../utils/linkifyText';
 import { loadEquipmentLookup, type EquipmentPolaritySource } from '../../utils/loadEquipmentLookup';
 import { parseStoredBuildFromApi } from '../../utils/parseStoredBuildFromApi';
-import {
-  TAB_ORDER,
-  TAB_LABELS,
-  type EquipmentPickerTab,
-} from '../BuildsCatalog/buildsCatalogUtils';
+import { TAB_ORDER, TAB_LABELS } from '../BuildsCatalog/buildsCatalogUtils';
+import { EquipmentThumb } from '../shared/EquipmentThumb';
 import { FormaMetricChips } from '../shared/FormaMetricChips';
+import { LoadoutCard } from '../shared/LoadoutCard';
 import { FavoritesSkeleton, MyBuildsSkeleton, UserBuildsSkeleton } from '../ui/skeletons';
-
-interface BuildsByCategory {
-  type: EquipmentPickerTab;
-  label: string;
-  builds: StoredBuild[];
-}
-
-const LOADOUT_VISIBILITY_OPTIONS = [
-  { value: 'private', label: 'Private' },
-  { value: 'unlisted', label: 'Unlisted' },
-  { value: 'public', label: 'Public' },
-];
-
-const OVERVIEW_ROW_ACTIONS_CLASS =
-  'flex w-[4.25rem] shrink-0 items-center justify-end gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100';
 
 function formatBuildEquipmentName(build: StoredBuild): string {
   const baseName = build.equipment_name?.trim() || build.equipment_unique_name;
@@ -82,8 +69,9 @@ export function BuildOverview({
     loading: ownLoading,
     error: ownError,
     deleteBuild,
-    refresh: refreshBuilds,
   } = useBuildStorage({ enabled: ownDataEnabled });
+  const [authors, setAuthors] = useState<Record<string, string>>({});
+  const [favoriteError, setFavoriteError] = useState<string | null>(null);
   const [favoriteBuilds, setFavoriteBuilds] = useState<StoredBuild[]>([]);
   const [favoriteBuildsLoading, setFavoriteBuildsLoading] = useState(favoritesMode);
   const [userBuilds, setUserBuilds] = useState<StoredBuild[]>([]);
@@ -92,21 +80,26 @@ export function BuildOverview({
   const [userLoadouts, setUserLoadouts] = useState<PublicLoadout[]>([]);
   const [ownerUsername, setOwnerUsername] = useState<string | null>(null);
   const builds = favoritesMode ? favoriteBuilds : viewingUserBuilds ? userBuilds : ownBuilds;
-  const listError = viewingUserBuilds ? userBuildsError : ownDataEnabled ? ownError : null;
+  const listError = favoritesMode
+    ? favoriteError
+    : viewingUserBuilds
+      ? userBuildsError
+      : ownDataEnabled
+        ? ownError
+        : null;
   const loading = favoritesMode
     ? favoriteBuildsLoading
     : viewingUserBuilds
       ? userBuildsLoading
       : ownLoading;
-  const { removeFavorite } = useBuildFavorites();
+  const { removeFavorite, favoriteBusy } = useBuildFavorites();
   const {
     loadouts,
     createLoadout,
     deleteLoadout,
     linkBuild,
-    unlinkBuild,
-    updateLoadout,
-    publishLoadout,
+    loading: loadingLists,
+    error: listsError,
   } = useLoadoutStorage({ enabled: ownDataEnabled });
   const navigate = useNavigate();
 
@@ -114,25 +107,31 @@ export function BuildOverview({
     if (!favoritesMode) return undefined;
     let alive = true;
     setFavoriteBuildsLoading(true);
+    setFavoriteError(null);
     void (async () => {
       try {
         const res = await apiFetch('/api/builds/favorites');
-        if (!res.ok) {
-          if (alive) setFavoriteBuilds([]);
-          return;
-        }
+        if (!res.ok) throw new Error(await readApiErrorMessage(res, t('builds.loadFailed')));
         const body = (await res.json()) as {
           builds?: Array<Record<string, unknown>>;
         };
         if (!alive) return;
         const rows = Array.isArray(body.builds) ? body.builds : [];
+        setAuthors(
+          Object.fromEntries(
+            rows
+              .filter((r) => !r.owner_deleted && typeof r.owner_username === 'string')
+              .map((r) => [String(r.id), String(r.owner_username)]),
+          ),
+        );
         setFavoriteBuilds(
           rows
             .map((row) => parseStoredBuildFromApi(row))
             .filter((b): b is StoredBuild => b != null),
         );
-      } catch {
-        if (alive) setFavoriteBuilds([]);
+      } catch (error) {
+        if (alive)
+          setFavoriteError(error instanceof Error ? error.message : t('builds.loadFailed'));
       } finally {
         if (alive) setFavoriteBuildsLoading(false);
       }
@@ -212,7 +211,16 @@ export function BuildOverview({
   const [equipmentLookup, setEquipmentLookup] = useState<Record<string, EquipmentPolaritySource>>(
     {},
   );
-  const [showNewLoadout, setShowNewLoadout] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const lists = ownDataEnabled ? loadouts : userLoadouts;
+  const showLists = !favoritesMode && params.get('tab') === 'loadouts';
+  const showNewLoadout = ownDataEnabled && params.has('create');
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('');
+  const [visibility, setVisibility] = useState('');
+  const [sort, setSort] = useState(favoritesMode ? 'saved' : 'recent');
+  const [busy, setBusy] = useState(false);
+  const closeCreate = () => setParams({ tab: 'loadouts' }, { replace: true });
   const [newLoadoutName, setNewLoadoutName] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{
@@ -222,8 +230,6 @@ export function BuildOverview({
   } | null>(null);
   const [newLoadoutError, setNewLoadoutError] = useState<string | null>(null);
   const [linkingBuild, setLinkingBuild] = useState<StoredBuild | null>(null);
-  const [linkingLoadout, setLinkingLoadout] = useState<Loadout | null>(null);
-
   useEffect(() => {
     let alive = true;
 
@@ -241,73 +247,61 @@ export function BuildOverview({
     [builds, equipmentLookup],
   );
 
-  const usedFormaByBuildId = useMemo(() => {
-    const counts: Record<string, FormaCount> = {};
-    for (const build of enrichedBuilds) {
-      counts[build.id] = getUsedFormaCost(build, equipmentLookup);
-    }
-    return counts;
-  }, [enrichedBuilds, equipmentLookup]);
-
-  const grouped = useMemo<BuildsByCategory[]>(() => {
-    const map = new Map<EquipmentPickerTab, StoredBuild[]>();
-    for (const b of enrichedBuilds) {
-      const cat = getBuildPickerCategory(b, equipmentLookup);
-      const list = map.get(cat) || [];
-      list.push(b);
-      map.set(cat, list);
-    }
-
-    return TAB_ORDER.filter((t) => map.has(t)).map((t) => ({
-      type: t,
-      label: TAB_LABELS[t],
-      builds: map
-        .get(t)!
-        .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()),
-    }));
-  }, [enrichedBuilds, equipmentLookup]);
-
+  const byId = new Map(enrichedBuilds.map((b) => [b.id, b]));
+  const matches = (value: string) => value.toLowerCase().includes(query.trim().toLowerCase());
+  const compare = (a: StoredBuild | Loadout, b: StoredBuild | Loadout) =>
+    sort === 'saved'
+      ? 0
+      : sort === 'name'
+        ? a.name.localeCompare(b.name)
+        : Date.parse(b.updated_at) - Date.parse(a.updated_at);
+  const visible = enrichedBuilds
+    .filter(
+      (b) =>
+        (!visibility || b.visibility === visibility) &&
+        (!category || getBuildPickerCategory(b, equipmentLookup) === category) &&
+        matches([b.name, formatBuildEquipmentName(b), authors[b.id]].join(' ')),
+    )
+    .sort(compare);
+  const visibleLists = lists
+    .filter(
+      (l) =>
+        (!visibility || l.visibility === visibility) &&
+        matches(
+          [
+            l.name,
+            ...l.builds.flatMap((x) => [
+              byId.get(x.build_id)?.equipment_name,
+              byId.get(x.build_id)?.name,
+            ]),
+          ].join(' '),
+        ),
+    )
+    .sort(compare);
+  const usedBy = (id: string) => lists.filter((l) => l.builds.some((x) => x.build_id === id));
   const handleCreateLoadout = async () => {
     const trimmedName = newLoadoutName.trim();
-    if (!trimmedName) return;
+    if (!trimmedName || busy) return;
+    setBusy(true);
 
     setNewLoadoutError(null);
     try {
-      await createLoadout(trimmedName);
+      const created = await createLoadout(trimmedName);
       setNewLoadoutName('');
-      setShowNewLoadout(false);
+      navigate(buildLoadoutPath(created.id) + '/edit', { replace: true });
     } catch (error) {
       const message = error instanceof Error ? error.message : t('loadouts.createFailed');
       console.error('Failed to create loadout', error);
       setNewLoadoutError(message);
+    } finally {
+      setBusy(false);
     }
   };
 
-  const getBuildById = useCallback(
-    (id: string) => enrichedBuilds.find((b) => b.id === id),
-    [enrichedBuilds],
-  );
-
-  const loadoutCompatibleBuilds = useMemo(() => {
-    if (!linkingLoadout) return [] as StoredBuild[];
-    const usedSlotTypes = new Set(
-      linkingLoadout.builds.map((lb) => {
-        const b = builds.find((x) => x.id === lb.build_id);
-        if (!b) return lb.slot_type;
-        return getSlotTypeForBuild(b, equipmentLookup) ?? lb.slot_type;
-      }),
-    );
-    return builds
-      .filter((build) => {
-        const slotType = getSlotTypeForBuild(build, equipmentLookup);
-        if (!slotType) return false;
-        return !usedSlotTypes.has(slotType);
-      })
-      .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
-  }, [builds, linkingLoadout, equipmentLookup]);
-
   const handleLinkBuildToLoadout = async (loadoutId: string) => {
-    if (!linkingBuild) return;
+    if (!linkingBuild || busy) return;
+    setBusy(true);
+    setActionError(null);
 
     try {
       const slotType = getSlotTypeForBuild(linkingBuild, equipmentLookup);
@@ -321,62 +315,47 @@ export function BuildOverview({
       const message = error instanceof Error ? error.message : t('loadouts.linkFailed');
       console.error('Failed to link build to loadout', error);
       setActionError(message);
+    } finally {
+      setBusy(false);
     }
   };
-
-  const handleLinkCompatibleBuildClick = async (build: StoredBuild) => {
-    if (!linkingLoadout) return;
-
-    try {
-      const slotType = getSlotTypeForBuild(build, equipmentLookup);
-      if (!slotType) {
-        setActionError(t('loadouts.unsupportedType'));
-        return;
-      }
-      await linkBuild(linkingLoadout.id, build.id, slotType);
-      setLinkingLoadout(null);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : t('loadouts.linkSlotFailed');
-      console.error('Failed to link build to loadout slot', error);
-      setActionError(message);
-    }
-  };
-
-  const openBuild = useCallback(
-    (buildId: string) => {
-      navigate(
-        viewingUserBuilds || favoritesMode ? buildReadOnlyPath(buildId) : buildEditPath(buildId),
-      );
-    },
-    [navigate, viewingUserBuilds, favoritesMode],
-  );
 
   const handleUnfavorite = useCallback(
     async (build: StoredBuild) => {
+      setActionError(null);
       const ok = await removeFavorite(build.id);
       if (ok) {
         setFavoriteBuilds((prev) => prev.filter((entry) => entry.id !== build.id));
-      }
+      } else setActionError(t('favorites.removeFailed'));
     },
-    [removeFavorite],
+    [removeFavorite, t],
   );
 
-  if (loading) {
+  if (loading || (ownDataEnabled && loadingLists)) {
     if (favoritesMode) return <FavoritesSkeleton label={t('builds.loading')} />;
     if (viewingUserBuilds) return <UserBuildsSkeleton label={t('builds.loading')} />;
     return <MyBuildsSkeleton label={t('builds.loading')} />;
   }
 
   return (
-    <div className="mx-auto flex max-w-[2000px] flex-col gap-4">
-      {actionError ? <LoadErrorBanner message={actionError} /> : null}
+    <div className="mx-auto flex max-w-[1200px] flex-col gap-4">
+      {listsError && <LoadErrorBanner message={listsError} />}
+      {actionError && !linkingBuild ? <LoadErrorBanner message={actionError} /> : null}
       {listError ? <LoadErrorBanner message={listError} /> : null}
       <ConfirmModal
         open={pendingDelete !== null}
         title={pendingDelete?.kind === 'loadout' ? t('loadouts.delete') : t('builds.delete')}
         message={
           pendingDelete
-            ? t('builds.deleteConfirm', { name: pendingDelete.name })
+            ? t('builds.deleteConfirm', { name: pendingDelete.name }) +
+              (pendingDelete.kind === 'build' && usedBy(pendingDelete.id).length
+                ? ' ' +
+                  t('library.affects') +
+                  ' ' +
+                  usedBy(pendingDelete.id)
+                    .map((l) => l.name)
+                    .join(', ')
+                : '')
             : t('builds.deleteItemConfirm')
         }
         confirmLabel={t('common.delete')}
@@ -396,768 +375,362 @@ export function BuildOverview({
           });
         }}
       />
-      {favoritesMode && (
-        <div className="glass-shell px-4 py-3 sm:px-5">
-          <h1 className="display-title text-foreground text-2xl">{t('nav.favorites')}</h1>
-        </div>
-      )}
-      {viewingUserBuilds && (
-        <div className="glass-shell px-4 py-3 sm:px-5">
-          <h1 className="display-title text-foreground text-2xl">
-            {ownerUsername ? t('builds.byUser', { ownerUsername }) : t('builds.public')}
-          </h1>
-        </div>
-      )}
-      <div className="flex gap-6">
-        <div className="min-w-0 flex-1 space-y-4">
-          {viewingUserBuilds && userLoadouts.length > 0 && (
-            <div className="glass-shell overflow-hidden">
-              <div className="border-glass-divider bg-glass-hover/50 flex items-center justify-between border-b px-4 py-2.5">
-                <h2 className="text-muted text-sm font-semibold tracking-wider uppercase">
-                  {t('loadouts.public')}
-                  <span className="text-muted/60 ml-2 text-xs font-normal">
-                    ({userLoadouts.length})
-                  </span>
-                </h2>
-              </div>
-              <div className="divide-glass-divider divide-y">
-                {userLoadouts.map((loadout) => (
-                  <LoadoutRow
-                    key={loadout.id}
-                    loadout={loadout}
-                    getBuildById={getBuildById}
-                    equipmentLookup={equipmentLookup}
-                    updateLoadout={async () => {}}
-                    publishLoadout={async () => {}}
-                    refreshBuilds={async () => []}
-                    onDelete={async () => {}}
-                    onNavigate={(buildId) => openBuild(buildId)}
-                    onUnlink={async () => {}}
-                    onAddBuild={() => {}}
-                    readOnly
-                  />
-                ))}
-              </div>
-            </div>
-          )}
 
-          {!viewingUserBuilds && !favoritesMode && loadouts.length > 0 && (
-            <div className="glass-shell overflow-hidden">
-              <div className="border-glass-divider bg-glass-hover/50 flex items-center justify-between border-b px-4 py-2.5">
-                <h2 className="text-muted text-sm font-semibold tracking-wider uppercase">
-                  {t('loadouts.title')}
-                  <span className="text-muted/60 ml-2 text-xs font-normal">
-                    ({loadouts.length})
-                  </span>
-                </h2>
-              </div>
-              <div className="divide-glass-divider divide-y">
-                {loadouts.map((loadout) => (
-                  <LoadoutRow
-                    key={loadout.id}
-                    loadout={loadout}
-                    getBuildById={getBuildById}
-                    equipmentLookup={equipmentLookup}
-                    updateLoadout={updateLoadout}
-                    publishLoadout={publishLoadout}
-                    refreshBuilds={refreshBuilds}
-                    onDelete={() => {
-                      setPendingDelete({
-                        kind: 'loadout',
-                        id: loadout.id,
-                        name: loadout.name,
-                      });
-                    }}
-                    onNavigate={(buildId) => navigate(buildEditPath(buildId))}
-                    onUnlink={async (slotType) => {
-                      try {
-                        await unlinkBuild(loadout.id, slotType);
-                      } catch (error) {
-                        const message =
-                          error instanceof Error ? error.message : t('loadouts.unlinkFailed');
-                        console.error('Failed to unlink build from loadout', error);
-                        setActionError(message);
-                      }
-                    }}
-                    onAddBuild={() => {
-                      setLinkingLoadout(loadout);
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {enrichedBuilds.length === 0 ? (
-            <div className="glass-shell flex h-64 flex-col items-center justify-center gap-4">
-              <p className="text-muted text-lg">
-                {favoritesMode
-                  ? t('builds.noFavorites')
-                  : viewingUserBuilds
-                    ? t('builds.noPublic')
-                    : t('builds.none')}
-              </p>
-              {!viewingUserBuilds && !favoritesMode && (
-                <p className="text-muted text-sm">{t('builds.noneHint')}</p>
-              )}
-            </div>
-          ) : (
-            grouped.map((group) => (
-              <div key={group.type} className="glass-shell overflow-hidden">
-                <div className="border-glass-divider bg-glass-hover/50 border-b px-4 py-2.5">
-                  <h2 className="text-muted text-sm font-semibold tracking-wider uppercase">
-                    {group.label}
-                    <span className="text-muted/60 ml-2 text-xs font-normal">
-                      ({group.builds.length})
-                    </span>
-                  </h2>
-                </div>
-                <div className="divide-glass-divider divide-y">
-                  {group.builds.map((build) => (
-                    <BuildRow
-                      key={build.id}
-                      build={build}
-                      usedFormaCost={
-                        usedFormaByBuildId[build.id] ?? {
-                          regular: 0,
-                          universal: 0,
-                          umbra: 0,
-                          stance: 0,
-                          total: 0,
-                        }
-                      }
-                      onClick={() => openBuild(build.id)}
-                      onDelete={() => {
-                        setPendingDelete({ kind: 'build', id: build.id, name: build.name });
-                      }}
-                      onLink={() => setLinkingBuild(build)}
-                      hasLoadouts={!viewingUserBuilds && !favoritesMode && loadouts.length > 0}
-                      showManagementActions={!viewingUserBuilds}
-                      onUnfavorite={favoritesMode ? () => void handleUnfavorite(build) : undefined}
-                    />
-                  ))}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-
-        {!viewingUserBuilds && !favoritesMode && (
-          <div className="hidden w-80 shrink-0 space-y-4 lg:block">
-            <div className="glass-surface p-4">
-              <h3 className="text-foreground mb-3 text-sm font-semibold">{t('loadouts.title')}</h3>
-              {showNewLoadout ? (
-                <div className="space-y-2">
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={newLoadoutName}
-                      onChange={(e) => {
-                        setNewLoadoutName(e.target.value);
-                        if (newLoadoutError) setNewLoadoutError(null);
-                      }}
-                      placeholder={t('loadouts.namePlaceholder')}
-                      className="form-input flex-1 text-xs"
-                      autoFocus
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          void handleCreateLoadout();
-                        }
-                      }}
-                    />
-                    <button
-                      className="btn btn-accent btn-sm"
-                      onClick={() => {
-                        void handleCreateLoadout();
-                      }}
-                    >
-                      {t('common.create')}
-                    </button>
-                    <button
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => {
-                        setShowNewLoadout(false);
-                        setNewLoadoutError(null);
-                      }}
-                    >
-                      {t('common.cancel')}
-                    </button>
-                  </div>
-                  {newLoadoutError ? (
-                    <p className="text-danger text-xs">{newLoadoutError}</p>
-                  ) : null}
-                </div>
-              ) : (
-                <button
-                  className="btn btn-accent w-full text-xs"
-                  onClick={() => {
-                    setShowNewLoadout(true);
-                    setNewLoadoutError(null);
-                  }}
-                >
-                  {t('loadouts.new')}
-                </button>
-              )}
-            </div>
-
-            <div className="glass-surface flex h-48 items-center justify-center">
-              <p className="text-muted/50 text-sm">{t('builds.selectForDetails')}</p>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {!viewingUserBuilds && !favoritesMode && linkingBuild && loadouts.length > 0 && (
-        <Modal
-          open
-          onClose={() => setLinkingBuild(null)}
-          className="glass-modal-surface max-h-[90vh] w-[90%] max-w-lg overflow-y-auto p-6"
-          ariaLabelledBy="link-build-loadout-title"
-        >
-          <div className="mb-3 flex items-center justify-between">
-            <h3 id="link-build-loadout-title" className="text-foreground text-sm font-semibold">
-              Link "{linkingBuild.name}" to Loadout
-            </h3>
-            <button
-              type="button"
-              className="text-muted hover:text-foreground flex items-center justify-center p-1"
-              onClick={() => setLinkingBuild(null)}
-              aria-label={t('common.close')}
-            >
-              <MaterialSymbol name="close" style={{ fontSize: 22 }} />
-            </button>
-          </div>
-          <div className="space-y-2">
-            {loadouts.map((loadout) => (
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="display-title text-3xl tracking-tight sm:text-4xl">
+          {favoritesMode
+            ? t('nav.favorites')
+            : viewingUserBuilds
+              ? ownerUsername
+                ? t('builds.byUser', { ownerUsername })
+                : t('builds.public')
+              : t('nav.myBuilds')}
+        </h1>
+        {favoritesMode ? (
+          <span className="text-sm">{t('explore.buildCount', { count: builds.length })}</span>
+        ) : (
+          <nav className="explore-switch">
+            {[false, true].map((list) => (
               <button
-                key={loadout.id}
+                key={String(list)}
+                aria-pressed={showLists === list}
                 onClick={() => {
-                  void handleLinkBuildToLoadout(loadout.id);
+                  setParams(list ? { tab: 'loadouts' } : {});
+                  setQuery('');
+                  setVisibility('');
                 }}
-                className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui flex w-full items-center justify-between border px-[var(--pad-menu-x)] py-[var(--pad-menu-y)] text-left text-sm transition-[color,background-color,border-color] duration-200"
               >
-                <span>{loadout.name}</span>
-                <span className="text-muted/50 text-xs">
-                  {loadout.builds.length} {t('loadouts.buildsSuffix')}
-                </span>
+                {list ? t('loadouts.title') : t('library.builds')}{' '}
+                <span className="ml-1 opacity-70">{list ? lists.length : builds.length}</span>
               </button>
             ))}
-          </div>
-        </Modal>
-      )}
-
-      {!viewingUserBuilds && !favoritesMode && linkingLoadout && (
-        <Modal
-          open
-          onClose={() => setLinkingLoadout(null)}
-          className="glass-modal-surface max-h-[90vh] w-[90%] max-w-lg overflow-y-auto p-6"
-          ariaLabelledBy="add-build-loadout-title"
-        >
-          <div className="mb-3 flex items-center justify-between">
-            <h3 id="add-build-loadout-title" className="text-foreground text-sm font-semibold">
-              Add Build to "{linkingLoadout.name}"
-            </h3>
-            <button
-              type="button"
-              className="text-muted hover:text-foreground flex items-center justify-center p-1"
-              onClick={() => setLinkingLoadout(null)}
-              aria-label={t('loadouts.closeAddBuild')}
-            >
-              <MaterialSymbol name="close" style={{ fontSize: 22 }} />
-            </button>
-          </div>
-          {loadoutCompatibleBuilds.length === 0 ? (
-            <p className="text-muted text-sm">{t('loadouts.noCompatible')}</p>
-          ) : (
-            <div className="space-y-2">
-              {loadoutCompatibleBuilds.map((build) => (
-                <button
-                  key={build.id}
-                  onClick={() => {
-                    void handleLinkCompatibleBuildClick(build);
-                  }}
-                  className="border-glass-border text-muted hover:border-glass-border-hover hover:bg-glass-hover hover:text-foreground rounded-ui flex w-full items-center justify-between border px-[var(--pad-menu-x)] py-[var(--pad-menu-y)] text-left text-sm transition-[color,background-color,border-color] duration-200"
-                >
-                  <div className="min-w-0">
-                    <div className="text-foreground truncate text-sm font-medium">{build.name}</div>
-                    <div className="text-muted truncate text-xs">{build.equipment_name}</div>
-                  </div>
-                  <span className="text-muted/50 ml-3 shrink-0 text-[10px]">
-                    {formatLoadoutSlotTypeLabel(getSlotTypeForBuild(build, equipmentLookup) ?? '')}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-        </Modal>
-      )}
-    </div>
-  );
-}
-
-function BuildRow({
-  build,
-  usedFormaCost,
-  onClick,
-  onDelete,
-  onLink,
-  onUnfavorite,
-  hasLoadouts,
-  showManagementActions = true,
-}: {
-  build: StoredBuild;
-  usedFormaCost: FormaCount;
-  onClick: () => void;
-  onDelete: () => void;
-  onLink: () => void;
-  onUnfavorite?: () => void;
-  hasLoadouts: boolean;
-  showManagementActions?: boolean;
-}) {
-  const { t } = useTranslation();
-  return (
-    <div
-      className="group hover:bg-glass-hover flex cursor-pointer items-center gap-5 px-4 py-5 transition-[background-color,color] duration-200"
-      onClick={onClick}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          onClick();
-        }
-      }}
-    >
-      <div className="bg-glass rounded-ui flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden">
-        {build.equipment_image ? (
-          <img
-            src={build.equipment_image}
-            alt=""
-            className="h-full w-full object-cover"
-            draggable={false}
-          />
-        ) : (
-          <span className="text-muted/50 text-sm">?</span>
+          </nav>
         )}
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span className="text-foreground truncate text-base font-medium">{build.name}</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-muted truncate text-sm">{formatBuildEquipmentName(build)}</span>
-          <span className="text-muted/40 text-xs">
-            {new Date(build.updated_at).toLocaleDateString()}
-          </span>
-        </div>
-      </div>
-
-      <div className="flex shrink-0 items-center gap-2">
-        <FormaMetricChips usedFormaCost={usedFormaCost} />
-      </div>
-
-      {showManagementActions ? (
-        <div className={OVERVIEW_ROW_ACTIONS_CLASS}>
-          {hasLoadouts && (
-            <button
-              className="text-muted/60 hover:bg-accent/10 hover:text-accent rounded-ui p-1.5 text-xs"
-              onClick={(e) => {
-                e.stopPropagation();
-                onLink();
-              }}
-              title={t('loadouts.linkTo')}
-              aria-label={t('loadouts.linkBuild')}
-            >
-              <MaterialSymbol name="add_link" style={{ fontSize: 18 }} />
-            </button>
-          )}
-          {onUnfavorite ? (
-            <button
-              className="text-accent hover:bg-accent/10 rounded-ui p-1.5 text-xs"
-              onClick={(e) => {
-                e.stopPropagation();
-                onUnfavorite();
-              }}
-              title={t('favorites.remove')}
-              aria-label={t('favorites.remove')}
-            >
-              <MaterialSymbol name="favorite" filled style={{ fontSize: 18 }} />
-            </button>
-          ) : (
-            <button
-              className="text-muted/40 hover:bg-danger/10 hover:text-danger rounded-ui p-1.5 text-xs"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete();
-              }}
-              aria-label={t('builds.delete')}
-            >
-              <MaterialSymbol name="close" style={{ fontSize: 18 }} />
-            </button>
-          )}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function LoadoutRow({
-  loadout,
-  getBuildById,
-  equipmentLookup,
-  updateLoadout,
-  publishLoadout,
-  refreshBuilds,
-  onDelete,
-  onNavigate,
-  onUnlink,
-  onAddBuild,
-  readOnly = false,
-}: {
-  loadout: Loadout;
-  getBuildById: (id: string) => StoredBuild | undefined;
-  equipmentLookup: Record<string, EquipmentPolaritySource>;
-  updateLoadout: (
-    id: string,
-    patch: { name?: string; visibility?: BuildVisibility; description?: string },
-  ) => Promise<void>;
-  publishLoadout: (id: string) => Promise<void>;
-  refreshBuilds: () => Promise<StoredBuild[]>;
-  onDelete: () => void;
-  onNavigate: (buildId: string) => void;
-  onUnlink: (slotType: string) => void;
-  onAddBuild: () => void;
-  readOnly?: boolean;
-}) {
-  const { t } = useTranslation();
-  const [expanded, setExpanded] = useState(false);
-  const [publishOpen, setPublishOpen] = useState(false);
-  const [publishError, setPublishError] = useState<string | null>(null);
-  const [publicBusy, setPublicBusy] = useState(false);
-  const [descriptionModalOpen, setDescriptionModalOpen] = useState(false);
-  const [descriptionDraft, setDescriptionDraft] = useState('');
-  const [descriptionBusy, setDescriptionBusy] = useState(false);
-  const [descriptionError, setDescriptionError] = useState<string | null>(null);
-  const [rowError, setRowError] = useState<string | null>(null);
-
-  const privateLinkedBuilds = useMemo(() => {
-    return loadout.builds
-      .map((l) => getBuildById(l.build_id))
-      .filter((b): b is StoredBuild => Boolean(b))
-      .filter((b) => b.visibility !== 'public' && b.visibility !== 'unlisted');
-  }, [loadout.builds, getBuildById]);
-
-  const handleVisibilityChange = async (next: BuildVisibility) => {
-    if (next !== 'public') {
-      setPublicBusy(true);
-      try {
-        await updateLoadout(loadout.id, { visibility: next });
-      } catch (e) {
-        setRowError(e instanceof Error ? e.message : t('loadouts.updateFailed'));
-      } finally {
-        setPublicBusy(false);
-      }
-      return;
-    }
-    if (privateLinkedBuilds.length === 0) {
-      setPublicBusy(true);
-      try {
-        await updateLoadout(loadout.id, { visibility: 'public' });
-      } catch (e) {
-        setRowError(e instanceof Error ? e.message : t('loadouts.updateFailed'));
-      } finally {
-        setPublicBusy(false);
-      }
-      return;
-    }
-    setPublishError(null);
-    setPublishOpen(true);
-  };
-
-  const handlePublishConfirm = async () => {
-    setPublishError(null);
-    setPublicBusy(true);
-    try {
-      await publishLoadout(loadout.id);
-      await refreshBuilds();
-      setPublishOpen(false);
-    } catch (e) {
-      setPublishError(e instanceof Error ? e.message : t('loadouts.publishFailed'));
-    } finally {
-      setPublicBusy(false);
-    }
-  };
-
-  const linkedBuildRows = useMemo(() => {
-    const rows = loadout.builds
-      .map((linked) => {
-        const build = getBuildById(linked.build_id);
-        if (!build) return null;
-        return { build, slotType: linked.slot_type };
-      })
-      .filter((entry): entry is { build: StoredBuild; slotType: string } => Boolean(entry));
-
-    return rows.sort(
-      (a, b) => new Date(b.build.updated_at).getTime() - new Date(a.build.updated_at).getTime(),
-    );
-  }, [loadout.builds, getBuildById]);
-
-  return (
-    <div>
-      {rowError ? <LoadErrorBanner message={rowError} /> : null}
-      <div
-        className="group hover:bg-glass-hover flex cursor-pointer items-center gap-3 px-4 py-3 transition-[background-color,color] duration-200"
-        onClick={() => setExpanded(!expanded)}
-        role="button"
-        aria-expanded={expanded}
-        tabIndex={0}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            setExpanded((prev) => !prev);
-          }
-        }}
-      >
-        <span className="text-muted/50 flex h-10 w-10 shrink-0 items-center justify-center">
-          {expanded ? (
-            <MaterialSymbol name="keyboard_arrow_down" style={{ fontSize: 16 }} />
-          ) : (
-            <MaterialSymbol name="chevron_right" style={{ fontSize: 16 }} />
-          )}
-        </span>
-        <div className="min-w-0 flex-1">
-          <span className="text-foreground text-sm font-medium">{loadout.name}</span>
-          <span className="text-muted/50 ml-2 text-xs">
-            {loadout.builds.length} {t('loadouts.buildsSuffix')}
-          </span>
-        </div>
-        {!readOnly ? (
-          <>
-            <div
-              className="flex shrink-0 items-center gap-2"
-              onClick={(e) => e.stopPropagation()}
-              onKeyDown={(e) => e.stopPropagation()}
-            >
+      </header>
+      <section className="glass-shell">
+        {(!favoritesMode || builds.length > 0) && (
+          <div className="flex flex-wrap items-center gap-2 p-4">
+            <input
+              type="search"
+              className="form-input w-full min-w-0 md:flex-1"
+              aria-label={t(favoritesMode ? 'library.savedSearch' : 'library.search')}
+              placeholder={t(favoritesMode ? 'library.savedSearch' : 'library.search')}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {!showLists && (
               <SelectDropdown
-                className="w-28"
-                triggerClassName="form-input select-dropdown-trigger flex w-full cursor-pointer items-center justify-between gap-[var(--gap-icon)] text-left text-xs disabled:cursor-not-allowed disabled:opacity-50"
-                value={loadout.visibility}
-                options={LOADOUT_VISIBILITY_OPTIONS}
-                onChange={(v) => {
-                  void handleVisibilityChange(v as BuildVisibility);
-                }}
-                disabled={publicBusy}
-                buttonAriaLabel={t('loadouts.visibility')}
-                preserveOrder
+                className="w-44 max-w-full min-w-0 max-sm:grow max-sm:basis-[47%]"
+                value={category}
+                options={[
+                  { value: '', label: t('library.all') },
+                  ...TAB_ORDER.filter((key) =>
+                    enrichedBuilds.some((b) => getBuildPickerCategory(b, equipmentLookup) === key),
+                  ).map((key) => ({ value: key, label: TAB_LABELS[key] })),
+                ]}
+                onChange={setCategory}
+                buttonAriaLabel={t('library.all')}
               />
-            </div>
-            <div className={OVERVIEW_ROW_ACTIONS_CLASS}>
+            )}
+            {ownDataEnabled && (
+              <SelectDropdown
+                className="w-40 max-w-full min-w-0 max-sm:grow max-sm:basis-[47%]"
+                value={visibility}
+                onChange={setVisibility}
+                buttonAriaLabel={t('library.visibility')}
+                options={[
+                  { value: '', label: t('library.visibility') },
+                  ...['public', 'unlisted', 'private'].map((value) => ({
+                    value,
+                    label: t('visibility.' + value),
+                  })),
+                ]}
+              />
+            )}
+            <SelectDropdown
+              className="w-40 max-w-full min-w-0 max-sm:grow max-sm:basis-[47%]"
+              value={sort}
+              options={[...(favoritesMode ? ['saved'] : []), 'recent', 'name'].map((value) => ({
+                value,
+                label: t('library.' + value),
+              }))}
+              onChange={setSort}
+              buttonAriaLabel={t('library.sort')}
+            />
+            {showLists && ownDataEnabled && (
               <button
-                className="text-muted/40 hover:bg-danger/10 hover:text-danger rounded-ui p-1.5 text-xs"
-                type="button"
-                onClick={onDelete}
-                aria-label={t('loadouts.delete')}
+                className="btn btn-accent max-sm:w-full"
+                onClick={() => setParams({ tab: 'loadouts', create: '1' })}
               >
-                <MaterialSymbol name="close" style={{ fontSize: 18 }} />
+                + {t('loadouts.new')}
               </button>
-            </div>
-          </>
-        ) : (
-          <span className="text-success text-[10px] font-semibold uppercase">
-            {t('visibility.public')}
-          </span>
+            )}
+          </div>
         )}
-      </div>
-
-      {expanded && (
-        <div className="border-glass-divider bg-glass/30 border-t px-6 py-2">
-          {loadout.description?.trim() ? (
-            <div className="text-foreground/90 border-glass-border rounded-ui mb-3 border border-dashed px-[var(--pad-field-x)] py-[var(--pad-field-y)] text-xs leading-relaxed break-words whitespace-pre-wrap">
-              {linkifyPlainText(loadout.description)}
-            </div>
-          ) : null}
-          {linkedBuildRows.length === 0 ? (
-            <div className="text-muted/40 py-2 text-xs">{t('loadouts.noBuilds')}</div>
-          ) : (
-            linkedBuildRows.map(({ build, slotType }) => {
-              const slotLabel = getLoadoutSlotDisplayLabel(build, slotType, equipmentLookup);
-              return (
-                <div
-                  key={`${slotType}:${build.id}`}
-                  className="group hover:bg-glass-hover rounded-ui-sm flex items-center gap-3 px-2 py-2 transition-[background-color,color] duration-200"
+        {!listError && !listsError && !(showLists ? visibleLists : visible).length && (
+          <p className="text-muted p-10 text-center">
+            {(showLists ? lists : builds).length ? (
+              t('library.noMatch')
+            ) : showLists ? (
+              t('library.empty')
+            ) : favoritesMode ? (
+              <>
+                {t('builds.noFavorites')}{' '}
+                <Link
+                  className="btn btn-accent mx-auto mt-4 flex w-fit"
+                  to={APP_PATHS.buildsExplore}
                 >
-                  <button
-                    type="button"
-                    className="flex min-w-0 flex-1 items-center gap-[var(--gap-icon)] text-left"
-                    onClick={() => onNavigate(build.id)}
-                  >
-                    <div className="bg-glass rounded-ui-sm flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden">
-                      {build.equipment_image ? (
-                        <img
-                          src={build.equipment_image}
-                          alt=""
-                          className="h-full w-full object-cover"
-                          draggable={false}
-                        />
-                      ) : (
-                        <span className="text-muted/50 text-[10px]">?</span>
-                      )}
+                  {t('nav.builds')}
+                </Link>
+              </>
+            ) : viewingUserBuilds ? (
+              t('builds.noPublic')
+            ) : (
+              t('builds.none')
+            )}
+          </p>
+        )}
+        {showLists ? (
+          <div className="grid gap-3 px-4 pb-4 md:grid-cols-2 xl:grid-cols-3">
+            {visibleLists.map((l) => {
+              const members = loadoutRows(
+                l.builds.flatMap((x) => {
+                  const b = byId.get(x.build_id);
+                  return b
+                    ? [
+                        {
+                          ...b,
+                          equipment_name: formatBuildEquipmentName(b),
+                          slot_type: displaySlot(x.slot_type, b, equipmentLookup),
+                        },
+                      ]
+                    : [];
+                }),
+              ).flat();
+              return (
+                <LoadoutCard
+                  key={l.id}
+                  name={l.name}
+                  to={buildLoadoutPath(l.id) + (ownDataEnabled ? '/edit' : '')}
+                  members={members}
+                  meta={
+                    <>
+                      {t('visibility.' + l.visibility)} ·{' '}
+                      {t('explore.buildCount', { count: l.builds.length })} ·{' '}
+                      {new Date(l.updated_at).toLocaleDateString()}
+                    </>
+                  }
+                >
+                  {ownDataEnabled && (
+                    <div className="mt-auto flex items-center justify-between pt-3">
+                      <Link
+                        className="text-accent relative text-sm hover:underline"
+                        to={buildLoadoutPath(l.id)}
+                      >
+                        {t('library.preview')}
+                      </Link>
+                      <button
+                        className="text-muted hover:text-danger relative p-2"
+                        aria-label={t('loadouts.delete') + ' ' + l.name}
+                        onClick={() =>
+                          setPendingDelete({ kind: 'loadout', id: l.id, name: l.name })
+                        }
+                      >
+                        <MaterialSymbol name="delete" />
+                      </button>
                     </div>
-                    <div className="min-w-0">
-                      <div className="text-foreground truncate text-xs font-medium">
-                        {build.name}
-                      </div>
-                      <div className="text-muted truncate text-[11px]">{build.equipment_name}</div>
-                    </div>
-                  </button>
-                  <span className="border-glass-border text-muted/60 rounded-ui-sm shrink-0 border px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-[10px]">
-                    {slotLabel}
-                  </span>
-                  {!readOnly ? (
-                    <button
-                      type="button"
-                      onClick={() => onUnlink(slotType)}
-                      className="text-muted/40 hover:text-danger opacity-0 transition-opacity group-hover:opacity-100"
-                      aria-label={t('loadouts.unlinkSlot', { slotLabel })}
-                    >
-                      <MaterialSymbol name="close" style={{ fontSize: 16 }} />
-                    </button>
-                  ) : null}
-                </div>
+                  )}
+                </LoadoutCard>
               );
-            })
-          )}
-          {!readOnly ? (
-            <div className="flex flex-wrap items-center gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setDescriptionDraft(loadout.description ?? '');
-                  setDescriptionError(null);
-                  setDescriptionModalOpen(true);
-                }}
-                className="text-accent hover:bg-accent/10 rounded-ui-sm px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-xs"
-              >
-                {loadout.description?.trim()
-                  ? t('loadouts.editDescription')
-                  : t('loadouts.addDescription')}
+            })}
+          </div>
+        ) : (
+          visible.map((b) => {
+            const linked = usedBy(b.id);
+            const forma = getUsedFormaCost(b, equipmentLookup);
+            const author = authors[b.id];
+            return (
+              <div key={b.id} className="library-row relative">
+                <EquipmentThumb build={b} />
+                <div className="min-w-0 flex-1">
+                  <Link
+                    className="explore-link font-semibold"
+                    to={ownDataEnabled ? buildEditPath(b.id) : buildReadOnlyPath(b.id)}
+                  >
+                    {b.name}
+                  </Link>
+                  <div className="text-muted mt-1 flex flex-wrap items-center gap-x-2 text-xs">
+                    <span>{formatBuildEquipmentName(b)}</span>
+                    {author && (
+                      <Link className="hover:text-accent relative" to={userBuildsPath(author)}>
+                        {t('builds.by')} {author}
+                      </Link>
+                    )}
+                    {ownDataEnabled && (
+                      <span className="sm:hidden">
+                        {t('visibility.' + (b.visibility ?? 'private'))}
+                      </span>
+                    )}
+                    <span className="sm:hidden">{forma.total} Forma</span>
+                    {linked.map((l) => (
+                      <Link
+                        className="text-accent relative wrap-anywhere hover:underline"
+                        key={l.id}
+                        to={buildLoadoutPath(l.id) + (ownDataEnabled ? '/edit' : '')}
+                      >
+                        {l.name}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+                <div className="library-forma hidden sm:flex">
+                  <FormaMetricChips usedFormaCost={forma} />
+                </div>
+                <div className="text-muted hidden w-24 text-right text-xs sm:block">
+                  {ownDataEnabled && <p>{t('visibility.' + (b.visibility ?? 'private'))}</p>}
+                  {new Date(b.updated_at).toLocaleDateString()}
+                </div>
+                {ownDataEnabled && lists.length > 0 && (
+                  <button
+                    className="text-muted hover:text-accent relative flex items-center justify-center p-2"
+                    title={linked.map((l) => l.name).join(', ') || t('loadouts.linkTo')}
+                    aria-label={t('loadouts.linkTo')}
+                    onClick={() => {
+                      setActionError(null);
+                      setLinkingBuild(b);
+                    }}
+                  >
+                    <MaterialSymbol name="add_link" />
+                  </button>
+                )}
+                {!viewingUserBuilds && (
+                  <button
+                    disabled={favoriteBusy}
+                    className={
+                      favoritesMode
+                        ? 'text-accent relative p-2'
+                        : 'text-muted hover:text-danger relative p-2'
+                    }
+                    aria-label={favoritesMode ? t('favorites.remove') : t('builds.delete')}
+                    onClick={() =>
+                      favoritesMode
+                        ? void handleUnfavorite(b)
+                        : setPendingDelete({ kind: 'build', id: b.id, name: b.name })
+                    }
+                  >
+                    <MaterialSymbol name={favoritesMode ? 'favorite' : 'delete'} filled />
+                  </button>
+                )}
+              </div>
+            );
+          })
+        )}
+      </section>
+      {showNewLoadout && (
+        <Modal
+          open
+          onClose={closeCreate}
+          ariaLabelledBy="create-title"
+          className="glass-modal-surface max-w-md p-6"
+        >
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleCreateLoadout();
+            }}
+          >
+            <h2 id="create-title" className="text-xl">
+              {t('loadouts.new')}
+            </h2>
+            <input
+              autoFocus
+              required
+              className="form-input w-full"
+              aria-label={t('loadouts.namePlaceholder')}
+              placeholder={t('loadouts.namePlaceholder')}
+              value={newLoadoutName}
+              onChange={(e) => setNewLoadoutName(e.target.value)}
+            />
+            {newLoadoutError && <p role="alert">{newLoadoutError}</p>}
+            <div className="flex justify-end gap-2">
+              <button className="btn btn-secondary" type="button" onClick={closeCreate}>
+                {t('common.cancel')}
               </button>
-              <button
-                type="button"
-                onClick={onAddBuild}
-                className="text-accent hover:bg-accent/10 rounded-ui-sm px-[var(--pad-control-sm-x)] py-[var(--pad-control-sm-y)] text-xs"
-              >
-                {t('loadouts.addBuild')}
+              <button disabled={busy || !newLoadoutName.trim()} className="btn btn-accent">
+                {t('common.create')}
               </button>
             </div>
-          ) : null}
-        </div>
+          </form>
+        </Modal>
       )}
-
-      {!readOnly && descriptionModalOpen ? (
+      {linkingBuild && (
         <Modal
           open
           onClose={() => {
-            if (!descriptionBusy) setDescriptionModalOpen(false);
+            setActionError(null);
+            setLinkingBuild(null);
           }}
-          className="glass-modal-surface max-h-[90vh] w-[90%] max-w-lg overflow-y-auto p-6"
-          ariaLabelledBy="loadout-description-title"
+          ariaLabelledBy="link-title"
+          className="glass-modal-surface max-h-[85vh] max-w-lg overflow-auto p-5"
         >
-          <h3 id="loadout-description-title" className="text-foreground mb-2 text-sm font-semibold">
-            {t('loadouts.description')}
-          </h3>
-          <p className="text-muted mb-3 text-xs">{t('loadouts.descriptionHint')}</p>
-          <textarea
-            value={descriptionDraft}
-            onChange={(e) => setDescriptionDraft(e.target.value)}
-            className="border-glass-border bg-glass/40 text-foreground placeholder:text-muted/50 focus:border-accent/50 rounded-ui mb-3 min-h-[8rem] w-full resize-y border px-[var(--pad-field-x)] py-[var(--pad-field-y)] text-sm outline-none"
-            placeholder={t('loadouts.descriptionPlaceholder')}
-            aria-label={t('loadouts.description')}
-            disabled={descriptionBusy}
-          />
-          {descriptionError ? (
-            <p className="text-danger mb-3 text-xs" role="alert">
-              {descriptionError}
-            </p>
-          ) : null}
-          <div className="modal-actions">
-            <button
-              type="button"
-              className="btn btn-cancel btn-sm"
-              disabled={descriptionBusy}
-              onClick={() => setDescriptionModalOpen(false)}
-            >
-              {t('common.cancel')}
-            </button>
-            <button
-              type="button"
-              className="btn btn-accent btn-sm"
-              disabled={descriptionBusy}
-              onClick={() => {
-                void (async () => {
-                  setDescriptionError(null);
-                  setDescriptionBusy(true);
-                  try {
-                    await updateLoadout(loadout.id, { description: descriptionDraft });
-                    setDescriptionModalOpen(false);
-                  } catch (e) {
-                    setDescriptionError(e instanceof Error ? e.message : t('common.saveFailed'));
-                  } finally {
-                    setDescriptionBusy(false);
+          <h2 className="mb-2 text-xl" id="link-title">
+            {linkingBuild.name}
+          </h2>
+          <p className="text-muted mb-4 text-sm">{t('library.linkHint')}</p>
+          {actionError && <p role="alert">{actionError}</p>}
+          {lists.map((l) => {
+            const slot = getSlotTypeForBuild(linkingBuild, equipmentLookup);
+            const current = l.builds.find((x) => x.slot_type === slot);
+            return (
+              <div key={l.id} className="library-row">
+                <Link
+                  className="hover:text-accent flex-1"
+                  to={
+                    buildLoadoutPath(l.id) +
+                    '/edit?' +
+                    new URLSearchParams({ slot: slot ?? 'warframe', candidate: linkingBuild.id })
                   }
-                })();
-              }}
-            >
-              {descriptionBusy ? t('common.saving') : t('common.save')}
-            </button>
-          </div>
+                >
+                  {l.name}
+                </Link>
+                {current ? (
+                  <Link
+                    className="text-accent text-sm"
+                    to={
+                      buildLoadoutPath(l.id) +
+                      '/edit?' +
+                      new URLSearchParams({ slot: slot ?? 'warframe', candidate: linkingBuild.id })
+                    }
+                  >
+                    {current.build_id === linkingBuild.id
+                      ? t('library.linked')
+                      : t('library.occupied')}{' '}
+                    ›
+                  </Link>
+                ) : (
+                  <button
+                    className="btn btn-secondary"
+                    disabled={busy}
+                    onClick={() => void handleLinkBuildToLoadout(l.id)}
+                  >
+                    {t('loadouts.linkBuild')}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+          <button
+            className="btn btn-secondary mt-4"
+            onClick={() => {
+              setActionError(null);
+              setLinkingBuild(null);
+            }}
+          >
+            {t('common.close')}
+          </button>
         </Modal>
-      ) : null}
-
-      {publishOpen ? (
-        <Modal
-          open
-          onClose={() => {
-            if (!publicBusy) setPublishOpen(false);
-          }}
-          className="glass-modal-surface max-h-[90vh] w-[90%] max-w-lg overflow-y-auto p-6"
-          ariaLabelledBy="publish-loadout-title"
-        >
-          <h3 id="publish-loadout-title" className="text-foreground mb-2 text-sm font-semibold">
-            {t('loadouts.publishTitle')}
-          </h3>
-          <p className="text-muted mb-3 text-xs">{t('loadouts.publishBody')}</p>
-          <ul className="text-foreground mb-4 list-inside list-disc text-xs">
-            {privateLinkedBuilds.map((b) => (
-              <li key={b.id}>{b.name}</li>
-            ))}
-          </ul>
-          {publishError ? (
-            <p className="text-danger mb-3 text-xs" role="alert">
-              {publishError}
-            </p>
-          ) : null}
-          <div className="modal-actions">
-            <button
-              type="button"
-              className="btn btn-cancel btn-sm"
-              disabled={publicBusy}
-              onClick={() => setPublishOpen(false)}
-            >
-              {t('common.cancel')}
-            </button>
-            <button
-              type="button"
-              className="btn btn-accent btn-sm"
-              disabled={publicBusy}
-              onClick={() => void handlePublishConfirm()}
-            >
-              {publicBusy ? t('loadouts.publishing') : t('loadouts.publishAll')}
-            </button>
-          </div>
-        </Modal>
-      ) : null}
+      )}
     </div>
   );
 }

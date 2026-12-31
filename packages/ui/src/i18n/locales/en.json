@@ -38,17 +38,23 @@
   },
   "appNav": {
     "label": "Dark Avian Labs apps",
-    "open": "Open Dark Avian Labs apps",
-    "close": "Close Dark Avian Labs apps"
+    "profile": "Your apps",
+    "help": "Choose which apps appear in Arsenal. Hidden apps still open by link. Changes save to your account automatically.",
+    "all": "Show all",
+    "error": "Could not save your preferences. Please try again."
   },
   "locale": {
     "label": "Language"
   },
   "theme": {
-    "uiStyle": "UI style",
+    "uiStyle": "Theme",
+    "acrylic": "Acrylic",
     "styles": {
-      "ink": "Ink",
-      "acrylic": "Acrylic"
+      "dusk": "Dusk",
+      "spring": "Spring",
+      "summer": "Summer",
+      "autumn": "Autumn",
+      "winter": "Winter"
     }
   },
   "staleUpdate": {

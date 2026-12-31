@@ -103,21 +103,13 @@ const FACTION_ICONS = assetStemMap(
 
 export const HIDE_COMPLETED_STORAGE_KEY = 'codex-wor-hide-completed';
 
-export function readHideCompletedPreference(): boolean {
+export function readCompletionPreference() {
   try {
-    return localStorage.getItem(HIDE_COMPLETED_STORAGE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-export function applyHideCompleted<T extends { owned: number }>(
-  rows: T[],
-  search: string,
-  hideCompleted: boolean,
-): T[] {
-  if (!hideCompleted || search.trim().length > 0) return rows;
-  return rows.filter((row) => row.owned !== 1);
+    const value = localStorage.getItem(HIDE_COMPLETED_STORAGE_KEY);
+    if (value === '1') return 'incomplete';
+    if (value === 'complete') return 'complete';
+  } catch {}
+  return 'all';
 }
 
 export function gaugeAfterOwnedToggle(
@@ -162,10 +154,6 @@ function ownedButtonClass(owned: number, interactive: boolean): string {
       : 'status-btn helminth-btn unavailable';
   }
   return owned ? 'status-btn helminth-btn yes' : 'status-btn helminth-btn empty';
-}
-
-function ownedDisplay(owned: number): string {
-  return owned ? '\u2713' : '\u2014';
 }
 
 export function isExclusiveArtifact(artifact: WorArtifact): boolean {
@@ -223,18 +211,23 @@ function WorPortrait({
         : null;
   return (
     <span className="wor-portrait">
-      {portraitPath ? (
+      {portraitPath && (
         <img
+          key={portraitPath}
           src={portraitPath}
+          onError={(event) => {
+            event.currentTarget.hidden = true;
+          }}
           alt=""
           width={32}
           height={32}
           loading="lazy"
           title={portraitTitle(t, name, summonPool ?? null, isLimited)}
         />
-      ) : (
-        <span className="wor-portrait-placeholder" aria-hidden="true" />
       )}
+      <span className="wor-portrait-placeholder" aria-hidden="true">
+        {name.slice(0, 1)}
+      </span>
       {summonPool && poolLabel ? (
         <span
           className={`wor-pool-badge wor-pool-badge--${summonPool}`}
@@ -432,9 +425,10 @@ export const WorRow = memo(function WorRow({
             type="button"
             className={ownedButtonClass(owned, true)}
             onClick={onToggleOwned}
+            aria-pressed={Boolean(owned)}
             aria-label={t('wor.row.toggleOwned', { name })}
           >
-            {ownedDisplay(owned)}
+            {owned ? t('collection.yes') : t('collection.no')}
           </button>
         </div>
       </td>

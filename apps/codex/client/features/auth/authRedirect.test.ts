@@ -23,10 +23,10 @@ describe('authRedirect', () => {
     expect(getAuthFallbackRedirect()).toBe(APP_PATHS.warframe);
   });
 
-  it('returns the stored game path when a preference exists', () => {
-    vi.mocked(window.localStorage.getItem).mockReturnValue(APP_PATHS.epic7);
+  it.each([APP_PATHS.epic7, APP_PATHS.wor])('resumes %s when stored', (path) => {
+    vi.mocked(window.localStorage.getItem).mockReturnValue(path);
 
-    expect(getAuthFallbackRedirect()).toBe(APP_PATHS.epic7);
+    expect(getAuthFallbackRedirect()).toBe(path);
   });
 
   it('falls back to warframe when stored preference is invalid', () => {

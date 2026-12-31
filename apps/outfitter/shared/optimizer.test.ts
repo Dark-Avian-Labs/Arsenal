@@ -34,6 +34,60 @@ function piece(
 }
 
 describe('optimizeLoadouts', () => {
+  it('keeps locked pieces across all results, respecting ownership and forced sets', async () => {
+    const request: OptimizerRequest = {
+      hero,
+      heroSlug: 'mine',
+      pieces: [
+        piece(1, 'weapon', 'calamity', { equippedHeroSlug: 'mine', mainValue: 1 }),
+        piece(2, 'weapon', 'warlord'),
+        piece(3, 'armor', 'calamity'),
+        piece(4, 'bangle', 'fatality'),
+        piece(5, 'amulet', 'fatality'),
+        piece(6, 'ring', 'fatality'),
+        piece(7, 'ring', 'curse'),
+        piece(8, 'ring', 'curse', { equippedHeroSlug: 'other' }),
+      ],
+      weights: { atk: 10 },
+      minimums: {},
+      forceSets: false,
+      locked: { weapon: 1 },
+    };
+    const results = await optimizeLoadoutsAsync(request);
+    expect(results).toHaveLength(2);
+    expect(results.every((result) => result.pieces.some((p) => p.id === 1))).toBe(true);
+    expect(optimizeLoadouts({ ...request, forceSets: true, desiredLeftSet: 'warlord' })).toEqual([]);
+    expect(optimizeLoadouts({ ...request, locked: { weapon: 999 } })).toEqual([]);
+    const both = { ...request, locked: { weapon: 1, ring: 8 } };
+    expect(optimizeLoadouts(both)).toEqual([]);
+    expect(optimizeLoadouts({ ...both, includeOthersEquipped: true })[0]?.pieces.map((p) => p.id)).toEqual([
+      1, 3, 4, 5, 8,
+    ]);
+  });
+
+  it('counts the equipped artifact once for minimums and final stats', () => {
+    const request: OptimizerRequest = {
+      hero,
+      pieces: GEAR_SLOTS.map((slot, i) => piece(i + 1, slot, i < 2 ? 'calamity' : 'fatality')),
+      weights: { atk: 1 },
+      minimums: { critRate: 10 },
+      forceSets: false,
+    };
+    expect(optimizeLoadouts(request)).toHaveLength(0);
+    const artifact = {
+      hp_base: 300,
+      hp_bonus: 50,
+      atk_base: 80,
+      atk_bonus: 20,
+      secondary_stat: 'critRate' as const,
+      secondary_value: 10,
+    };
+    const result = optimizeLoadouts({ ...request, artifact })[0]!;
+    expect(result.stats.critRate).toBe(10);
+    expect(result.stats.hp).toBe(12350);
+    expect(optimizeLoadouts({ ...request, artifact, minimums: { critRate: 11 } })).toHaveLength(0);
+  });
+
   it('returns empty when a slot is missing', () => {
     const request: OptimizerRequest = {
       hero,

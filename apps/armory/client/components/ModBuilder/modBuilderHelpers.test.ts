@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { ModSlot } from '../../types/warframe';
 import {
+  equipMod,
   applySetPieceDelta,
   applySetRankDelta,
   clampSetRank,
@@ -70,4 +71,15 @@ describe('modBuilderHelpers', () => {
       modBuilderPersistFingerprint({ ...base, buildVisibility: 'public' }),
     );
   });
+});
+
+it('previews a replacement without mutating the equipped set or allowing a duplicate', () => {
+  const slots = [setSlot(0, 'Augur', 6, 2), setSlot(1, 'Augur', 6, 2)];
+  const next = equipMod(slots, 0, { name: 'Stretch', unique_name: '/Stretch', fusion_limit: 5 }, {});
+  expect(next[0]).toMatchObject({ rank: 5, mod: { name: 'Stretch' } });
+  expect(next[1]?.setRank).toBe(1);
+  expect(slots[0]?.mod?.name).toBe('Augur 0');
+  expect(slots[1]?.setRank).toBe(2);
+  expect(equipMod(slots, 0, slots[1]!.mod!, {})).toBe(slots);
+  expect(equipMod(slots, 0, { name: 'Aura', unique_name: '/Aura', type: 'AURA' }, {})).toBe(slots);
 });

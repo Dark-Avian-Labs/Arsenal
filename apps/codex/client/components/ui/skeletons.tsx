@@ -17,14 +17,6 @@ function TableRows({ count }: { count: number }) {
   );
 }
 
-function SelectorSkeleton({ label }: { label?: string }) {
-  return (
-    <PageSkeleton label={label} className="grid grid-cols-1 gap-4 md:grid-cols-2">
-      <Bones count={3} className="h-40" />
-    </PageSkeleton>
-  );
-}
-
 export function WarframeSkeleton({ label }: { label?: string }) {
   return (
     <PageSkeleton label={label} className="space-y-4">
@@ -100,7 +92,6 @@ function CardSkeleton({ label }: { label?: string }) {
 
 export function CodexRouteSkeleton() {
   const { pathname } = useLocation();
-  if (pathname === '/home') return <SelectorSkeleton />;
   if (pathname.startsWith('/warframe') && !pathname.includes('/admin')) return <WarframeSkeleton />;
   if (pathname.startsWith('/epic7') && !pathname.includes('/admin')) return <Epic7Skeleton />;
   if (pathname.startsWith('/wor')) return <WorSkeleton />;

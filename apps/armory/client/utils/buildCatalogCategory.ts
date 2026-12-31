@@ -36,7 +36,7 @@ export function getBuildPickerCategory<T extends EquipmentLookupRow>(
 }
 
 export function getSlotTypeForBuild<T extends EquipmentLookupRow>(
-  build: StoredBuild,
+  build: Pick<StoredBuild, 'equipment_name' | 'equipment_type' | 'equipment_unique_name'>,
   equipmentLookup?: Record<string, T>,
 ): string | null {
   if (matchesSpecialItemType(build.equipment_name, build.equipment_type)) {
@@ -95,11 +95,47 @@ export function formatLoadoutSlotTypeLabel(slotType: string): string {
   return slotType;
 }
 
-export function getLoadoutSlotDisplayLabel<T extends EquipmentLookupRow>(
-  build: StoredBuild,
-  storedSlotType: string,
-  equipmentLookup: Record<string, T>,
-): string {
-  const effective = getSlotTypeForBuild(build, equipmentLookup) ?? storedSlotType;
-  return formatLoadoutSlotTypeLabel(effective);
+export function displaySlot(
+  stored: string,
+  build: Pick<StoredBuild, 'equipment_name' | 'equipment_type' | 'equipment_unique_name'>,
+  lookup: Record<string, EquipmentLookupRow>,
+) {
+  const slot = getSlotTypeForBuild(build, lookup);
+  return slot?.startsWith('special_') || slot === 'companion_weapon' ? slot : stored;
+}
+
+const frameSlots = [
+  'warframe',
+  'special_primary',
+  'special_secondary',
+  'special_melee',
+  'primary',
+  'secondary',
+  'melee',
+];
+const supportSlots = [
+  'companion',
+  'companion_weapon',
+  'beast_claws',
+  'archwing',
+  'archgun',
+  'archmelee',
+  'necramech',
+  'kdrive',
+  'tektolyst',
+];
+
+export function loadoutRows<T extends { slot_type: string }>(entries: T[]): T[][] {
+  const rows: T[][] = [[], []];
+  for (const entry of entries) rows[frameSlots.includes(entry.slot_type) ? 0 : 1].push(entry);
+  return rows
+    .map((row, i) => {
+      const order = i === 0 ? frameSlots : supportSlots;
+      const rank = (entry: T) => {
+        const index = order.indexOf(entry.slot_type);
+        return index < 0 ? order.length : index;
+      };
+      return row.sort((a, b) => rank(a) - rank(b));
+    })
+    .filter((row) => row.length);
 }
