@@ -102,23 +102,6 @@
   }
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  html.ui-acrylic .glass-shell,
-  html.ui-acrylic .glass-surface,
-  html.ui-acrylic .glass-modal-surface,
-  html.ui-acrylic .glass-tooltip-surface,
-  html.ui-acrylic .glass-panel,
-  html.ui-acrylic .glass-light,
-  html.ui-acrylic .modal,
-  html.ui-acrylic .user-menu,
-  html.ui-acrylic .select-dropdown-menu,
-  html.ui-acrylic .search-results {
-    background: var(--acrylic-fallback);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-
 .user-menu-select-trigger,
 .user-menu-select-trigger > span {
   gap: var(--gap-icon);

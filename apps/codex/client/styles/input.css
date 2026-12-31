@@ -1603,15 +1603,9 @@
   }
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  html.ui-acrylic .table-container,
-  html.ui-acrylic .panel,
-  html.ui-acrylic .auth-card,
-  html.ui-acrylic .account-dropdown {
-    background: var(--acrylic-fallback);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+html.ui-acrylic :is(.app-subheader-inner, .account-dropdown, .panel) {
+  -webkit-backdrop-filter: var(--acrylic-backdrop, none);
+  backdrop-filter: var(--acrylic-backdrop, none);
 }
 
 .name-with-mark {

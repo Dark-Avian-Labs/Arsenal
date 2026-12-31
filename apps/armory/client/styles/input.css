@@ -573,6 +573,14 @@ img:not([hidden]) + .asset-fallback {
   box-shadow: var(--shadow-panel);
   align-items: start;
 }
+html.ui-acrylic .armory-editor {
+  -webkit-backdrop-filter: var(--acrylic-backdrop, none);
+  backdrop-filter: var(--acrylic-backdrop, none);
+}
+html.ui-acrylic .armory-editor :is(.glass-shell, .glass-panel) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 .armory-editor > * {
   min-width: 0;
 }

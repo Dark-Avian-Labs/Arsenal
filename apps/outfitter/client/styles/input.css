@@ -51,18 +51,6 @@
   }
 }
 
-html.ui-acrylic .table-container {
-  overflow: hidden;
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  html.ui-acrylic .table-container {
-    background: var(--acrylic-fallback);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-
 .filter-group {
   display: flex;
   gap: 4px;
