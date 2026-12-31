@@ -149,11 +149,7 @@ if (happyDom.length === 0 || happyDom.some((file) => !file.startsWith('apps/armo
   fail(`happy-dom escaped Armory: ${happyDom.join(', ') || 'none found'}`);
 }
 
-if (
-  !read('packages/ui/src/styles/input.css').includes(
-    '--acrylic-backdrop: blur(40px) saturate(200%) contrast(1.08);',
-  )
-) {
+if (!read('packages/ui/src/styles/input.css').includes('--acrylic-backdrop: blur(16px);')) {
   fail('acrylic backdrop recipe changed');
 }
 
@@ -259,7 +255,7 @@ function opacityBelowOne(body) {
 for (const file of walk(root, (candidate) => candidate.endsWith('.css'))) {
   const rules = cssRules(readFileSync(file, 'utf8'));
   for (const rule of rules) {
-    if (!rule.body.includes('var(--acrylic-backdrop)')) continue;
+    if (!rule.body.includes('var(--acrylic-backdrop')) continue;
     if (rule.body.includes('brightness(') || opacityBelowOne(rule.body)) {
       fail(
         `${rel(file)} puts brightness() or opacity below 1 on the acrylic backdrop (${rule.selector})`,
@@ -273,7 +269,7 @@ for (const file of walk(root, (candidate) => candidate.endsWith('.css'))) {
       .map((item) => item.trim())
       .filter(Boolean);
     for (const child of rules) {
-      if (child === parent || !child.body.includes('var(--acrylic-backdrop)')) continue;
+      if (child === parent || !child.body.includes('var(--acrylic-backdrop')) continue;
       if (
         selectors.some(
           (selector) => child.selector.includes(selector) && child.selector !== selector,

@@ -180,7 +180,7 @@ function GearTileFace({
   );
 }
 
-export function WearerMark({
+function WearerMark({
   name,
   portrait,
   label,
@@ -202,7 +202,7 @@ export function WearerMark({
   );
 }
 
-export function AnchoredHover({
+function AnchoredHover({
   captureClick = true,
   className = 'inline-block cursor-pointer',
   card,

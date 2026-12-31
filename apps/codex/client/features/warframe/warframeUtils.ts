@@ -101,7 +101,7 @@ export function advancedVariantsVisible(
   return hasPrime ? ['prime'] : ['normal'];
 }
 
-export function isRowAdvancedCompleted(row: WarframeRow, showAllVariants: boolean): boolean {
+function isRowAdvancedCompleted(row: WarframeRow, showAllVariants: boolean): boolean {
   const progress = row.advanced_progress;
   const relevance = row.advanced_relevance;
   if (!progress || !relevance) return false;

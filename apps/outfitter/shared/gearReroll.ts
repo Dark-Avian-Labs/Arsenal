@@ -1,10 +1,4 @@
-import {
-  GEAR_STAT_LABELS,
-  SUBSTAT_RANGE,
-  gaugeRatio,
-  type GearPrefix,
-  type GearStatKey,
-} from './catalog.ts';
+import { SUBSTAT_RANGE, gaugeRatio, type GearPrefix, type GearStatKey } from './catalog.ts';
 import {
   HIGH_ROLL,
   KEEP_RULES,
@@ -17,7 +11,6 @@ import {
   type KeepRule,
   type RateableGear,
 } from './gearRating.ts';
-import { SET_BY_KEY } from './sets.ts';
 
 export const REROLL_TOOL_IDS = [
   'evolution_gem',
@@ -112,8 +105,6 @@ export const REROLL_TOOLS: {
     hint: 'The Insight → Infernal Roar. The Wisdom → Soulbound Arcana. Ancient and Variant also need Eternal Bullion.',
   },
 ];
-
-export const BULLION_ICON = '/materials/eternal-bullion.webp';
 
 export const SET_ASCEND: Record<string, { to: string; tool: RerollToolId }> = {
   calamity: { to: 'warlord', tool: 'kukulkans_spirit' },
@@ -463,24 +454,4 @@ export function suggestReroll(piece: RerollableGear): RerollSuggestion[] {
   const transmute = suggestTransmute(piece, current);
   const ascend = suggestAscend(piece, current);
   return [refine, recast, transmute, ascend].filter((row): row is RerollSuggestion => row != null);
-}
-
-function setDisplayName(setKey: string): string {
-  return SET_BY_KEY[setKey]?.name ?? setKey;
-}
-
-export function rerollActionLabel(suggestion: RerollSuggestion): string {
-  if (suggestion.fromSet && suggestion.toSet) {
-    return `${setDisplayName(suggestion.fromSet)} → ${setDisplayName(suggestion.toSet)}`;
-  }
-  if (suggestion.tool === 'transmutation_gem' && suggestion.fromStat && suggestion.toStat) {
-    return `${GEAR_STAT_LABELS[suggestion.fromStat]} → ${GEAR_STAT_LABELS[suggestion.toStat]}`;
-  }
-  if (
-    (suggestion.tool === 'refining_crystal' || suggestion.tool === 'advanced_refining_crystal') &&
-    suggestion.fromStat
-  ) {
-    return `Reroll ${GEAR_STAT_LABELS[suggestion.fromStat]}`;
-  }
-  return 'Reroll all substats';
 }
