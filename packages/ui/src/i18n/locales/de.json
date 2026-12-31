@@ -47,14 +47,14 @@
     "label": "Sprache"
   },
   "theme": {
-    "uiStyle": "UI-Stil",
+    "uiStyle": "Design",
+    "acrylic": "Acryl",
     "styles": {
-      "ink": "Tinte",
+      "dusk": "Dämmerung",
       "spring": "Frühling",
       "summer": "Sommer",
       "autumn": "Herbst",
-      "winter": "Winter",
-      "acrylic": "Acryl"
+      "winter": "Winter"
     }
   },
   "staleUpdate": {

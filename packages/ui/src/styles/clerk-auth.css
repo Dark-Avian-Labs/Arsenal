@@ -377,7 +377,7 @@
 /*
  * Clerk UserProfile modal. It is built from Clerk's own markup, so it only gets the same tokens the
  * app's own modals use (.modal / .modal-overlay): surface, border, radius and shadow per UI style
- * (Ink, Acrylic) and colour mode, plus Acrylic's blur.
+ * and colour mode, plus Acrylic's optional blur.
  */
 .clerk-profile-backdrop {
   background: oklch(8% 0.01 260 / 0.62) !important;

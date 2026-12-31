@@ -1037,6 +1037,33 @@ html.dark {
     outline: none;
   }
 
+  .menu-switch {
+    flex: none;
+    width: 34px;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--color-glass-active);
+    box-shadow: inset 0 0 0 1px var(--color-glass-border-hover);
+    transition: background-color 150ms;
+  }
+  .menu-switch::before {
+    content: '';
+    display: block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--color-muted);
+    transition: translate 150ms;
+  }
+  [aria-checked='true'] > .menu-switch {
+    background: var(--color-accent);
+    box-shadow: none;
+  }
+  [aria-checked='true'] > .menu-switch::before {
+    translate: 14px;
+    background: var(--color-surface-400);
+  }
+
   .user-menu-divider {
     height: 1px;
     margin: 4px 8px;

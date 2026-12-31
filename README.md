@@ -106,7 +106,7 @@ apps/codex
 apps/outfitter
 apps/sentinel           standalone host monitor
 packages/server-kit     HTTP stack & node:sqlite adapter shared by the apps
-packages/ui             the shell (Ink + Acrylic themes)
+packages/ui             the shell (Dusk and seasonal themes with optional Acrylic)
 packages/config         shared TypeScript config
 packages/sentinel-agent in-process metrics agent
 ```
