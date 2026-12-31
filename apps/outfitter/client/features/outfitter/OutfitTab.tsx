@@ -346,7 +346,7 @@ export function OutfitTab({
     index === 0 || index === selected + 1 ? '' : 'opt-alternate';
   function slots(pieces: GearView[]) {
     return (
-      <div className="opt-slots">
+      <div className="opt-slots" data-hover-group>
         {GEAR_SLOTS.map((slot) => {
           const piece = pieces.find((p) => p.slot === slot);
           const active = piece && locked[slot] === piece.id;

@@ -1,3 +1,4 @@
+import { useHoverDelay } from '@dark-avian-labs/ui';
 import {
   FACTION_DISPLAY_NAMES,
   SLOT_LABELS,
@@ -217,6 +218,7 @@ export function AnchoredHover({
   const [hovered, setHovered] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [pos, setPos] = useState<TooltipPos | null>(null);
+  const hover = useHoverDelay(setHovered);
   const open = hovered || pinned;
   const pinnedRef = useRef(pinned);
   pinnedRef.current = pinned;
@@ -313,10 +315,7 @@ export function AnchoredHover({
       ref={triggerRef}
       className={className}
       tabIndex={captureClick ? 0 : undefined}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => {
-        if (!pinned) setHovered(false);
-      }}
+      {...hover}
       onFocus={() => setHovered(true)}
       onBlur={(event) => {
         const next = event.relatedTarget;

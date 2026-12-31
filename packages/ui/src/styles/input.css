@@ -213,16 +213,26 @@ html.dark {
     color: var(--color-foreground);
     background: var(--color-bg-end);
     background-attachment: fixed;
-    min-height: 100vh;
+    min-height: 100dvh;
     -webkit-font-smoothing: antialiased;
   }
 
   #root {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
     position: relative;
     z-index: 1;
-    min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
+  }
+
+  body.modal-open {
+    overflow: hidden;
+  }
+
+  html:has(body.modal-open[data-scrollbar]) {
+    scrollbar-gutter: stable;
   }
 
   .skip-link {
@@ -300,7 +310,8 @@ html.dark {
     font-size: 0.875rem;
     font-weight: 500;
     line-height: 1.25;
-    white-space: nowrap;
+    max-width: min(32rem, 90vw);
+    overflow-wrap: anywhere;
     color: var(--color-foreground);
     background: var(--color-surface-modal);
     border: var(--border-ui) solid var(--color-glass-border);
@@ -317,6 +328,7 @@ html.dark {
   }
 
   .toast-dismiss {
+    flex-shrink: 0;
     appearance: none;
     margin: 0;
     padding: 0;
@@ -744,6 +756,15 @@ html.dark {
     outline: none;
   }
 
+  :is(label[for].block, .form-group > label[for], label.form-group > span:first-child):has(
+    + input:not([type='checkbox'], [type='radio']),
+    + textarea,
+    + select,
+    + div > button[aria-haspopup='listbox']
+  ) {
+    padding-inline-start: calc(var(--radius-ui) / 3);
+  }
+
   .form-input:focus {
     border-color: var(--color-accent);
     box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 25%, transparent);
@@ -796,6 +817,12 @@ html.dark {
       font-size: 16px;
     }
 
+    .btn:not(.btn-sm) {
+      min-height: 44px;
+      min-width: 44px;
+    }
+
+    .toast-dismiss,
     .icon-toggle-btn {
       width: 44px;
       height: 44px;
@@ -827,6 +854,14 @@ html.dark {
     font-family: inherit;
   }
 
+  :is(
+    .tabs > .tab,
+    .user-menu .user-menu-item,
+    .select-dropdown-menu--floating .select-dropdown-item
+  ) {
+    border-radius: max(4px, calc(var(--radius-ui) - var(--pad-menu-panel) - var(--border-ui)));
+  }
+
   .tab:hover {
     color: var(--color-foreground);
     background: var(--color-glass-hover);
@@ -838,6 +873,8 @@ html.dark {
   }
 
   .modal-overlay {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
     position: fixed;
     inset: 0;
     background: oklch(8% 0.01 260 / 0.62);
@@ -1065,6 +1102,10 @@ html.dark {
   .select-dropdown-trigger--open {
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
+  }
+
+  :is(.select-dropdown-scroll, .user-menu, .search-results .custom-scroll, [role='listbox']) {
+    overscroll-behavior: contain;
   }
 
   .select-dropdown-scroll {
@@ -1390,5 +1431,24 @@ html:not(.dark) .invert-on-light {
   padding: 0;
   .select-dropdown-item {
     @apply text-sm;
+  }
+}
+
+@layer base {
+  :is(table, input[type='number'], [role='meter'], [role='progressbar']) {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
   }
 }

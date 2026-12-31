@@ -79,7 +79,7 @@ export function ArchonShardSlots({
       <h3 className="text-muted mb-2 text-right text-xs font-semibold tracking-wider uppercase">
         {t('builder.archonShards')}
       </h3>
-      <div className="flex items-start justify-end gap-0.5">
+      <div data-hover-group className="flex items-start justify-end gap-0.5">
         {Array.from({ length: 5 }, (_, i) => {
           const slot = slots[i] || { tauforged: false };
           const info = getShardInfo(slot);
@@ -149,7 +149,7 @@ export function ArchonShardSlots({
                       e.stopPropagation();
                       onRemove(i);
                     }}
-                    className="border-muted/30 text-muted/30 hover:border-danger/50 hover:text-danger absolute -right-1 -bottom-1 flex h-3.25 w-3.25 items-center justify-center rounded-full border text-[7px] transition-colors"
+                    className="border-muted/30 text-muted/30 hover:border-danger/50 hover:text-danger shard-remove absolute -right-1 -bottom-1 flex h-3.25 w-3.25 items-center justify-center rounded-full border text-[7px] transition-colors"
                     title={t('common.remove')}
                   >
                     <MaterialSymbol name="close" style={{ fontSize: 10 }} />

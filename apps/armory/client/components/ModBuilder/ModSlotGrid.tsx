@@ -1,3 +1,4 @@
+import { useHoverDelay } from '@dark-avian-labs/ui';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -80,6 +81,7 @@ function computeStripFade(rotateX: number, rotateY: number): number {
 }
 
 function applyCardTiltFromMouse(target: HTMLElement, event: React.MouseEvent<HTMLElement>): void {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const rect = target.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) return;
   const px = (event.clientX - rect.left) / rect.width;
@@ -221,7 +223,7 @@ export function ModSlotGrid({
       umbraSetEquippedCount,
     });
   return (
-    <div className="glass-panel relative z-10 overflow-visible p-3">
+    <div data-hover-group className="glass-panel relative z-10 overflow-visible p-3">
       <div
         onDragLeave={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onDragTarget();
@@ -521,6 +523,8 @@ function SlotCell({
 }: SlotCellProps) {
   const width = Math.round(DEFAULT_LAYOUT.cardWidth * scale);
   const [isDragging, setIsDragging] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const hover = useHoverDelay(setPreview, formaMode || !slot.mod);
   const [isDragOver, setIsDragOver] = useState(false);
   const slotRef = useRef<HTMLDivElement>(null);
 
@@ -586,6 +590,8 @@ function SlotCell({
   return (
     <div
       ref={slotRef}
+      {...hover}
+      data-preview={preview}
       data-slot={slot.index}
       role={readOnly ? undefined : 'button'}
       aria-pressed={readOnly ? undefined : active}

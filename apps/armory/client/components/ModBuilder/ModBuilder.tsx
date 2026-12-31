@@ -1,5 +1,5 @@
 import { Show, SignInButton } from '@clerk/react';
-import { MaterialSymbol, Modal } from '@dark-avian-labs/ui';
+import { MaterialSymbol, Modal, Toast } from '@dark-avian-labs/ui';
 import { useAuth } from '@dark-avian-labs/ui';
 import { apiFetch } from '@dark-avian-labs/ui';
 import {
@@ -117,14 +117,11 @@ import { useAddToCompare } from './hooks/useAddToCompare';
 import { useDocumentPictureInPicture } from './hooks/useDocumentPictureInPicture';
 import { useModBuilderState } from './hooks/useModBuilderState';
 import { IncarnonUpgradePanel } from './IncarnonUpgradePanel';
-import { ModBuilderToasts } from './ModBuilderToasts';
 import { ModSlotGrid } from './ModSlotGrid';
 import { StatsPanel } from './StatsPanel';
 import { ValenceBonusPanel, DEFAULT_VALENCE_BONUS } from './ValenceBonusPanel';
 
 const FILTER_PANEL_IDLE_TIMEOUT_MS = 2000;
-const TOAST_DURATION_SUCCESS_MS = 2500;
-const TOAST_DURATION_ERROR_MS = 4000;
 
 const FilterPanelLazy = lazy(() =>
   import('./FilterPanel').then((m) => ({ default: m.FilterPanel })),
@@ -442,7 +439,19 @@ export function ModBuilder() {
 
   const isDirty = dirtyBaseline !== null && livePersistFingerprintRef.current !== dirtyBaseline;
 
-  const { addToCompare, compareToast, compareCount, compareFull } = useAddToCompare({
+  const [toast, setToast] = useState<{
+    tone: 'success' | 'error' | 'warning' | 'info';
+    message: string;
+    id: number;
+  } | null>(null);
+  const showToast = useCallback(
+    (tone: 'success' | 'error' | 'warning' | 'info', message: string) => {
+      setToast((previous) => ({ tone, message, id: (previous?.id ?? 0) + 1 }));
+    },
+    [],
+  );
+  const warn = useCallback((message: string) => showToast('warning', message), [showToast]);
+  const { addToCompare, compareCount, compareFull } = useAddToCompare({
     selectedEquipment:
       selectedEquipment && equipmentType !== 'warframe' ? (selectedEquipment as Weapon) : null,
     equipmentType,
@@ -454,7 +463,7 @@ export function ModBuilder() {
     incarnonData,
     incarnonSelections,
   });
-  const { openPip: openBuildPip, pipToastMessage } = useDocumentPictureInPicture(buildName);
+  const { openPip: openBuildPip } = useDocumentPictureInPicture(buildName, warn);
 
   const resolveSpecialItem = useCallback(
     async (targetUniqueName: string): Promise<Equipment | null> => {
@@ -1183,7 +1192,7 @@ export function ModBuilder() {
       if (!target || target.type !== 'general') return;
       const existing = slots.find((s) => s.mod && isRivenMod(s.mod));
       if (existing && existing.index !== slotIndex) {
-        setRivenToastMessage(t('builder.oneRiven'));
+        warn(t('builder.oneRiven'));
         return;
       }
       setDraftRivenSlot(existing ? null : slotIndex);
@@ -1191,7 +1200,7 @@ export function ModBuilder() {
       setEditingRivenSlot(slotIndex);
       setSearchResetKey((k) => k + 1);
     },
-    [slots, placementOptions, readOnly, t],
+    [slots, placementOptions, readOnly, t, warn],
   );
 
   const pickMod = useCallback(
@@ -1476,14 +1485,6 @@ export function ModBuilder() {
     [editingRivenSlot, draftRivenArt, draftRivenSlot],
   );
 
-  const [rivenToastMessage, setRivenToastMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!rivenToastMessage) return undefined;
-    const timer = window.setTimeout(() => setRivenToastMessage(null), 2500);
-    return () => window.clearTimeout(timer);
-  }, [rivenToastMessage]);
-
   const handleRivenClose = useCallback(() => {
     setEditingRivenSlot(null);
     setDraftRivenSlot(null);
@@ -1493,24 +1494,6 @@ export function ModBuilder() {
   const [showShareModal, setShowShareModal] = useState(false);
   const [saveModalName, setSaveModalName] = useState('');
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [saveToast, setSaveToast] = useState<{ tone: 'success' | 'error'; message: string } | null>(
-    null,
-  );
-  const saveToastTimerRef = useRef<number | null>(null);
-  const showSaveToast = useCallback((tone: 'success' | 'error', message: string): void => {
-    if (saveToastTimerRef.current !== null) {
-      window.clearTimeout(saveToastTimerRef.current);
-    }
-    setSaveToast({ tone, message });
-    saveToastTimerRef.current = window.setTimeout(
-      () => {
-        saveToastTimerRef.current = null;
-        setSaveToast(null);
-      },
-      tone === 'success' ? TOAST_DURATION_SUCCESS_MS : TOAST_DURATION_ERROR_MS,
-    );
-  }, []);
-
   const draftWasDirtyRef = useRef(false);
 
   useEffect(() => {
@@ -1541,7 +1524,7 @@ export function ModBuilder() {
     setOrokinReactor(draft.orokinReactor);
     setValenceBonus(draft.valenceBonus);
     if (draft.currentBuildId) setCurrentBuildId(draft.currentBuildId);
-    showSaveToast('success', t('builder.draftRestored'));
+    showToast('success', t('builder.draftRestored'));
   }, [
     buildId,
     compactOverview,
@@ -1562,7 +1545,7 @@ export function ModBuilder() {
     setShardSlots,
     setSlots,
     setValenceBonus,
-    showSaveToast,
+    showToast,
     t,
   ]);
 
@@ -1618,14 +1601,6 @@ export function ModBuilder() {
     shardSlots,
     slots,
   ]);
-  useEffect(() => {
-    return () => {
-      if (saveToastTimerRef.current !== null) {
-        window.clearTimeout(saveToastTimerRef.current);
-      }
-    };
-  }, []);
-
   const openSaveModal = (mode: NonNullable<typeof saveMode>) => {
     if (!selectedEquipment || (mode !== 'save' && !currentBuildId)) return;
     setSaveMode(mode);
@@ -1645,7 +1620,7 @@ export function ModBuilder() {
     }
     const message = nextFavorited ? t('favorites.addFailed') : t('favorites.removeFailed');
     console.error(message);
-    showSaveToast('error', message);
+    showToast('error', message);
   };
 
   const readOnlyActionButtonClass =
@@ -1673,7 +1648,7 @@ export function ModBuilder() {
             allowNavigationBypassRef.current = false;
           }
         });
-        showSaveToast('success', 'Build saved successfully');
+        showToast('success', 'Build saved successfully');
         return;
       }
 
@@ -1756,15 +1731,15 @@ export function ModBuilder() {
             allowNavigationBypassRef.current = false;
           }
         });
-        showSaveToast('success', 'Saved as a new build');
+        showToast('success', 'Saved as a new build');
         return;
       }
 
-      showSaveToast('success', 'Build saved successfully');
+      showToast('success', 'Build saved successfully');
     } catch (error) {
       const message = error instanceof Error ? error.message : t('builder.saveFailed');
       setSaveError(message);
-      showSaveToast('error', message);
+      showToast('error', message);
     }
   };
 
@@ -2041,8 +2016,8 @@ export function ModBuilder() {
                       onClick={() => {
                         const url = `${window.location.origin}${buildReadOnlyPath(currentBuildId)}&token=${encodeURIComponent(buildShareToken)}`;
                         navigator.clipboard.writeText(url).then(
-                          () => showSaveToast('success', 'Share link copied'),
-                          () => showSaveToast('error', 'Could not copy the share link'),
+                          () => showToast('success', 'Share link copied'),
+                          () => showToast('error', 'Could not copy the share link'),
                         );
                       }}
                       title={t('share.copyLink')}
@@ -2135,7 +2110,10 @@ export function ModBuilder() {
                   {equipmentType !== 'warframe' && (
                     <button
                       className="btn btn-secondary text-sm"
-                      onClick={addToCompare}
+                      onClick={() => {
+                        if (!addToCompare()) return;
+                        showToast('info', t('compare.added') + ' (' + (compareCount + 1) + '/3)');
+                      }}
                       disabled={compareFull}
                       title={compareFull ? t('compare.max') : t('compare.addCurrent')}
                     >
@@ -2532,13 +2510,14 @@ export function ModBuilder() {
         </Suspense>
       ) : null}
 
-      <ModBuilderToasts
-        saveToast={saveToast}
-        compareToast={compareToast}
-        compareCount={compareCount}
-        rivenToastMessage={rivenToastMessage}
-        pipToastMessage={pipToastMessage}
-      />
+      {toast && (
+        <Toast
+          key={toast.id}
+          tone={toast.tone}
+          message={toast.message}
+          onDismiss={() => setToast(null)}
+        />
+      )}
       {editingRivenSlot !== null && rivenWeaponType ? (
         <Suspense fallback={<LazySuspenseFallback />}>
           <RivenBuilder

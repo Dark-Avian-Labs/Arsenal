@@ -179,7 +179,7 @@ html:not(.dark) .archon-shard-filled-bg--tau {
   z-index: 1;
 }
 
-.mod-slot-card:hover {
+:is([data-preview='true'], [data-slot]:focus-visible) > .mod-slot-card {
   z-index: 80;
 }
 
@@ -211,7 +211,7 @@ html:not(.dark) .archon-shard-filled-bg--tau {
     opacity 0s 0.3s;
 }
 
-.mod-slot-card:hover .mod-slot-expanded {
+:is([data-preview='true'], [data-slot]:focus-visible) > .mod-slot-card .mod-slot-expanded {
   opacity: 1;
   transform: translate(-50%, -50%) scaleY(1) rotateX(var(--tilt-rotate-x))
     rotateY(var(--tilt-rotate-y));
@@ -518,17 +518,6 @@ html:not(.dark) .mod-card-foil {
   mix-blend-mode: screen;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
 img:not([hidden]) + .asset-fallback {
   display: none;
 }
@@ -806,7 +795,7 @@ html.ui-acrylic .armory-editor :is(.glass-shell, .glass-panel) {
 }
 .explore-switch > * {
   padding: 8px 12px;
-  border-radius: var(--radius-ui);
+  border-radius: calc(var(--radius-ui-lg) - 5px);
   color: var(--color-muted);
 }
 .explore-switch > :hover {
@@ -868,4 +857,34 @@ html.ui-acrylic .armory-editor :is(.glass-shell, .glass-panel) {
 }
 .explore-kit:has(.explore-link:hover) {
   border-color: var(--color-accent);
+}
+
+.editor-stats,
+.mod-controls {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (pointer: coarse) {
+  .library-row > button,
+  .mod-controls button,
+  .mod-steps button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  div:has(> .arcane-rank) {
+    height: auto !important;
+  }
+  .arcane-rank {
+    min-height: 44px;
+  }
+  .arcane-rank button,
+  .shard-remove {
+    position: static;
+    width: 44px;
+    height: 44px;
+    font-size: 15px;
+  }
+  .shard-remove {
+    margin-top: 4px;
+  }
 }

@@ -1130,7 +1130,7 @@ html .gear-hover-card.glass-surface {
   color: var(--color-muted);
   padding: 9px 16px;
   font-size: 14px;
-  border-radius: var(--radius-ui);
+  border-radius: calc(var(--radius-ui-lg) - 5px);
 }
 .outfitter-switch button:hover,
 .outfitter-actions .header-link:hover {
@@ -1292,6 +1292,7 @@ html .gear-hover-card.glass-surface {
   max-height: 92dvh;
   overflow: auto;
   border-radius: var(--radius-ui-lg) var(--radius-ui-lg) 0 0;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   padding-bottom: env(safe-area-inset-bottom);
 }
 .inventory-filters .filter-label {
@@ -1618,7 +1619,7 @@ html .gear-hover-card.glass-surface {
   position: sticky;
   bottom: 0;
   background: var(--color-surface-400);
-  padding: 12px 0;
+  padding: 12px 0 max(12px, env(safe-area-inset-bottom));
   margin-bottom: -12px;
   z-index: 2;
 }
@@ -1891,5 +1892,23 @@ html .gear-hover-card.glass-surface {
   .opt-table .btn {
     font-size: 12px;
     padding-inline: 3px;
+  }
+}
+
+.inventory-side,
+.opt-board {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (pointer: coarse) {
+  /* Give the lock its own row so it cannot intercept a tap on the gear preview. */
+  .opt-piece:has(button) {
+    height: 96px;
+  }
+  .opt-piece button {
+    right: 2px;
+    bottom: 0;
+    width: 44px;
+    height: 44px;
   }
 }

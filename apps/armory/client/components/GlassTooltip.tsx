@@ -1,3 +1,4 @@
+import { useHoverDelay } from '@dark-avian-labs/ui';
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -27,6 +28,7 @@ export function GlassTooltip({ children, content, width = 'w-56', disabled }: Gl
   const tooltipRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<TooltipPos | null>(null);
   const [hovered, setHovered] = useState(false);
+  const hover = useHoverDelay(setHovered, disabled);
 
   const updatePosition = useCallback(() => {
     const trigger = triggerRef.current;
@@ -73,8 +75,9 @@ export function GlassTooltip({ children, content, width = 'w-56', disabled }: Gl
   return (
     <div
       ref={triggerRef}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      {...hover}
+      onFocus={() => setHovered(true)}
+      onBlur={() => setHovered(false)}
     >
       {children}
       {hovered &&

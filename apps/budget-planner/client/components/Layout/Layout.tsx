@@ -27,7 +27,7 @@ export function Layout() {
   const clerkEnabled = Boolean(CLERK_PUBLISHABLE_KEY);
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex flex-1 flex-col">
       <a href="#main-content" className="skip-link">
         {t('app.skipToContent')}
       </a>

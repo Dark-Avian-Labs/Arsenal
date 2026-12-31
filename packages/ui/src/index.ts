@@ -90,3 +90,5 @@ export {
   type ThemeMode,
   type UiStyle,
 } from './theme/ThemeContext';
+
+export { useHoverDelay } from './components/useHoverDelay';

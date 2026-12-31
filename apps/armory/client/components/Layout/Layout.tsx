@@ -86,7 +86,7 @@ export function Layout() {
 
   if (compactModBuilderUi) {
     return (
-      <div className="flex min-h-screen flex-col bg-[var(--color-bg-end)]">
+      <div className="flex flex-1 flex-col bg-[var(--color-bg-end)]">
         <a href="#main-content" className="skip-link">
           {t('layout.skipToContent')}
         </a>
@@ -123,7 +123,7 @@ export function Layout() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex flex-1 flex-col">
       <a href="#main-content" className="skip-link">
         {t('layout.skipToContent')}
       </a>

@@ -7,10 +7,6 @@
 @source '../../index.html';
 
 @layer components {
-  body.modal-open {
-    overflow: hidden;
-  }
-
   .modal.glass-modal-surface {
     overflow: visible;
   }
@@ -615,9 +611,11 @@
 }
 .budget-editor header,
 .budget-editor footer {
-  padding: 1.25rem 1.5rem;
+  padding: 1.25rem max(1.5rem, env(safe-area-inset-right)) 1.25rem
+    max(1.5rem, env(safe-area-inset-left));
 }
 .budget-editor header {
+  padding-top: max(1.25rem, env(safe-area-inset-top));
   border-bottom: 1px solid var(--color-glass-border);
 }
 .budget-editor footer {
@@ -627,7 +625,9 @@
   flex: 1;
   overflow: auto;
   scrollbar-gutter: stable;
-  padding: 1.5rem;
+  padding: 1.5rem max(1.5rem, env(safe-area-inset-right)) 1.5rem
+    max(1.5rem, env(safe-area-inset-left));
+  overscroll-behavior: contain;
   gap: 1.35rem;
 }
 .budget-fields > * {
@@ -679,7 +679,13 @@
   .budget-editor header,
   .budget-editor footer,
   .budget-fields {
-    padding: 1rem;
+    padding: 1rem max(1rem, env(safe-area-inset-right)) 1rem max(1rem, env(safe-area-inset-left));
+  }
+  .budget-editor header {
+    padding-top: max(1rem, env(safe-area-inset-top));
+  }
+  .budget-editor footer {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
   }
   .modal.budget-editor {
     border-radius: 0;
@@ -698,4 +704,8 @@
 }
 .budget-chart button {
   min-width: 5.25rem;
+}
+
+#main-content {
+  font-variant-numeric: tabular-nums;
 }

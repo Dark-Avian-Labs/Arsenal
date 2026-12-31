@@ -60,7 +60,7 @@ export function ArcaneSlots({
       <h3 className="text-muted mb-2 text-xs font-semibold tracking-wider uppercase">
         {t('builder.arcanes')}
       </h3>
-      <div className="flex gap-0">
+      <div className="flex flex-wrap gap-0">
         {Array.from({ length: slotCount }, (_, i) => {
           const slot = slots[i] || { rank: 0 };
           const arcane = slot.arcane;
@@ -187,7 +187,7 @@ function ArcaneSlotCell({
             </div>
             {!readOnly && maxRank > 0 && (
               <div
-                className="relative flex items-center justify-center gap-1"
+                className="arcane-rank relative flex items-center justify-center gap-1"
                 style={{ height: RANK_ROW_H }}
                 onClick={(e) => e.stopPropagation()}
               >

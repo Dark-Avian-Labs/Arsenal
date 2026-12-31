@@ -24,7 +24,7 @@ export function CompareBar() {
 
   return (
     <>
-      <div className="border-glass-border bg-surface/95 animate-slide-up fixed inset-x-0 bottom-0 z-[200] border-t backdrop-blur-md">
+      <div className="border-glass-border bg-surface/95 animate-slide-up fixed inset-x-0 bottom-0 z-[200] border-t pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] backdrop-blur-md">
         <div className="mx-auto flex max-w-[2000px] items-center gap-4 px-6 py-3">
           <span className="text-muted shrink-0 text-xs font-semibold tracking-wider uppercase">
             {t('compare.title')}

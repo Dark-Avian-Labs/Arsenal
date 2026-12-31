@@ -79,7 +79,7 @@ export function Layout() {
   }, [location.pathname]);
 
   return (
-    <div className="flex h-dvh max-h-dvh flex-col overflow-hidden">
+    <div className="flex h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col overflow-hidden">
       <a href="#main-content" className="skip-link">
         {t('layout.skipToContent')}
       </a>

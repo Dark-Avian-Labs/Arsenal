@@ -1,4 +1,4 @@
-import { MaterialSymbol, useLocale } from '@dark-avian-labs/ui';
+import { MaterialSymbol, useLocale, useHoverDelay } from '@dark-avian-labs/ui';
 import {
   memo,
   useState,
@@ -464,7 +464,11 @@ export function FilterPanel({
             {allMods.length === 0 ? t('builder.noModsYet') : t('builder.noModsMatch')}
           </p>
         )}
-        <div className="grid" style={{ gridTemplateColumns: `repeat(${columns},minmax(0,1fr))` }}>
+        <div
+          data-hover-group
+          className="grid"
+          style={{ gridTemplateColumns: `repeat(${columns},minmax(0,1fr))` }}
+        >
           {cardScale > 0 && !loading && (displayMods.length > 0 || !!rivenWeaponType) && (
             <>
               {!search && (
@@ -588,22 +592,21 @@ const ModPickerCard = memo(function ModPickerCard({
   umbraSetEquippedCount: number;
   onPick: (mod: Mod, locked: boolean) => void;
 }) {
+  const [focused, setFocused] = useState(false);
+  const hover = useHoverDelay((open) => onPreview(open ? mod : null), locked);
   return (
     <div
       role="button"
       tabIndex={locked ? -1 : 0}
       aria-label={mod.name}
       aria-disabled={locked}
-      onPointerEnter={(e) => {
-        if (!locked && e.pointerType === 'mouse') onPreview(mod);
-      }}
-      onPointerLeave={(e) => {
-        if (e.pointerType === 'mouse') onPreview(null);
-      }}
-      onFocus={() => {
+      {...hover}
+      onFocus={(event) => {
+        setFocused(event.currentTarget.matches(':focus-visible'));
         if (!locked) onPreview(mod);
       }}
       onBlur={(e) => {
+        setFocused(false);
         if (!(e.relatedTarget instanceof Element && e.relatedTarget.closest('.mod-preview')))
           onPreview(null);
       }}
@@ -637,6 +640,7 @@ const ModPickerCard = memo(function ModPickerCard({
           lockedOut={locked}
           scale={scale}
           umbraSetEquippedCount={umbraSetEquippedCount}
+          focused={focused}
           collapsed={!expanded}
         />
       </div>

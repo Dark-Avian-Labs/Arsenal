@@ -511,3 +511,8 @@
   background: var(--color-accent-weak);
   color: var(--color-accent);
 }
+
+.metric-chart,
+.metric-strip {
+  font-variant-numeric: tabular-nums;
+}
