@@ -797,7 +797,9 @@ html.ui-acrylic .armory-editor :is(.glass-shell, .glass-panel) {
   align-items: center;
   gap: 4px;
   padding: 4px;
-  background: var(--color-surface-400);
+  background: var(--toolbar-bg, var(--color-surface-400));
+  -webkit-backdrop-filter: var(--acrylic-backdrop, none);
+  backdrop-filter: var(--acrylic-backdrop, none);
   border: 1px solid var(--color-glass-border);
   border-radius: var(--radius-ui-lg);
   font-size: 14px;
