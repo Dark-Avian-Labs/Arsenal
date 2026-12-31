@@ -1,4 +1,4 @@
-import { MaterialSymbol, useLocale, useHoverDelay } from '@dark-avian-labs/ui';
+import { MaterialSymbol, useHoverDelay } from '@dark-avian-labs/ui';
 import {
   memo,
   useState,
@@ -14,7 +14,6 @@ import { useTranslation } from 'react-i18next';
 import { useModCatalog } from '../../hooks/useModCatalog';
 import type { Mod, ModRarity, EquipmentType } from '../../types/warframe';
 import { getModTypesForEquipment, NO_MOD_TYPES_FOR_EQUIPMENT } from '../../utils/equipmentModTypes';
-import { localizedName } from '../../utils/localizedText';
 import { filterCompatibleMods, isModLockedOut, isPostureMod } from '../../utils/modFiltering';
 import { isWeaponExilusMod } from '../../utils/modMetadata';
 import { createRivenPlaceholderMod, getRivenWeaponType } from '../../utils/riven';
@@ -34,7 +33,7 @@ interface FilterPanelProps {
     image_path?: string;
   };
   equippedMods: Mod[];
-  preview: Mod | null;
+  onDismiss: () => void;
   replacing?: Mod;
   onPreview: (mod: Mod | null) => void;
   onModSelect: (mod: Mod) => void;
@@ -156,7 +155,7 @@ export function FilterPanel({
   equipmentType,
   equipment,
   equippedMods,
-  preview,
+  onDismiss,
   replacing,
   onPreview,
   onModSelect,
@@ -166,9 +165,7 @@ export function FilterPanel({
   searchResetKey = 0,
 }: FilterPanelProps) {
   const { t } = useTranslation();
-  const locale = useLocale();
   const dragging = useRef(false);
-  const [touch, setTouch] = useState(false);
   const previewMod = useCallback(
     (mod: Mod | null) => {
       if (!dragging.current) onPreview(mod);
@@ -384,6 +381,14 @@ export function FilterPanel({
             {t('builder.expand')}
           </button>
         </div>
+        <button
+          type="button"
+          className="picker-dismiss hidden size-10 shrink-0"
+          aria-label={t('common.cancel')}
+          onClick={onDismiss}
+        >
+          <MaterialSymbol name="close" />
+        </button>
       </div>
 
       <div className="relative mb-3">
@@ -455,7 +460,6 @@ export function FilterPanel({
           dragging.current = false;
           onPreview(null);
         }}
-        onPointerDownCapture={(e) => setTouch(e.pointerType === 'touch')}
         className="custom-scroll max-h-[max(260px,calc(100dvh-420px))] overflow-y-auto"
       >
         {loading && <p className="text-muted text-sm">{t('builder.loadingMods')}</p>}
@@ -556,21 +560,6 @@ export function FilterPanel({
           )}
         </div>
       </div>
-      {touch && preview && (
-        <div className="mod-preview flex items-center gap-2 pt-2 text-xs">
-          <span className="min-w-0 flex-1 truncate">{localizedName(preview, locale)}</span>
-          <button type="button" className="btn btn-secondary" onClick={() => onPreview(null)}>
-            {t('common.cancel')}
-          </button>
-          <button
-            type="button"
-            className="btn btn-accent"
-            onClick={() => handleModPick(preview, false)}
-          >
-            {t('builder.equip')}
-          </button>
-        </div>
-      )}
     </div>
   );
 }
@@ -605,10 +594,9 @@ const ModPickerCard = memo(function ModPickerCard({
         setFocused(event.currentTarget.matches(':focus-visible'));
         if (!locked) onPreview(mod);
       }}
-      onBlur={(e) => {
+      onBlur={() => {
         setFocused(false);
-        if (!(e.relatedTarget instanceof Element && e.relatedTarget.closest('.mod-preview')))
-          onPreview(null);
+        onPreview(null);
       }}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
@@ -616,14 +604,7 @@ const ModPickerCard = memo(function ModPickerCard({
           onPick(mod, locked);
         }
       }}
-      onClick={(event) => {
-        if (locked) return;
-        if ((event.nativeEvent as PointerEvent).pointerType === 'touch') {
-          onPreview(mod);
-          return;
-        }
-        onPick(mod, locked);
-      }}
+      onClick={() => onPick(mod, locked)}
       className={`${locked ? 'cursor-not-allowed' : 'cursor-pointer'}`}
       style={{
         contentVisibility: 'auto',

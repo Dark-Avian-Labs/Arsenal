@@ -1806,6 +1806,13 @@ html .gear-hover-card.glass-surface {
     width: 48px;
     font-size: 11px;
   }
+  /* Keep the stat baseline fixed as comparison deltas appear and disappear. */
+  .opt-table td > strong:only-child::after {
+    content: '';
+    display: block;
+    height: 1lh;
+    font-size: 12px;
+  }
   .opt-table small {
     display: block;
     margin-left: 0;

@@ -273,6 +273,9 @@
         font-size: 12px;
         overflow-wrap: anywhere;
       }
+      :is(td, th):first-child {
+        padding-inline-start: 10px;
+      }
       .status-btn {
         min-width: 0;
         width: 100%;
@@ -323,6 +326,59 @@
     }
   }
   @media (max-width: 740px) {
+    .dal-app-nav {
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding: 4px 10px;
+    }
+    .dal-app-nav > strong,
+    .game-switch > span {
+      display: none;
+    }
+    .dal-app-nav > div {
+      grid-column: 2;
+    }
+    .dal-app-nav nav {
+      grid-area: 1 / 1;
+      justify-content: start;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+    }
+    .dal-app-nav nav a {
+      min-width: 44px;
+      min-height: 44px;
+      font-size: 0;
+      gap: 0;
+    }
+    .dal-app-nav nav .material-symbol {
+      font-size: 22px;
+    }
+    .arsenal-masthead:has(.game-switch) {
+      padding-inline: 12px;
+      padding-block: 4px;
+      min-height: 0;
+    }
+    .arsenal-tools:has(.game-switch) {
+      min-height: 40px;
+      gap: 4px;
+    }
+    .dal-app-nav:not(:focus-within):has(~ .collection-fill tbody[data-browsing]),
+    .app-subheader:has(~ .collection-fill tbody[data-browsing]) .collection-progress {
+      display: none;
+    }
+    .game-trigger {
+      font-size: 21px;
+    }
+    .app-subheader .tab {
+      padding-block: 9px;
+    }
+    .collection-progress,
+    .collection-tools {
+      margin-top: 5px;
+      gap: 4px;
+    }
+    .collection-tools .search-box {
+      font-size: 16px;
+    }
     .collection-fill .table-container :is(.wor-table, .epic7-table) {
       min-width: 0;
       thead {
@@ -336,7 +392,7 @@
         grid-template-columns: auto auto 1fr auto auto;
         gap: 4px;
         height: auto;
-        padding: 8px;
+        padding: 8px 10px;
       }
       tbody td {
         padding: 0;
@@ -374,7 +430,6 @@
     }
   }
   @media (max-width: 520px) {
-    .collection-tools .search-wrapper,
     .stats-bar-stats,
     .completion-filter {
       flex-basis: 100%;

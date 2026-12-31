@@ -1133,6 +1133,16 @@ export function ModBuilder() {
     () => ({ requiredExaltedStanceName: selectedRequiredExaltedStanceName }),
     [selectedRequiredExaltedStanceName],
   );
+  const editor = useRef<HTMLDivElement>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const positionPicker = useCallback((open: boolean) => {
+    if (!window.matchMedia('(max-width: 760px)').matches) return;
+    setPickerOpen(open);
+    // Focus and scroll anchoring follow the picker when it moves between grid rows.
+    requestAnimationFrame(() => editor.current?.scrollIntoView({ block: 'start' }));
+  }, []);
+  const picking =
+    pickerOpen && activeSlotIndex !== undefined && !formaMode && rightPanelMode === 'mods';
   const [hoverMod, setHoverMod] = useState<Mod | null>(null);
   const [dragTarget, setDragTarget] = useState<number>();
   const [hoverRank, setHoverRank] = useState<number | null>(null);
@@ -1206,9 +1216,11 @@ export function ModBuilder() {
   const pickMod = useCallback(
     (mod: Mod) => {
       const index = targetIndex(mod);
-      if (index !== undefined) handleModDrop(index, mod);
+      if (index === undefined) return;
+      handleModDrop(index, mod);
+      positionPicker(false);
     },
-    [targetIndex, handleModDrop],
+    [targetIndex, handleModDrop, positionPicker],
   );
 
   const handleSetRankChange = useCallback(
@@ -1977,7 +1989,7 @@ export function ModBuilder() {
           </div>
         </header>
       )}
-      <div className={readOnly ? 'armory-view' : 'armory-editor'}>
+      <div ref={editor} className={readOnly ? 'armory-view' : 'armory-editor'}>
         <div className="editor-stats min-w-0 space-y-3">
           {selectedEquipment && (
             <StatsPanel
@@ -2097,7 +2109,7 @@ export function ModBuilder() {
         >
           {!readOnly && (
             <div className="glass-shell shrink-0 p-4 sm:p-5">
-              <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="build-title-row flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
                     <span className="display-title text-foreground text-[2rem]">{buildName}</span>
@@ -2183,12 +2195,16 @@ export function ModBuilder() {
                   activeSlotIndex={readOnly ? undefined : activeSlotIndex}
                   onSlotClick={(slotIndex, slotType) => {
                     if (readOnly) return;
-                    if (activeSlotIndex === slotIndex) {
+                    if (
+                      activeSlotIndex === slotIndex &&
+                      (picking || !window.matchMedia('(max-width: 760px)').matches)
+                    ) {
                       setActiveSlotType(undefined);
                       setActiveSlotIndex(undefined);
                     } else {
                       setActiveSlotType(slotType);
                       setActiveSlotIndex(slotIndex);
+                      positionPicker(true);
                     }
                     setRightPanelMode('mods');
                     setActiveAbilityIndex(null);
@@ -2295,7 +2311,7 @@ export function ModBuilder() {
         </div>
 
         {!readOnly ? (
-          <div className="editor-picker min-w-0 flex-1">
+          <div className={`editor-picker min-w-0 flex-1 ${picking ? 'is-picking' : ''}`}>
             <div className="glass-shell p-4 sm:p-5">
               <div>
                 <div className={rightPanelMode !== 'mods' ? 'hidden' : ''}>
@@ -2315,7 +2331,11 @@ export function ModBuilder() {
                         }}
                         onModSelect={pickMod}
                         onPreview={setHoverMod}
-                        preview={previewing ? hoverMod : null}
+                        onDismiss={() => {
+                          setActiveSlotIndex(undefined);
+                          setActiveSlotType(undefined);
+                          positionPicker(false);
+                        }}
                         replacing={hydratedSlots.find((s) => s.index === activeSlotIndex)?.mod}
                       />
                     </Suspense>

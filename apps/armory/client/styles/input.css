@@ -668,11 +668,69 @@ html.ui-acrylic .armory-editor :is(.glass-shell, .glass-panel) {
   .editor-picker {
     order: 1;
   }
-  .mod-preview {
-    order: -1;
-    margin: 0 0 12px;
-    padding: 0;
-    border: 0;
+  .arsenal-tools:has(#armory-create) > div:last-child {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .arsenal-tools :is(.header-link, [popovertarget='armory-create']) {
+    height: auto;
+    min-height: 52px;
+    flex-direction: column;
+    padding: 5px 1px;
+    justify-content: center;
+    gap: 3px;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+  [popovertarget='armory-create'] .material-symbol {
+    font-size: 20px;
+  }
+  [popovertarget='armory-create'] .material-symbol:last-child {
+    display: none;
+  }
+  .armory-editor {
+    position: relative;
+    scroll-margin-top: env(safe-area-inset-top);
+    overflow-anchor: none;
+  }
+  .editor-build .build-title-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .editor-picker.is-picking {
+    /* The first two grid rows are the build title and the mod board, including rank controls. */
+    position: absolute;
+    grid-row-start: 3;
+    inset: 0 0 auto;
+    z-index: 20;
+    background: var(--color-surface-400);
+    border-radius: 0 0 var(--radius-ui-lg) var(--radius-ui-lg);
+    box-shadow: 0 12px 24px rgb(0 0 0 / 0.25);
+  }
+  .is-picking .mod-builder-side-panel > .custom-scroll {
+    max-height: max(180px, calc(100dvh - 490px - env(safe-area-inset-bottom)));
+    overscroll-behavior: contain;
+  }
+  .is-picking .picker-dismiss {
+    display: grid;
+    place-items: center;
+  }
+  .is-picking .mod-builder-side-panel > :first-child {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .is-picking .mod-builder-side-panel > :first-child > div {
+    min-width: 0;
+    gap: 4px;
+  }
+  .is-picking .mod-builder-side-panel > :first-child button {
+    padding-inline: 5px;
   }
   .mod-steps span {
     width: 100%;

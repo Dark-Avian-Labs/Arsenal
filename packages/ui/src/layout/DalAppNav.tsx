@@ -25,6 +25,7 @@ function AppLinks({ apps }: { apps: DalAppNavEntry[] }) {
         <a
           key={app.id}
           href={app.href}
+          aria-label={app.name}
           aria-current={appIdsMatch(app.id, appId) ? 'page' : undefined}
         >
           {isIconName(app.icon) && <MaterialSymbol name={app.icon} />}

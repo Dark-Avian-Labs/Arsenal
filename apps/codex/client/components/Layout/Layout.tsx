@@ -130,6 +130,18 @@ export function Layout() {
 
       <main
         id="main-content"
+        onScrollCapture={(event) => {
+          const rows = event.target;
+          if (!collectionFill || !(rows instanceof HTMLElement) || rows.tagName !== 'TBODY') return;
+          // Tie the compact header to this table so changing collections resets it.
+          if (rows.scrollTop <= 0) rows.removeAttribute('data-browsing');
+          else if (
+            rows.scrollTop > 120 &&
+            !rows.hasAttribute('data-browsing') &&
+            window.matchMedia('(max-width: 740px)').matches
+          )
+            rows.setAttribute('data-browsing', '');
+        }}
         className={
           collectionFill
             ? 'collection-fill relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden pb-4 min-[901px]:px-6'
