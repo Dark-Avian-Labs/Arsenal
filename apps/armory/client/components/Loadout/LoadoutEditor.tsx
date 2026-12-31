@@ -42,7 +42,7 @@ export function LoadoutEditor() {
     </Link>
   );
   if (storage.loading || library.loading || !lookup) return <p>{t('common.loading')}</p>;
-  if (!loadout || library.error || !Object.keys(lookup).length)
+  if (!loadout || library.error || (library.builds.length > 0 && !Object.keys(lookup).length))
     return (
       <div>
         {back}
