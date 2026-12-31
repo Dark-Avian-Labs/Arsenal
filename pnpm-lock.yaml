@@ -250,8 +250,8 @@ catalogs:
       specifier: ^9.0.0
       version: 9.0.0
     html-to-image:
-      specifier: ^2.3.68
-      version: 2.3.68
+      specifier: ^2.3.84
+      version: 2.3.84
     i18next:
       specifier: ^27.2.17
       version: 27.2.17
@@ -294,7 +294,7 @@ catalogs:
 
 overrides:
   tar: 8.2.3
-  ws: 8.23.1
+  ws: 8.23.4
   qs: '>=6.16.1'
   parse5: 8.1.1
 
@@ -404,7 +404,7 @@ importers:
         version: 21.0.4
       html-to-image:
         specifier: 'catalog:'
-        version: 2.3.68
+        version: 2.3.84
       i18next:
         specifier: 'catalog:'
         version: 27.2.17(typescript@7.1.2)
@@ -2825,8 +2825,8 @@ packages:
   html-parse-stringify@4.0.1:
     resolution: {integrity: sha512-0zHsZJrK7S3K2aucXWL6ycoYJ/iNtIcFHC/nYQgFklPtrv5LpJctIiSCroWZWeuoXvuyFdzp6KzjJQ+OT5MfFw==}
 
-  html-to-image@2.3.68:
-    resolution: {integrity: sha512-q8T9MW3vUOAJdaWhJhb89V39tLeBvex+sIgra8gZLu1HCbqkd/YAQD8Nu4k8qKzUrYLSpdWFhqVPcpt7EI/SEQ==}
+  html-to-image@2.3.84:
+    resolution: {integrity: sha512-5fb4u65gmBNl35sYvJf6J42mCFQx99fJIgMrffpfSt7Av/9FRHbV9Hn3+NbiGdIlTKOh56Vn6c9YBA5vq6frYg==}
 
   htmlparser2@10.1.0:
     resolution: {integrity: sha512-VTZkM9GWRAtEpveh7MSF6SjjrpNVNNVJfFup7xTY3UpFtm67foy9HDVXneLtFVt4pMz5kZtgNcvCniNFb1hlEQ==}
@@ -3577,8 +3577,8 @@ packages:
     resolution: {integrity: sha512-+QU2zd6OTD8XWIJCbffaiQeH9U73qIqafo1x6V1snCWYGJf6cVE0cDR4D8xRzcEnfI21IFrUPzPGtcPf8AC+Rw==}
     engines: {node: ^14.17.0 || ^16.13.0 || >=18.0.0}
 
-  ws@8.23.1:
-    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -5038,7 +5038,7 @@ snapshots:
       buffer-image-size: 0.6.4
       entities: 7.0.1
       whatwg-mimetype: 3.0.0
-      ws: 8.23.1
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -5061,7 +5061,7 @@ snapshots:
 
   html-parse-stringify@4.0.1: {}
 
-  html-to-image@2.3.68: {}
+  html-to-image@2.3.84: {}
 
   htmlparser2@10.1.0:
     dependencies:
@@ -5778,7 +5778,7 @@ snapshots:
       imurmurhash: 0.1.4
       signal-exit: 4.1.0
 
-  ws@8.23.1: {}
+  ws@8.23.4: {}
 
   yaml@1.10.3: {}
 
