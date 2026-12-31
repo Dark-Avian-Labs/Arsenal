@@ -5,8 +5,8 @@ packages:
 overrides:
   # cuimp still depends on tar ^7.5.22. GHSA-q6pp-gp3x-fc7h and GHSA-qxp6-2fh7-hvwj are fixed in 8.1.5+.
   tar: 8.2.3
-  # vitest/happy-dom still pull ws 8.22.0. GHSA-37g9-w4hg-h9qr is fixed in 8.23.0+.
-  ws: 8.23.1
+  # vitest/happy-dom still pull ws ^8.21.0. GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-8862-65x6-997w, and GHSA-25qv-j4h4-x525 are fixed in 8.23.4.
+  ws: 8.23.4
   # express still pins qs <=6.16.0. GHSA-6pq8-jhm2-2vcw is fixed in 6.16.1.
   qs: '>=6.16.1'
   # cheerio 1.2.0 still depends on parse5 ^7.3.0. GHSA-wp8c-jm64-5g84 is fixed in 8.1.1.
