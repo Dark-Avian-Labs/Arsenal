@@ -250,8 +250,8 @@ catalogs:
       specifier: ^9.0.0
       version: 9.0.0
     html-to-image:
-      specifier: ^2.3.99
-      version: 2.3.99
+      specifier: ^2.3.105
+      version: 2.3.105
     i18next:
       specifier: ^27.2.17
       version: 27.2.17
@@ -404,7 +404,7 @@ importers:
         version: 21.0.4
       html-to-image:
         specifier: 'catalog:'
-        version: 2.3.99
+        version: 2.3.105
       i18next:
         specifier: 'catalog:'
         version: 27.2.17(typescript@7.1.2)
@@ -2825,8 +2825,8 @@ packages:
   html-parse-stringify@4.0.1:
     resolution: {integrity: sha512-0zHsZJrK7S3K2aucXWL6ycoYJ/iNtIcFHC/nYQgFklPtrv5LpJctIiSCroWZWeuoXvuyFdzp6KzjJQ+OT5MfFw==}
 
-  html-to-image@2.3.99:
-    resolution: {integrity: sha512-xu0VE7QLQCuUQdb/9HCiPULG7ad5Vt8m37NjUkDnw7RzS90DIRQmo+XT/Bywqss+ewZerBppfco4Dj7xNNWwcg==}
+  html-to-image@2.3.105:
+    resolution: {integrity: sha512-GJMbqP0O5gOXaKuEWbcPZgKycn3ePbehv3lbsgAmMTPBI6IWifNf+Xk0EzKFMzDobgsOcOh0NjFk+1VAlhCq0Q==}
 
   htmlparser2@10.1.0:
     resolution: {integrity: sha512-VTZkM9GWRAtEpveh7MSF6SjjrpNVNNVJfFup7xTY3UpFtm67foy9HDVXneLtFVt4pMz5kZtgNcvCniNFb1hlEQ==}
@@ -5061,7 +5061,7 @@ snapshots:
 
   html-parse-stringify@4.0.1: {}
 
-  html-to-image@2.3.99: {}
+  html-to-image@2.3.105: {}
 
   htmlparser2@10.1.0:
     dependencies:
